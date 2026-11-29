@@ -287,7 +287,11 @@ function BookDetail({ data }: { data: BookData }) {
             <Card style={vibePaired ? styles.vibeColumn : undefined}>
               <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.cardTitle, { color: theme.text }]}>How it feels</Text>
               <Text style={{ color: theme.textSecondary, fontSize: 14, marginTop: -spacing[2] }}>
-                {vibe.moods.length > 0 ? 'From readers’ mood votes' : 'No one has said yet. Be the first.'}
+                {vibe.moodsFrom === 'readers'
+                  ? 'From readers’ mood votes'
+                  : vibe.moodsFrom === 'description'
+                    ? 'A first guess from the book’s description, until readers vote'
+                    : 'No one has said yet. Be the first.'}
               </Text>
               {vibe.moods.map((m) => (
                   <View key={m.slug} style={styles.moodRow}>

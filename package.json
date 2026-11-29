@@ -24,6 +24,7 @@
     "series:backfill": "tsx --env-file=apps/web/.env.local apps/web/scripts/backfill-series.mts",
     "series:prune": "tsx --env-file=apps/web/.env.local apps/web/scripts/prune-edition-series.mts",
     "non-fiction:backfill": "tsx --env-file=apps/web/.env.local apps/web/scripts/backfill-non-fiction.mts",
+    "moods:seed": "tsx --conditions=react-server --env-file-if-exists=.env.local --env-file=apps/web/.env.local apps/web/scripts/seed-moods.mts",
     "posthog:dashboard": "tsx --env-file=apps/web/.env.local apps/web/scripts/posthog-dashboard.mts",
     "version:sync": "npm run version:sync --workspace=@booksyde/mobile"
   },

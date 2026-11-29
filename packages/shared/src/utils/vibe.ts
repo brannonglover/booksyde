@@ -4,7 +4,8 @@
  */
 
 type Tag = { slug: string; name: string; kind: string };
-type VotedTag = { votes: number; tags: Tag | null };
+/** `seeded`: a starting mood read from the description rather than a reader's vote (see the starting_moods migration). */
+type VotedTag = { votes: number; seeded?: boolean; tags: Tag | null };
 
 /** Where and how a book is best read, keyed by its strongest mood. */
 const bestEnjoyed: Record<string, string> = {
@@ -22,6 +23,11 @@ const bestEnjoyed: Record<string, string> = {
 export type BookVibe = {
   /** Moods with their share of the strongest mood's votes (0–1), strongest first. */
   moods: { slug: string; name: string; strength: number }[];
+  /**
+   * Where the moods come from: readers' votes (possibly alongside starting moods), only the
+   * starting moods read from the description, or nowhere yet (no moods).
+   */
+  moodsFrom: "readers" | "description" | null;
   tropes: Tag[];
   genres: Tag[];
   /** 0 = slow, 1 = medium, 2 = fast; null when readers haven't said. */
@@ -32,19 +38,24 @@ export type BookVibe = {
 
 export function bookVibe(workTags: VotedTag[]): BookVibe {
   const tags = workTags
-    .filter((t): t is { votes: number; tags: Tag } => t.tags !== null)
+    .filter((t): t is VotedTag & { tags: Tag } => t.tags !== null)
     .sort((a, b) => b.votes - a.votes);
   const ofKind = (kind: string) => tags.filter((t) => t.tags.kind === kind);
 
-  const moodTags = ofKind("mood");
+  // A mood whose last vote was taken back stays in work_tags with 0 votes; it isn't a mood any more.
+  const moodTags = ofKind("mood").filter((t) => t.votes > 0);
   const top = moodTags[0]?.votes ?? 1;
   const moods = moodTags.map((t) => ({ slug: t.tags.slug, name: t.tags.name, strength: t.votes / top }));
+  // A starting mood counts as one vote, so more than one means readers voted for it too.
+  const readersVoted = moodTags.some((t) => (t.seeded ? t.votes > 1 : true));
+  const moodsFrom = moods.length === 0 ? null : readersVoted ? "readers" : "description";
 
   const paceSlug = ofKind("pace")[0]?.tags.slug;
   const pace = paceSlug === "slow-paced" ? 0 : paceSlug === "medium-paced" ? 1 : paceSlug === "fast-paced" ? 2 : null;
 
   return {
     moods,
+    moodsFrom,
     tropes: ofKind("trope").map((t) => t.tags),
     genres: ofKind("genre").map((t) => t.tags),
     pace,

@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@booksyde/shared": "*",
     "@booksyde/theme": "*",
     "@booksyde/types": "*",

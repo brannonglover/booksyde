@@ -241,7 +241,11 @@ async function BookDetail({ params }: { params: Params }) {
                 <div className="rounded-3xl border border-border bg-surface p-7">
                   <h3 className="font-display text-3xl">How it feels</h3>
                   <p className="mt-1 text-sm text-muted">
-                    {vibe.moods.length > 0 ? "From readers’ mood votes" : "No one has said yet. Be the first."}
+                    {vibe.moodsFrom === "readers"
+                      ? "From readers’ mood votes"
+                      : vibe.moodsFrom === "description"
+                        ? "A first guess from the book’s description, until readers vote"
+                        : "No one has said yet. Be the first."}
                   </p>
                   {vibe.moods.length > 0 ? (
                   <ul className="mt-6 space-y-4">
