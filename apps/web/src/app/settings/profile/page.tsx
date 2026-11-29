@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { createClient } from "@/lib/supabase/server";
+import { DeleteAccount } from "./delete-account";
 import { ProfileForm } from "./profile-form";
 
 export const metadata: Metadata = { title: "Edit your bookplate" };
@@ -41,5 +42,10 @@ async function EditProfile() {
     .eq("id", auth.user.id)
     .single();
   if (!profile) redirect("/");
-  return <ProfileForm profile={profile} />;
+  return (
+    <>
+      <ProfileForm profile={profile} />
+      <DeleteAccount />
+    </>
+  );
 }
