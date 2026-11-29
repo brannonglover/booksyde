@@ -1,0 +1,86 @@
+<!doctype html>
+<!--
+  Facebook Page cover photo, 1640×624. Render it to PNG with:
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars \
+      --window-size=1640,624 --virtual-time-budget=5000 --screenshot=marketing/facebook/cover.png marketing/facebook/cover.html
+  Phones crop the sides to roughly x 265–1375, so everything that matters stays in
+  that band. The Page's profile picture covers a circle centred at about (820, 472)
+  with a radius of ~165, from y 307 down past the bottom edge: keep that clear.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@500;600;700&display=block" rel="stylesheet">
+<style>
+  :root {
+    --green: #2D4A3E; --green-deep: #24402F; --paper: #FAF6EE; --ink: #1F1B16;
+    --gold: #E0B872; --gilt: #B8893A; --oxblood: #8B3A2B; --blush: #F4E0DF;
+    --aubergine: #5B3A5E; --ink-blue: #2F4A66; --sage: #6F8B5E;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1640px; height: 624px; overflow: hidden; }
+  body {
+    position: relative;
+    background:
+      radial-gradient(900px 520px at 30% 45%, rgba(224, 184, 114, 0.10), transparent 70%),
+      radial-gradient(700px 500px at 78% 60%, rgba(250, 246, 238, 0.06), transparent 70%),
+      var(--green);
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    color: var(--paper);
+  }
+
+  /* Left: the mark, the name and the promise. */
+  .brand { position: absolute; left: 285px; top: 104px; width: 520px; }
+  .mark { width: 132px; height: 56px; display: block; margin-bottom: 22px; }
+  h1 { font-family: "Instrument Serif", serif; font-weight: 400; font-size: 112px; line-height: 0.95; letter-spacing: -1px; }
+  .tagline { margin-top: 22px; font-size: 30px; line-height: 1.3; font-weight: 500; color: rgba(250, 246, 238, 0.88); }
+  .tagline em { font-family: "Instrument Serif", serif; font-style: italic; font-size: 38px; color: var(--gold); }
+  .where { margin-top: 26px; font-size: 19px; font-weight: 700; letter-spacing: 2.5px; text-transform: uppercase; color: var(--gold); opacity: 0.9; }
+
+  /* Right: mood chips, the way readers actually pick books on Booksyde. */
+  .chip {
+    position: absolute; white-space: nowrap;
+    padding: 18px 30px; border-radius: 999px;
+    font-size: 28px; font-weight: 600;
+    box-shadow: 0 14px 30px rgba(10, 20, 15, 0.28), 0 2px 0 rgba(255, 255, 255, 0.06) inset;
+  }
+  .paper { background: var(--paper); color: var(--ink); }
+  .gold { background: var(--gold); color: var(--ink); }
+  .ink { background: var(--ink); color: var(--paper); }
+  .blush { background: var(--blush); color: var(--ink); }
+  .oxblood { background: var(--oxblood); color: var(--paper); }
+  .aubergine { background: var(--aubergine); color: var(--paper); }
+  .inkblue { background: var(--ink-blue); color: var(--paper); }
+  .faint { opacity: 0.35; }
+</style>
+</head>
+<body>
+  <div class="brand">
+    <svg class="mark" viewBox="12 34 76 36" aria-hidden="true">
+      <g fill="none" stroke="#E0B872" stroke-width="4.6">
+        <circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/>
+        <path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/>
+      </g>
+    </svg>
+    <h1>Booksyde</h1>
+    <p class="tagline">Find your next read by<br><em>how you want to feel.</em></p>
+    <p class="where">Free to join · booksyde.co</p>
+  </div>
+
+  <!-- Main cluster, inside the phone-safe middle. -->
+  <span class="chip paper"     style="left: 760px; top: 62px; transform: rotate(-4deg)">☕ Cozy</span>
+  <span class="chip gold"      style="left: 975px; top: 92px; transform: rotate(3deg)">🌧️ Rainy day</span>
+  <span class="chip ink"       style="left: 800px; top: 190px; transform: rotate(-1.5deg)">🕯️ Dark academia</span>
+  <span class="chip blush"     style="left: 1035px; top: 318px; transform: rotate(2.5deg)">✨ Hopeful</span>
+  <span class="chip oxblood"   style="left: 1115px; top: 200px; transform: rotate(-3deg)">🔪 Can’t sleep</span>
+  <span class="chip paper"     style="left: 1095px; top: 432px; transform: rotate(1.5deg)">💌 Swoony</span>
+
+  <!-- Quieter chips toward the edges: fine if a phone crops them. -->
+  <span class="chip aubergine faint" style="left: 1390px; top: 60px;  transform: rotate(4deg)">🔍 Mysterious</span>
+  <span class="chip inkblue faint"   style="left: 1370px; top: 500px; transform: rotate(-3deg)">🧭 Adventurous</span>
+  <span class="chip paper faint"     style="left: 40px;   top: 60px;  transform: rotate(-3deg)">🥹 Emotional</span>
+  <span class="chip gold faint"      style="left: 70px;   top: 260px; transform: rotate(2deg)">😂 Funny</span>
+</body>
+</html>

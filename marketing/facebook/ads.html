@@ -1,0 +1,186 @@
+<!doctype html>
+<!--
+  Square (1080×1080) Facebook/Instagram ad images. Each ad is a section; the URL
+  hash picks one (ads.html#2). Render all six with:
+    for n in 1 2 3 4 5 6; do "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless \
+      --hide-scrollbars --window-size=1080,1080 --virtual-time-budget=5000 \
+      --screenshot=marketing/facebook/ads/ad-$n.png "file://$PWD/marketing/facebook/ads.html#$n"; done
+  Books are drawn as plain coloured covers: no real titles or cover art.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=block" rel="stylesheet">
+<style>
+  :root {
+    --green: #2D4A3E; --green-soft: #DCE5DE; --paper: #FAF6EE; --vellum: #F3ECDF; --ink: #1F1B16;
+    --gold: #E0B872; --gilt: #B8893A; --oxblood: #8B3A2B; --blush: #F4E0DF;
+    --aubergine: #5B3A5E; --ink-blue: #2F4A66; --sage: #6F8B5E;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1080px; overflow: hidden; font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+  .ad { display: none; position: relative; width: 1080px; height: 1080px; overflow: hidden; padding: 84px; }
+  .ad.on { display: block; }
+  .dark { color: var(--paper); background: radial-gradient(700px 600px at 30% 25%, rgba(224,184,114,.12), transparent 70%), var(--green); }
+  .light { color: var(--ink); background: radial-gradient(700px 600px at 75% 20%, rgba(184,137,58,.12), transparent 70%), var(--paper); }
+  .red { color: var(--paper); background: radial-gradient(700px 600px at 30% 25%, rgba(224,184,114,.16), transparent 70%), var(--oxblood); }
+
+  h2 { font-family: "Instrument Serif", serif; font-weight: 400; font-size: 104px; line-height: 0.98; letter-spacing: -1px; }
+  h2 em { color: var(--gold); }
+  .light h2 em { color: var(--gilt); }
+  .sub { margin-top: 26px; font-size: 34px; line-height: 1.35; font-weight: 500; opacity: .88; max-width: 860px; }
+
+  /* Footer: the mark and the address, the same on every ad. */
+  .foot { position: absolute; left: 84px; right: 84px; bottom: 70px; display: flex; align-items: center; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 16px; font-family: "Instrument Serif", serif; font-size: 48px; }
+  .brand svg { width: 76px; height: 36px; }
+  .url { font-size: 24px; font-weight: 700; letter-spacing: 2.5px; text-transform: uppercase; color: var(--gold); }
+  .light .url { color: var(--gilt); }
+
+  .chip { display: inline-block; white-space: nowrap; padding: 22px 36px; border-radius: 999px; font-size: 38px; font-weight: 600;
+          box-shadow: 0 14px 30px rgba(10,20,15,.25); }
+  .c-paper { background: var(--paper); color: var(--ink); } .c-gold { background: var(--gold); color: var(--ink); }
+  .c-ink { background: var(--ink); color: var(--paper); } .c-blush { background: var(--blush); color: var(--ink); }
+  .c-ox { background: var(--oxblood); color: var(--paper); } .c-aub { background: var(--aubergine); color: var(--paper); }
+  .c-blue { background: var(--ink-blue); color: var(--paper); } .c-sage { background: var(--sage); color: var(--paper); }
+  .c-green { background: var(--green); color: var(--paper); }
+
+  .card { background: #fff; color: var(--ink); border-radius: 36px; box-shadow: 0 24px 60px rgba(31,27,22,.16); }
+  .dark .card, .red .card { box-shadow: 0 24px 60px rgba(0,0,0,.3); }
+  .cover { border-radius: 10px; box-shadow: 0 6px 14px rgba(31,27,22,.25), inset 6px 0 0 rgba(255,255,255,.12); }
+</style>
+</head>
+<body>
+  <!-- 1. The mood picker. -->
+  <section class="ad dark" id="a1">
+    <h2>What are you in <br>the mood <em>to read?</em></h2>
+    <div style="position: absolute; left: 0; right: 0; top: 390px; height: 480px;">
+      <span class="chip c-paper" style="position:absolute; left: 90px;  top: 10px;  transform: rotate(-4deg)">☕ Cozy</span>
+      <span class="chip c-gold"  style="position:absolute; left: 400px; top: 40px;  transform: rotate(3deg)">🌧️ Rainy day</span>
+      <span class="chip c-aub"   style="position:absolute; left: 740px; top: -10px; transform: rotate(-2deg)">🔍 Mysterious</span>
+      <span class="chip c-ink"   style="position:absolute; left: 60px;  top: 150px; transform: rotate(2deg)">🕯️ Dark academia</span>
+      <span class="chip c-ox"    style="position:absolute; left: 540px; top: 165px; transform: rotate(-3deg)">🔪 Can’t sleep</span>
+      <span class="chip c-blush" style="position:absolute; left: 110px; top: 300px; transform: rotate(-2deg)">✨ Hopeful</span>
+      <span class="chip c-paper" style="position:absolute; left: 430px; top: 310px; transform: rotate(2.5deg)">💌 Swoony</span>
+      <span class="chip c-blue"  style="position:absolute; left: 640px; top: 440px; transform: rotate(-4deg)">🥹 Emotional</span>
+    </div>
+    <div class="foot"><div class="brand"><svg viewBox="12 34 76 36"><g fill="none" stroke="#E0B872" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg>Booksyde</div><div class="url">Pick a mood · booksyde.co</div></div>
+  </section>
+
+  <!-- 2. The promise, big and simple. -->
+  <section class="ad light" id="a2">
+    <svg viewBox="12 34 76 36" style="width: 240px; height: 114px; margin-top: 70px;"><g fill="none" stroke="#2D4A3E" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg>
+    <h2 style="margin-top: 60px; font-size: 118px; color: var(--green)">Find your next read<br>by <em>how you want<br>to feel.</em></h2>
+    <p class="sub">Readers tag every book with how it felt, so you can search by mood, not just genre.</p>
+    <div class="foot"><div class="brand" style="color: var(--green)">Booksyde</div><div class="url">Free to join · booksyde.co</div></div>
+  </section>
+
+  <!-- 3. Shelves. -->
+  <section class="ad light" id="a3">
+    <h2 style="color: var(--green)">Every book you read,<br><em>in one place.</em></h2>
+    <p class="sub">Want to read, reading, read.<br>Keep track without a spreadsheet.</p>
+    <div style="position: absolute; left: 84px; right: 84px; top: 540px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px;">
+      <div class="card" style="padding: 34px 30px; transform: rotate(-1.5deg)">
+        <div style="font-size: 28px; font-weight: 800">Want to read</div>
+        <div style="display:flex; gap: 12px; margin-top: 26px;">
+          <div class="cover" style="width: 72px; height: 108px; background: var(--aubergine)"></div>
+          <div class="cover" style="width: 72px; height: 108px; background: var(--gold)"></div>
+          <div class="cover" style="width: 72px; height: 108px; background: var(--ink-blue)"></div>
+        </div>
+      </div>
+      <div class="card" style="padding: 34px 30px; transform: translateY(-14px)">
+        <div style="font-size: 28px; font-weight: 800">Reading</div>
+        <div style="display:flex; gap: 16px; margin-top: 26px; align-items: center;">
+          <div class="cover" style="width: 72px; height: 108px; background: var(--oxblood)"></div>
+          <div style="flex: 1">
+            <div style="height: 14px; border-radius: 99px; background: var(--green-soft)"><div style="width: 64%; height: 100%; border-radius: 99px; background: var(--green)"></div></div>
+            <div style="margin-top: 12px; font-size: 22px; font-weight: 600; opacity: .6">64%</div>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="padding: 34px 30px; transform: rotate(1.5deg)">
+        <div style="font-size: 28px; font-weight: 800">Read</div>
+        <div style="display:flex; gap: 12px; margin-top: 26px;">
+          <div class="cover" style="width: 72px; height: 108px; background: var(--sage)"></div>
+          <div class="cover" style="width: 72px; height: 108px; background: var(--green)"></div>
+          <div class="cover" style="width: 72px; height: 108px; background: var(--blush)"></div>
+        </div>
+      </div>
+    </div>
+    <div class="foot"><div class="brand" style="color: var(--green)"><svg viewBox="12 34 76 36"><g fill="none" stroke="#2D4A3E" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg>Booksyde</div><div class="url">Free to join · booksyde.co</div></div>
+  </section>
+
+  <!-- 4. Switching from Goodreads. -->
+  <section class="ad dark" id="a4">
+    <h2>Moving from Goodreads? <em>Bring your shelves.</em></h2>
+    <p class="sub">Import your whole library, ratings and all, then start finding books by mood.</p>
+    <div class="card" style="position: absolute; left: 160px; right: 160px; top: 540px; padding: 44px 48px; transform: rotate(-1.5deg)">
+      <div style="display:flex; align-items:center; justify-content: space-between">
+        <div style="font-size: 32px; font-weight: 800">Importing your library</div>
+        <div style="width: 56px; height: 56px; border-radius: 50%; background: var(--green); color: var(--paper); display:grid; place-items:center; font-size: 32px; font-weight: 800">✓</div>
+      </div>
+      <div style="margin-top: 28px; height: 18px; border-radius: 99px; background: var(--green-soft)"><div style="width: 100%; height: 100%; border-radius: 99px; background: var(--green)"></div></div>
+      <div style="display:flex; gap: 12px; margin-top: 30px;">
+        <div class="cover" style="width: 62px; height: 94px; background: var(--oxblood)"></div>
+        <div class="cover" style="width: 62px; height: 94px; background: var(--gold)"></div>
+        <div class="cover" style="width: 62px; height: 94px; background: var(--ink-blue)"></div>
+        <div class="cover" style="width: 62px; height: 94px; background: var(--sage)"></div>
+        <div class="cover" style="width: 62px; height: 94px; background: var(--aubergine)"></div>
+        <div class="cover" style="width: 62px; height: 94px; background: var(--blush)"></div>
+        <div class="cover" style="width: 62px; height: 94px; background: var(--green)"></div>
+      </div>
+    </div>
+    <div class="foot"><div class="brand"><svg viewBox="12 34 76 36"><g fill="none" stroke="#E0B872" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg>Booksyde</div><div class="url">Free to join · booksyde.co</div></div>
+  </section>
+
+  <!-- 5. Clubs and buddy reads. -->
+  <section class="ad light" id="a5">
+    <h2 style="color: var(--green)">Read it <em>together.</em></h2>
+    <p class="sub">Start a book club or a buddy read: pick a book and read it side by side.</p>
+    <div class="card" style="position: absolute; left: 110px; right: 190px; top: 410px; padding: 44px 48px; transform: rotate(1.5deg)">
+      <div style="display:flex; gap: 32px; align-items: center">
+        <div class="cover" style="width: 110px; height: 166px; background: var(--ink-blue)"></div>
+        <div>
+          <div style="font-size: 22px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--gilt)">Book club</div>
+          <div style="font-family: 'Instrument Serif', serif; font-size: 58px; line-height: 1.05; margin-top: 6px">Thursday night thrillers</div>
+          <div style="display:flex; margin-top: 18px; align-items:center">
+            <span style="width: 52px; height: 52px; border-radius: 50%; background: var(--oxblood); border: 4px solid #fff"></span>
+            <span style="width: 52px; height: 52px; border-radius: 50%; background: var(--gold); border: 4px solid #fff; margin-left: -14px"></span>
+            <span style="width: 52px; height: 52px; border-radius: 50%; background: var(--sage); border: 4px solid #fff; margin-left: -14px"></span>
+            <span style="width: 52px; height: 52px; border-radius: 50%; background: var(--aubergine); border: 4px solid #fff; margin-left: -14px"></span>
+            <span style="margin-left: 16px; font-size: 26px; font-weight: 600; opacity: .6">reading together</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="position: absolute; left: 230px; right: 110px; top: 705px; padding: 30px 40px; transform: rotate(-2deg); display:flex; gap: 26px; align-items:center">
+      <div class="cover" style="width: 70px; height: 106px; background: var(--sage)"></div>
+      <div>
+        <div style="font-size: 20px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--gilt)">Buddy read</div>
+        <div style="font-family: 'Instrument Serif', serif; font-size: 46px; line-height: 1.05; margin-top: 4px">You and Sam</div>
+      </div>
+    </div>
+    <div class="foot"><div class="brand" style="color: var(--green)"><svg viewBox="12 34 76 36"><g fill="none" stroke="#2D4A3E" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg>Booksyde</div><div class="url">Free to join · booksyde.co</div></div>
+  </section>
+
+  <!-- 6. Seasonal: Christmas. -->
+  <section class="ad red" id="a6">
+    <h2>Cozy reads for <br><em>Christmas week.</em></h2>
+    <p class="sub">Snow outside, a good book inside. Find the ones that feel like the holidays.</p>
+    <div style="position: absolute; left: 0; right: 0; top: 560px; height: 320px;">
+      <span class="chip c-green" style="position:absolute; left: 110px; top: 20px;  transform: rotate(-4deg); font-size: 46px; padding: 26px 44px">🎄 Christmas</span>
+      <span class="chip c-paper" style="position:absolute; left: 560px; top: 0px;   transform: rotate(3deg)">☕ Cozy</span>
+      <span class="chip c-gold"  style="position:absolute; left: 300px; top: 160px; transform: rotate(-1.5deg)">✨ Hopeful</span>
+      <span class="chip c-blush" style="position:absolute; left: 660px; top: 150px; transform: rotate(2.5deg)">💌 Swoony</span>
+    </div>
+    <div class="foot"><div class="brand"><svg viewBox="12 34 76 36"><g fill="none" stroke="#E0B872" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg>Booksyde</div><div class="url">booksyde.co</div></div>
+  </section>
+
+  <script>
+    const n = location.hash.slice(1) || "1";
+    document.getElementById("a" + n)?.classList.add("on");
+  </script>
+</body>
+</html>

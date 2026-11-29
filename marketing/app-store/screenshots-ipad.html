@@ -1,0 +1,89 @@
+<!doctype html>
+<!--
+  App Store screenshots: iPad 13" (2064×2752). Same captions and look as
+  screenshots.html; captures from the iPad Pro 13-inch simulator live in
+  captures/ipad/. Render all five with:
+    for n in 1 2 3 4 5; do "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless \
+      --hide-scrollbars --window-size=2064,2752 --virtual-time-budget=8000 \
+      --screenshot=/tmp/ipad-$n.png "file://$PWD/marketing/app-store/screenshots-ipad.html#$n"
+      ffmpeg -loglevel error -y -i /tmp/ipad-$n.png -pix_fmt rgb24 marketing/app-store/ipad-13/0$n.png; done
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=block" rel="stylesheet">
+<style>
+  :root {
+    --green: #2D4A3E; --paper: #FAF6EE; --ink: #1F1B16;
+    --gold: #E0B872; --gilt: #B8893A; --oxblood: #8B3A2B;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 2064px; height: 2752px; overflow: hidden; font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+  .shot { display: none; position: relative; width: 2064px; height: 2752px; overflow: hidden; padding: 150px 160px 0; text-align: center; }
+  .shot.on { display: block; }
+  .dark  { color: var(--paper); background: radial-gradient(1500px 1100px at 30% 10%, rgba(224,184,114,.14), transparent 70%), var(--green); }
+  .light { color: var(--green); background: radial-gradient(1500px 1100px at 72% 8%, rgba(184,137,58,.14), transparent 70%), var(--paper); }
+  .red   { color: var(--paper); background: radial-gradient(1500px 1100px at 30% 10%, rgba(224,184,114,.18), transparent 70%), var(--oxblood); }
+
+  h2 { font-family: "Instrument Serif", serif; font-weight: 400; font-size: 150px; line-height: 0.96; letter-spacing: -1.5px; }
+  h2 em { color: var(--gold); }
+  .light h2 em { color: var(--gilt); }
+  .sub { margin: 36px auto 0; font-size: 52px; line-height: 1.3; font-weight: 500; opacity: .86; max-width: 1500px; }
+
+  /* The iPad capture in a slim tablet body, whole screen in frame. */
+  .tablet { position: absolute; left: 50%; top: 680px; width: 1500px; transform: translateX(-50%);
+            padding: 30px; border-radius: 96px; background: #101010;
+            box-shadow: 0 60px 140px rgba(10,20,15,.38), inset 0 0 0 5px #2a2a2a; }
+  .tablet img { display: block; width: 100%; border-radius: 70px; }
+  /* Bigger tablet rising from the bottom edge: only the top of the screen shows. */
+  .tablet.rise { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+
+  .mark { display: flex; align-items: center; justify-content: center; gap: 26px; margin-bottom: 70px;
+          font-family: "Instrument Serif", serif; font-size: 84px; color: var(--paper); }
+  .mark svg { width: 132px; height: 63px; }
+</style>
+</head>
+<body>
+  <!-- Home: shows down to the end of Keep reading, above the weekly news list
+       (rows 0–1330 of the capture). The iPad Home already says "Settle in with
+       your next favorite book", so this caption leads with Keep reading instead. -->
+  <section class="shot dark" id="s1" style="padding-top: 330px">
+    <div class="mark"><svg viewBox="12 34 76 36"><g fill="none" stroke="#E0B872" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg>Booksyde</div>
+    <h2 style="font-size: 180px">Pick up right where<br><em>you left off.</em></h2>
+    <p class="sub">Track what you read, find books by mood, and read along with friends.</p>
+    <div class="tablet rise" style="top: 1575px; width: 1840px"><img src="captures/ipad/1.png" alt=""></div>
+  </section>
+
+  <section class="shot light" id="s2">
+    <h2>Find books by <em>how they feel.</em></h2>
+    <p class="sub">Cozy, swoony, can’t-sleep tense. Readers tag every book with its mood.</p>
+    <div class="tablet"><img src="captures/ipad/2.png" alt=""></div>
+  </section>
+
+  <section class="shot red" id="s3">
+    <h2>Know how a book feels<br><em>before you start.</em></h2>
+    <p class="sub">Every book gets a vibe, and readers vote on how it felt to them.</p>
+    <div class="tablet"><img src="captures/ipad/3.png" alt=""></div>
+  </section>
+
+  <!-- Shelves: shows down to "See your profile" under the Recently finished covers (rows 0–1850). -->
+  <section class="shot light" id="s4" style="padding-top: 300px">
+    <h2 style="font-size: 170px">Every book you read,<br><em>in one place.</em></h2>
+    <p class="sub">Want to read, reading, read. Keep track without a spreadsheet.</p>
+    <div class="tablet rise" style="top: 1127px; width: 1840px"><img src="captures/ipad/4.png" alt=""></div>
+  </section>
+
+  <section class="shot dark" id="s5">
+    <h2>Read along <em>with friends.</em></h2>
+    <p class="sub">Start a book club and talk it over, with spoilers hidden past the page you’re on.</p>
+    <div class="tablet"><img src="captures/ipad/5.png" alt=""></div>
+  </section>
+
+  <script>
+    const n = (location.hash.replace("#", "") || "1");
+    document.getElementById("s" + n).classList.add("on");
+  </script>
+</body>
+</html>

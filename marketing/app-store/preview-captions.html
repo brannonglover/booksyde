@@ -1,0 +1,40 @@
+<!doctype html>
+<!--
+  Caption cards for the App Store preview video (886×1920, transparent). The URL
+  hash picks one (preview-captions.html#3). Render each with a transparent page:
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars \
+      --default-background-color=00000000 --window-size=886,1920 --virtual-time-budget=5000 \
+      --screenshot=cap-3.png "file://$PWD/marketing/app-store/preview-captions.html#3"
+  They sit just above the app's tab bar, one per scene (see README.md).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=block" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 886px; height: 1920px; background: transparent; overflow: hidden; }
+  .cap { display: none; position: absolute; left: 50%; top: 1530px; transform: translateX(-50%);
+         padding: 30px 48px 34px; border-radius: 40px; white-space: nowrap; text-align: center;
+         background: rgba(45, 74, 62, 0.96); box-shadow: 0 18px 50px rgba(10, 20, 15, 0.35);
+         font-family: "Instrument Serif", serif; font-size: 62px; line-height: 1; color: #FAF6EE; }
+  .cap em { color: #E0B872; }
+  .cap.on { display: block; }
+  /* The opening card is bigger and sits over Home's weekly news list (it
+     changes every week, so it stays out of the preview). */
+  #c1 { top: 1008px; width: 852px; height: 300px; padding: 0 0 8px; font-size: 88px; line-height: 1.02;
+        border-radius: 48px; align-items: center; justify-content: center; background: #2D4A3E; }
+  #c1.on { display: flex; }
+</style>
+</head>
+<body>
+  <div class="cap" id="c1"><span>Settle in with your<br>next <em>favorite</em> book.</span></div>
+  <div class="cap" id="c2">Find books by <em>how they feel.</em></div>
+  <div class="cap" id="c3">Know the <em>vibe</em> before you start.</div>
+  <div class="cap" id="c4">Every book, <em>in one place.</em></div>
+  <div class="cap" id="c5">Read along, <em>spoiler-free.</em></div>
+  <script>
+    document.getElementById("c" + (location.hash.replace("#", "") || "1")).classList.add("on");
+  </script>
+</body>
+</html>

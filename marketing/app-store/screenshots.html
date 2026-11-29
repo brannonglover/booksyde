@@ -1,0 +1,91 @@
+<!doctype html>
+<!--
+  App Store screenshots: iPhone 6.9" (1320×2868). Each screenshot is a section;
+  the URL hash picks one (screenshots.html#2). Captures from the iPhone 17 Pro Max
+  simulator live in captures/ (1.png … 5.png). Render all five with:
+    for n in 1 2 3 4 5; do "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless \
+      --hide-scrollbars --window-size=1320,2868 --virtual-time-budget=5000 \
+      --screenshot=marketing/app-store/iphone-6.9/0$n.png "file://$PWD/marketing/app-store/screenshots.html#$n"; done
+  Chrome saves an alpha channel; App Store Connect rejects that, so flatten with
+    sips -s format jpeg … or ffmpeg (see README.md).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=block" rel="stylesheet">
+<style>
+  :root {
+    --green: #2D4A3E; --green-soft: #DCE5DE; --paper: #FAF6EE; --vellum: #F3ECDF; --ink: #1F1B16;
+    --gold: #E0B872; --gilt: #B8893A; --oxblood: #8B3A2B; --blush: #F4E0DF;
+    --aubergine: #5B3A5E; --ink-blue: #2F4A66; --sage: #6F8B5E;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1320px; height: 2868px; overflow: hidden; font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+  .shot { display: none; position: relative; width: 1320px; height: 2868px; overflow: hidden; padding: 150px 110px 0; text-align: center; }
+  .shot.on { display: block; }
+  .dark  { color: var(--paper); background: radial-gradient(1000px 900px at 30% 12%, rgba(224,184,114,.14), transparent 70%), var(--green); }
+  .light { color: var(--green); background: radial-gradient(1000px 900px at 72% 10%, rgba(184,137,58,.14), transparent 70%), var(--paper); }
+  .red   { color: var(--paper); background: radial-gradient(1000px 900px at 30% 12%, rgba(224,184,114,.18), transparent 70%), var(--oxblood); }
+
+  h2 { font-family: "Instrument Serif", serif; font-weight: 400; font-size: 136px; line-height: 0.96; letter-spacing: -1.5px; }
+  h2 em { color: var(--gold); }
+  .light h2 em { color: var(--gilt); }
+  .sub { margin: 34px auto 0; font-size: 44px; line-height: 1.32; font-weight: 500; opacity: .86; max-width: 1040px; }
+
+  /* The app capture, in a slim phone body, whole screen in frame (tab bar included). */
+  .phone { position: absolute; left: 50%; top: 690px; width: 990px; transform: translateX(-50%);
+           padding: 22px; border-radius: 140px; background: #101010;
+           box-shadow: 0 50px 120px rgba(10,20,15,.38), inset 0 0 0 4px #2a2a2a; }
+  .phone img { display: block; width: 100%; border-radius: 118px; }
+  /* Opening shot: a bigger phone rising from the bottom edge, so only the top of
+     Home shows (the greeting and Continue reading), not the weekly news below it. */
+  .phone.hero { top: 1770px; width: 1180px; border-radius: 160px; }
+  .phone.hero img { border-radius: 138px; }
+  .hero-shot { padding-top: 540px; }
+  .hero-shot h2 { font-size: 168px; }
+  .hero-shot .sub { font-size: 48px; max-width: 1000px; }
+  .mark { display: flex; align-items: center; justify-content: center; gap: 22px; margin-bottom: 90px;
+          font-family: "Instrument Serif", serif; font-size: 76px; color: var(--paper); }
+  .mark svg { width: 120px; height: 57px; }
+</style>
+</head>
+<body>
+  <section class="shot dark hero-shot" id="s1">
+    <div class="mark"><svg viewBox="12 34 76 36"><g fill="none" stroke="#E0B872" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg>Booksyde</div>
+    <h2>Settle in with<br>your next<br><em>favorite</em> book.</h2>
+    <p class="sub">Track what you read, find books by mood, and read along with friends.</p>
+    <div class="phone hero"><img src="captures/1.png" alt=""></div>
+  </section>
+
+  <section class="shot light" id="s2">
+    <h2>Find books by<br><em>how they feel.</em></h2>
+    <p class="sub">Cozy, swoony, can’t-sleep tense. Readers tag every book with its mood.</p>
+    <div class="phone"><img src="captures/2.png" alt=""></div>
+  </section>
+
+  <section class="shot red" id="s3">
+    <h2>Know how a book feels<br><em>before you start.</em></h2>
+    <p class="sub">Every book gets a vibe, and readers vote on how it felt to them.</p>
+    <div class="phone"><img src="captures/3.png" alt=""></div>
+  </section>
+
+  <section class="shot light" id="s4">
+    <h2>Every book you read,<br><em>in one place.</em></h2>
+    <p class="sub">Want to read, reading, read. Keep track without a spreadsheet.</p>
+    <div class="phone"><img src="captures/4.png" alt=""></div>
+  </section>
+
+  <section class="shot dark" id="s5">
+    <h2>Read along<br><em>with friends.</em></h2>
+    <p class="sub">Start a book club and talk it over, with spoilers hidden past the page you’re on.</p>
+    <div class="phone"><img src="captures/5.png" alt=""></div>
+  </section>
+
+  <script>
+    const n = (location.hash.replace("#", "") || "1");
+    document.getElementById("s" + n).classList.add("on");
+  </script>
+</body>
+</html>
