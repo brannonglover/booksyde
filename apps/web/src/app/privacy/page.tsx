@@ -166,8 +166,10 @@ export default function PrivacyPage() {
             <li>Turn off the monthly email in your email settings, or with the link in any email.</li>
             <li>Ask us for a copy of your data, or to correct it, by writing to {mail}.</li>
             <li>
-              Delete your account by writing to {mail} from the address on your account. We’ll delete your account and
-              everything tied to it: profile, photo, shelves, ratings, reviews, posts and follows.
+              Delete your account at any time from <em>Edit your bookplate</em>, in the app or on the website. That
+              deletes your account and everything tied to it straight away: profile, photo, shelves, ratings, reviews,
+              posts and follows. Clubs you run pass to another member, or are deleted if no one else is in them. If you
+              can’t sign in, write to {mail} from the address on your account and we’ll delete it for you.
             </li>
           </ul>
         </Section>

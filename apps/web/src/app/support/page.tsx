@@ -79,12 +79,17 @@ const questions: { q: string; a: ReactNode }[] = [
     q: "How do I delete my account?",
     a: (
       <>
-        Email us at{" "}
+        In the app, open your profile, tap <em>Edit your bookplate</em> and scroll to <em>Delete your account</em>. On
+        the website it’s at the bottom of{" "}
+        <Link href="/settings/profile" className="text-accent underline underline-offset-4">
+          Edit your bookplate
+        </Link>
+        . Your account goes straight away, along with your photo, shelves, ratings, reviews, posts and follows, and it
+        can’t be undone. Clubs you run pass to another member. If you can’t sign in, email{" "}
         <a href={`mailto:${SUPPORT_EMAIL}?subject=Delete%20my%20account`} className="text-accent underline underline-offset-4">
           {SUPPORT_EMAIL}
         </a>{" "}
-        from the address on your account and we’ll delete it, along with your shelves, posts and everything else tied
-        to it.
+        from the address on your account and we’ll delete it for you.
       </>
     ),
   },
