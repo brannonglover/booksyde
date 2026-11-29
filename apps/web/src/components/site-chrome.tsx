@@ -154,7 +154,17 @@ export function SiteFooter() {
             </span>
           </span>
         </div>
-        <ThemePicker />
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <nav aria-label="Help" className="flex gap-4">
+            <Link href="/support" className="hover:text-text">
+              Help &amp; support
+            </Link>
+            <Link href="/privacy" className="hover:text-text">
+              Privacy
+            </Link>
+          </nav>
+          <ThemePicker />
+        </div>
       </div>
     </footer>
   );
