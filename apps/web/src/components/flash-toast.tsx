@@ -24,6 +24,8 @@ function messageFor(kind: Kind, name = ""): Flash {
       };
     case "confirmed-sign-in":
       return { kind, tone: "success", title: "Email confirmed", body: "Sign in to open your shelf." };
+    case "account-deleted":
+      return { kind, tone: "success", title: "Your account is gone", body: "We’ve deleted your Booksyde account and everything in it. Thanks for reading with us." };
     case "confirmed-in-app":
       return { kind, tone: "success", title: "Email confirmed", body: "Head back to the Booksyde app and sign in to open your shelf." };
     case "link-expired":
@@ -41,7 +43,7 @@ function fromCookie(): Flash | null {
   if (!match) return null;
   document.cookie = `${FLASH_COOKIE}=; Max-Age=0; Path=/`;
   const [kind = "", ...rest] = decodeURIComponent(match[1]).split(":");
-  if (kind !== "confirmed" && kind !== "confirmed-sign-in") return null;
+  if (kind !== "confirmed" && kind !== "confirmed-sign-in" && kind !== "account-deleted") return null;
   return messageFor(kind, rest.join(":").trim());
 }
 

@@ -1,7 +1,10 @@
 "use server";
 
 import { fieldErrors, isUsernameAvailable, profileUpdateSchema, updateMyProfile } from "@booksyde/shared";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { deleteAccount } from "@/lib/account-deletion";
+import { FLASH_COOKIE } from "@/lib/flash";
 import { createClient } from "@/lib/supabase/server";
 
 export type ProfileFormState = {
@@ -37,4 +40,25 @@ export async function saveProfile(_prev: ProfileFormState, form: FormData): Prom
     return { error: "We couldn’t save your bookplate. Please try again." };
   }
   redirect(`/u/${parsed.data.username ?? current?.username}`);
+}
+
+export type DeleteAccountState = { error?: string };
+
+/** Permanently delete the signed-in reader and everything they made, then sign out. */
+export async function deleteMyAccount(_prev: DeleteAccountState, form: FormData): Promise<DeleteAccountState> {
+  if (form.get("confirm") !== "yes") return { error: "Tick the box to confirm first." };
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) redirect("/sign-in?next=/settings/profile");
+
+  try {
+    await deleteAccount(auth.user.id);
+  } catch (e) {
+    console.error("Account deletion failed", auth.user.id, e);
+    return { error: "We couldn’t delete your account. Please try again, or email support@booksyde.co." };
+  }
+  // The account is gone, so there's nothing to tell Supabase: just clear the session cookies.
+  await supabase.auth.signOut({ scope: "local" });
+  (await cookies()).set(FLASH_COOKIE, "account-deleted", { path: "/", maxAge: 60, sameSite: "lax" });
+  redirect("/");
 }

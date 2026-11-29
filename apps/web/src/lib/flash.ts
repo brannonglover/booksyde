@@ -4,4 +4,4 @@
  */
 export const FLASH_COOKIE = "bk_flash";
 
-export type FlashKind = "confirmed" | "confirmed-sign-in";
+export type FlashKind = "confirmed" | "confirmed-sign-in" | "account-deleted";
