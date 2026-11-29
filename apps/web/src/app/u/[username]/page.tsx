@@ -6,8 +6,10 @@ import {
   getProfileByUsername,
   getProfileShelves,
   getProfileStats,
+  getSafetyState,
   getUserReviews,
   type ProfileStats,
+  type SafetyState,
 } from "@booksyde/shared";
 import { genreColor } from "@booksyde/theme";
 import type { Metadata } from "next";
@@ -20,11 +22,13 @@ import { Avatar } from "@/components/avatar";
 import { BookCover } from "@/components/book-cover";
 import { FollowButton } from "@/components/follow-button";
 import { ReviewBody } from "@/components/review-body";
+import { Hideable, SafetyMenu, SafetyProvider } from "@/components/safety-menu";
 import { ShelfBook } from "@/components/shelf-book";
 import { ShelfScroller } from "@/components/shelf-scroller";
 import { Ornament, SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { Stars } from "@/components/stars";
 import { ThemePicker } from "@/components/theme-toggle";
+import { UnblockButton } from "@/components/unblock-button";
 import { createClient } from "@/lib/supabase/server";
 
 /*
@@ -71,8 +75,15 @@ async function ProfileView({ params }: { params: Params }) {
   const profile = await getProfileByUsername(supabase, decodeURIComponent(username).replace(/^@/, ""));
   if (!profile) notFound();
 
-  const [followState, stats] = await Promise.all([getFollowState(supabase, profile.id), getProfileStats(supabase, profile.id)]);
-  const canSee = !profile.is_private || followState === "self" || followState === "following";
+  const [followState, stats, safety, auth] = await Promise.all([
+    getFollowState(supabase, profile.id),
+    getProfileStats(supabase, profile.id),
+    getSafetyState(supabase, profile.id),
+    supabase.auth.getUser(),
+  ]);
+  const viewerId = auth.data.user?.id ?? null;
+  // Someone you've blocked shows only their name, and the way to unblock them.
+  const canSee = !safety.blocked && (!profile.is_private || followState === "self" || followState === "following");
   const [shelves, reviews] = canSee
     ? await Promise.all([getProfileShelves(supabase, profile.id), getUserReviews(supabase, profile.id, 6)])
     : [null, []];
@@ -80,16 +91,19 @@ async function ProfileView({ params }: { params: Params }) {
   const name = profile.display_name || profile.username;
 
   return (
+    <SafetyProvider viewerId={viewerId}>
     <main className="flex flex-1 flex-col">
       <section
         className="border-b border-border px-4 pb-16 pt-12 sm:px-6 sm:pt-16"
         style={{ background: `linear-gradient(to bottom, color-mix(in oklab, ${ink} 10%, var(--bk-background)), var(--bk-background))` }}
       >
-        <Bookplate profile={profile} name={name} ink={ink} stats={canSee ? stats : null} followState={followState} />
+        <Bookplate profile={profile} name={name} ink={ink} stats={canSee ? stats : null} followState={followState} safety={safety} />
       </section>
 
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-24 px-4 py-16 sm:px-6">
-        {!canSee ? (
+        {safety.blocked ? (
+          <BlockedProfile profile={profile} />
+        ) : !canSee ? (
           <PrivateProfile name={name} pending={followState === "pending"} />
         ) : (
           <>
@@ -102,9 +116,9 @@ async function ProfileView({ params }: { params: Params }) {
               ) : (
                 <ul className="grid gap-8 md:grid-cols-2">
                   {reviews.map((r, i) => (
+                    <Hideable key={r.id} itemId={r.id} userId={profile.id}>
                     <li
-                      key={r.id}
-                      className={`index-card rounded-sm px-6 pb-6 pt-5 shadow-[0_14px_30px_-18px_rgba(31,27,22,0.55)] transition duration-300 hover:rotate-0 ${
+                      className={`relative index-card rounded-sm px-6 pb-6 pt-5 shadow-[0_14px_30px_-18px_rgba(31,27,22,0.55)] transition duration-300 hover:rotate-0 ${
                         i % 2 ? "rotate-[0.6deg]" : "-rotate-[0.6deg]"
                       }`}
                     >
@@ -132,7 +146,13 @@ async function ProfileView({ params }: { params: Params }) {
                       <div className="ruled mt-3">
                         <ReviewBody body={r.body ?? ""} hasSpoilers={r.has_spoilers} />
                       </div>
+                      <SafetyMenu
+                        target={{ type: "review", id: r.id }}
+                        author={{ id: profile.id, username: profile.username }}
+                        className="absolute bottom-2 right-3"
+                      />
                     </li>
+                    </Hideable>
                   ))}
                 </ul>
               )}
@@ -141,6 +161,7 @@ async function ProfileView({ params }: { params: Params }) {
         )}
       </div>
     </main>
+    </SafetyProvider>
   );
 }
 
@@ -161,13 +182,17 @@ function Bookplate({
   ink,
   stats,
   followState,
+  safety,
 }: {
   profile: Profile;
   name: string;
   ink: string;
   stats: ProfileStats | null;
   followState: FollowState;
+  safety: SafetyState;
 }) {
+  // What you've reported or blocked stays out of sight: no photo, no bio.
+  const withheld = safety.blocked || safety.reported;
   const facts = [
     [compactCount(profile.followers_count), profile.followers_count === 1 ? "follower" : "followers"],
     [compactCount(profile.following_count), "following"],
@@ -192,7 +217,7 @@ function Bookplate({
         </p>
         <Avatar
           name={name}
-          src={profile.avatar_url}
+          src={withheld ? null : profile.avatar_url}
           ink={ink}
           className="mx-auto mt-5 size-20 rounded-full border-4 border-double text-4xl"
           style={{ borderColor: "var(--bk-gilt)" }}
@@ -202,7 +227,10 @@ function Bookplate({
           @{profile.username}
           {profile.is_private ? <span title="Private profile"> · 🔒 Private</span> : null}
         </p>
-        {profile.bio ? <p className="mx-auto mt-4 max-w-md font-display text-xl italic leading-snug">{profile.bio}</p> : null}
+        {profile.bio && !withheld ? <p className="mx-auto mt-4 max-w-md font-display text-xl italic leading-snug">{profile.bio}</p> : null}
+        {safety.reported && !safety.blocked ? (
+          <p className="mx-auto mt-4 max-w-md text-sm text-muted">You reported this profile, so we’ve hidden their photo and bio. We’ll take a look.</p>
+        ) : null}
         <p className="mt-4 text-[0.65rem] font-semibold uppercase tracking-[0.25em] text-muted">
           A member since {monthYear.format(new Date(profile.created_at))}
         </p>
@@ -234,8 +262,13 @@ function Bookplate({
                 <ThemePicker />
               </div>
             </div>
+          ) : safety.blocked ? (
+            <UnblockButton userId={profile.id} username={profile.username} />
           ) : (
-            <FollowButton userId={profile.id} initial={followState} isPrivate={profile.is_private} />
+            <div className="flex items-center gap-2">
+              <FollowButton userId={profile.id} initial={followState} isPrivate={profile.is_private} />
+              <SafetyMenu target={{ type: "profile", id: profile.id }} author={{ id: profile.id, username: profile.username }} />
+            </div>
           )}
         </div>
       </div>
@@ -357,6 +390,17 @@ function ShelvesSection({ shelves, isOwn }: { shelves: Shelves; isOwn: boolean }
           </div>
         );
       })}
+    </section>
+  );
+}
+
+function BlockedProfile({ profile }: { profile: Profile }) {
+  return (
+    <section className="mx-auto flex max-w-lg flex-col items-center gap-4 rounded-3xl border border-border bg-surface px-8 py-12 text-center">
+      <h2 className="font-display text-4xl">You’ve blocked @{profile.username}</h2>
+      <p className="text-muted">
+        You won’t see their posts, notes or shelves, and neither of you can follow the other. Unblock them to see their things again.
+      </p>
     </section>
   );
 }

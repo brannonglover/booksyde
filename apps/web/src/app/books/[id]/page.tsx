@@ -10,6 +10,7 @@ import { BookCover } from "@/components/book-cover";
 import { MoodVote } from "@/components/mood-vote";
 import { Bookshelf } from "@/components/bookshelf";
 import { ReviewBody } from "@/components/review-body";
+import { Hideable, SafetyMenu, SafetyProvider } from "@/components/safety-menu";
 import { ShelfButton } from "@/components/shelf-button";
 import { Ornament, SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { ShelfBook } from "@/components/shelf-book";
@@ -441,7 +442,10 @@ async function MarginNote({ id }: { id: string }) {
   const note = reviews.find((r) => r.body && !r.has_spoilers);
   if (!note) return null;
   const name = note.profiles?.display_name || note.profiles?.username || "A reader";
+  // Cached for everyone: drop it in the browser if this reader reported it or blocked its writer.
   return (
+    <SafetyProvider>
+    <Hideable itemId={note.id} userId={note.user_id}>
     <a
       href="#marginalia"
       className="index-card group relative block w-56 -rotate-3 rounded-sm min-[1440px]:w-64 px-6 pb-5 pt-7 text-left shadow-[0_18px_36px_-18px_rgba(31,27,22,0.6)] transition duration-300 hover:rotate-0 2xl:w-72"
@@ -465,6 +469,8 @@ async function MarginNote({ id }: { id: string }) {
       </p>
       <p className="mt-2 text-xs font-semibold text-accent group-hover:underline">Read all the notes ↓</p>
     </a>
+    </Hideable>
+    </SafetyProvider>
   );
 }
 
@@ -647,12 +653,14 @@ async function Marginalia({ id, avg }: { id: string; avg: number }) {
       {reviews.length === 0 ? (
         <p className="text-center text-muted">No notes in the margins yet. Be the first to leave one.</p>
       ) : (
+        // Cached for everyone: SafetyProvider hides, in the browser, what this reader reported or whoever they blocked.
+        <SafetyProvider>
         <ul className="grid gap-8 md:grid-cols-2">
           {reviews.map((r, i) => {
             const name = r.profiles?.display_name || r.profiles?.username || "A reader";
             return (
+              <Hideable key={r.id} itemId={r.id} userId={r.user_id}>
               <li
-                key={r.id}
                 className={`index-card relative rounded-sm px-6 pb-7 pt-5 shadow-[0_14px_30px_-18px_rgba(31,27,22,0.55)] transition duration-300 hover:rotate-0 ${
                   i % 2 ? "rotate-[0.6deg]" : "-rotate-[0.6deg]"
                 }`}
@@ -677,14 +685,19 @@ async function Marginalia({ id, avg }: { id: string; avg: number }) {
                       <Stars rating={Number(r.rating)} />
                     </span>
                   ) : null}
+                  {r.profiles?.username ? (
+                    <SafetyMenu target={{ type: "review", id: r.id }} author={{ id: r.user_id, username: r.profiles.username }} className="shrink-0" />
+                  ) : null}
                 </div>
                 <div className="ruled mt-3">
                   <ReviewBody body={r.body ?? ""} hasSpoilers={r.has_spoilers} />
                 </div>
               </li>
+              </Hideable>
             );
           })}
         </ul>
+        </SafetyProvider>
       )}
     </div>
   );
