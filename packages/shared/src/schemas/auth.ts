@@ -16,6 +16,18 @@ export const signUpSchema = z.object({
   password: passwordSchema,
 });
 
+/** Signing up by email code: a name and an address. The username is picked from the name (changeable later). */
+export const emailSignUpSchema = z.object({
+  displayName: z.string().trim().min(1, "What should we call you?").max(60, "Keep it under 60 characters"),
+  email: emailSchema,
+});
+
+/** The one-time code from a sign-up or sign-in email. */
+export const emailCodeSchema = z
+  .string()
+  .transform((code) => code.replace(/\D/g, ""))
+  .pipe(z.string().regex(/^\d{6,8}$/, "Enter the code from the email"));
+
 export type SignInInput = z.infer<typeof signInSchema>;
 export type SignUpInput = z.infer<typeof signUpSchema>;
 
@@ -46,7 +58,8 @@ export function authErrorMessage(error: { message?: string; code?: string } | nu
   if (code === "over_email_send_rate_limit" || code === "over_request_rate_limit" || message.includes("rate limit")) {
     return "Too many tries in a row. Wait a minute, then try again.";
   }
-  if (code === "otp_expired") return "That link has expired. Ask for a new one.";
+  // Supabase says otp_expired for a mistyped code too.
+  if (code === "otp_expired") return "That didn’t work. Check the code from your latest email, or ask for a new one.";
   if (code === "signup_disabled") return "New sign-ups are paused right now.";
   // Supabase couldn't hand the email to our SMTP provider (e.g. "Error sending confirmation email").
   if (message.startsWith("error sending")) return "We couldn’t send you an email just now. Please try again in a few minutes.";

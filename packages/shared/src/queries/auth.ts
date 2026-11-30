@@ -17,6 +17,31 @@ export async function isUsernameAvailable(client: BooksydeClient, username: stri
   return (count ?? 0) === 0;
 }
 
+/** "Margot Okafor" → "margot_okafor" (fits the username rules; may still be too short or taken). */
+export function suggestUsername(name: string) {
+  return name
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 30);
+}
+
+/**
+ * A free username made from the reader's name: "margot_okafor", else "margot_okafor_42"
+ * and so on; undefined if nothing fits (the signup trigger then picks "reader_…").
+ */
+export async function freeUsernameFor(client: BooksydeClient, name: string) {
+  const base = suggestUsername(name).slice(0, 25);
+  const stem = base.length >= 3 ? base : `${base || "reader"}_reads`.replace(/^_/, "");
+  const tries = [stem, ...Array.from({ length: 4 }, () => `${stem}_${Math.floor(10 + Math.random() * 990)}`)];
+  for (const username of tries) {
+    if (await isUsernameAvailable(client, username).catch(() => false)) return username;
+  }
+  return undefined;
+}
+
 /** The signed-in reader's profile, or null when signed out. */
 export async function getMyProfile(client: BooksydeClient) {
   const { data: auth } = await client.auth.getUser();

@@ -252,11 +252,11 @@ otp_expiry = 3600
 # Booksyde-branded auth emails (supabase/templates). Locally they apply after `supabase stop && supabase start`;
 # on the hosted project, push them with `supabase config push` or paste them into Auth > Email Templates.
 [auth.email.template.confirmation]
-subject = "Confirm your email for Booksyde"
+subject = "Your Booksyde code"
 content_path = "./supabase/templates/confirmation.html"
 
 [auth.email.template.magic_link]
-subject = "Your Booksyde sign-in link"
+subject = "Your Booksyde sign-in code"
 content_path = "./supabase/templates/magic_link.html"
 
 [auth.email.template.recovery]
