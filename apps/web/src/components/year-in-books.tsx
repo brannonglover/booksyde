@@ -2,34 +2,42 @@ import { getYearInBooks, type YearInBooks } from "@booksyde/shared";
 import { genreColor } from "@booksyde/theme";
 import Link from "next/link";
 import { connection } from "next/server";
-import { Suspense } from "react";
 import { SectionHeading } from "@/components/site-chrome";
 import { hasSupabaseEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
 /*
  * Home-page section: the year as a shelf of spines. Shows the reader's own year
- * when signed in, and everyone's when signed out.
+ * when signed in, and everyone's when signed out (once there's something to show).
  */
 
-export function YearInBooksSection({ numeral }: { numeral: string }) {
-  return (
-    <section id="year" className="flex flex-col gap-8">
-      <Suspense fallback={<YearSkeleton numeral={numeral} />}>
-        <YearShelf numeral={numeral} />
-      </Suspense>
-    </section>
-  );
-}
-
-/** Reads the session cookie, so it renders per request behind Suspense. */
-async function YearShelf({ numeral }: { numeral: string }) {
+/**
+ * The year to show: the reader's own when signed in, everyone's when signed out.
+ * Reads the session cookie, so it can only run at request time.
+ */
+export async function loadYearInBooks(): Promise<YearInBooks | null> {
   await connection();
-  if (!hasSupabaseEnv) return <YearView numeral={numeral} year={null} />;
+  if (!hasSupabaseEnv) return null;
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
-  const year = await getYearInBooks(supabase, { userId: data.user?.id }).catch(() => null);
-  return <YearView numeral={numeral} year={year} />;
+  return getYearInBooks(supabase, { userId: data.user?.id }).catch(() => null);
+}
+
+/**
+ * Whether the section is worth showing. A reader's own empty year invites them to
+ * mark a book read; everyone's empty year (too few readers yet) just says nobody
+ * reads here, so it stays hidden from visitors.
+ */
+export function showYearInBooks(year: YearInBooks | null): year is YearInBooks {
+  return year?.scope === "mine" || (year?.books ?? 0) > 0;
+}
+
+export function YearInBooksSection({ numeral, year }: { numeral: string; year: YearInBooks }) {
+  return (
+    <section id="year" className="flex flex-col gap-8">
+      <YearView numeral={numeral} year={year} />
+    </section>
+  );
 }
 
 const numberFormat = new Intl.NumberFormat("en");
@@ -95,24 +103,6 @@ function YearView({ numeral, year }: { numeral: string; year: YearInBooks | null
             ) : null}
           </div>
           <div className="h-2.5 rounded-sm bg-[#8A6A4A] shadow-[0_6px_10px_-4px_rgba(31,27,22,0.5)] dark:bg-[#6E543B]" />
-        </div>
-      </div>
-    </>
-  );
-}
-
-function YearSkeleton({ numeral }: { numeral: string }) {
-  return (
-    <>
-      <SectionHeading numeral={numeral}>Year in books</SectionHeading>
-      <div className="rounded-2xl bg-surface p-6 ring-1 ring-border sm:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="h-14 w-80 max-w-full animate-pulse rounded-lg bg-border/50" />
-          <div className="h-12 w-44 animate-pulse rounded-lg bg-border/50" />
-        </div>
-        <div className="mt-8">
-          <div className="h-28" />
-          <div className="h-2.5 rounded-sm bg-[#8A6A4A] dark:bg-[#6E543B]" />
         </div>
       </div>
     </>

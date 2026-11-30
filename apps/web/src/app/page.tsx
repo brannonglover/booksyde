@@ -1,4 +1,11 @@
-import { compactCount, describeNextRead, formatRating, getMyReadingDesk, getNextRead } from "@booksyde/shared";
+import {
+  compactCount,
+  describeNextRead,
+  formatRating,
+  getMyReadingDesk,
+  getNextRead,
+  type YearInBooks,
+} from "@booksyde/shared";
 import Link from "next/link";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
@@ -14,13 +21,29 @@ import { ReadingProgress } from "@/components/reading-progress";
 import { SeasonPicksSection } from "@/components/season-picks";
 import { ShelfBook } from "@/components/shelf-book";
 import { Ornament, SectionHeading, SiteFooter, SiteHeader } from "@/components/site-chrome";
-import { YearInBooksSection } from "@/components/year-in-books";
+import { loadYearInBooks, showYearInBooks, YearInBooksSection } from "@/components/year-in-books";
 import { AnalyticsEvent, track } from "@/lib/analytics";
 import { type FeaturedBook, getBook, getFeaturedBook, getNightstandBooks, toFeatured } from "@/lib/catalog";
 import { hasSupabaseEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
+/** How a book feels: the moods readers vote on (and the ads promise). Labels match the ads' stickers. */
 const moods = [
+  ["cozy", "☕ Cozy"],
+  ["mysterious", "🌧️ Rainy day"],
+  ["tense", "🔪 Can’t sleep"],
+  ["hopeful", "✨ Hopeful"],
+  ["emotional", "🥹 Emotional"],
+  ["funny", "😂 Funny"],
+  ["adventurous", "🧭 Adventurous"],
+  ["dark", "🕯️ Dark"],
+  ["reflective", "💭 Reflective"],
+] as const;
+
+/** The first few moods, under the hero's search box. */
+const heroMoods = moods.slice(0, 4);
+
+const genres = [
   ["fantasy", "Fantasy"],
   ["romance", "Romance"],
   ["mystery", "Mystery"],
@@ -83,20 +106,19 @@ export default function Home() {
                 Search
               </button>
             </form>
-            <p className="mt-4 text-sm text-muted">
-              Try{" "}
-              <Link href="/search?q=Jane+Austen" className="underline decoration-border underline-offset-4 hover:text-text">
-                Jane Austen
-              </Link>
-              ,{" "}
-              <Link href="/search?tags=gothic" className="underline decoration-border underline-offset-4 hover:text-text">
-                gothic
-              </Link>{" "}
-              or{" "}
-              <Link href="/search?tags=mysterious" className="underline decoration-border underline-offset-4 hover:text-text">
-                rainy-day mysteries
-              </Link>
-            </p>
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <span className="text-sm text-muted">Or pick a mood:</span>
+              {heroMoods.map(([slug, label]) => (
+                <Link
+                  key={slug}
+                  href={`/search?tags=${slug}`}
+                  className="rounded-full border border-border bg-surface px-3.5 py-1.5 text-sm font-medium transition hover:border-text/40 hover:bg-surface-raised"
+                  {...track(AnalyticsEvent.MoodChipClicked, { tag: slug, label, location: "home_hero" })}
+                >
+                  {label}
+                </Link>
+              ))}
+            </div>
           </div>
 
           {/* Your next read (or today's pick when signed out), drawn as a book; with a bookmark if you've started it */}
@@ -149,18 +171,33 @@ export default function Home() {
               <Link
                 key={slug}
                 href={`/search?tags=${slug}`}
-                className="inline-flex items-center gap-2.5 rounded-full border border-border bg-surface px-4 py-2 font-medium transition hover:border-text/40 hover:bg-surface-raised"
+                className="inline-flex items-center rounded-full border border-border bg-surface px-4 py-2 font-medium transition hover:border-text/40 hover:bg-surface-raised"
                 {...track(AnalyticsEvent.MoodChipClicked, { tag: slug, label, location: "home" })}
               >
-                <span aria-hidden className="size-2 rounded-full" style={{ background: genreColor(slug).dot }} />
                 {label}
               </Link>
             ))}
           </div>
+          <div className="flex flex-col gap-3">
+            <p className="text-sm font-semibold text-muted">Or browse by genre</p>
+            <div className="flex flex-wrap gap-2.5">
+              {genres.map(([slug, label]) => (
+                <Link
+                  key={slug}
+                  href={`/search?tags=${slug}`}
+                  className="inline-flex items-center gap-2.5 rounded-full border border-border bg-surface px-4 py-2 font-medium transition hover:border-text/40 hover:bg-surface-raised"
+                  {...track(AnalyticsEvent.MoodChipClicked, { tag: slug, label, location: "home" })}
+                >
+                  <span aria-hidden className="size-2 rounded-full" style={{ background: genreColor(slug).dot }} />
+                  {label}
+                </Link>
+              ))}
+            </div>
+          </div>
         </section>
 
         {/* The nightstand only shows once enough different readers have books open, and the numbering follows. */}
-        <Suspense fallback={<LaterSections nightstand={null} />}>
+        <Suspense fallback={<LaterSections nightstand={null} year={null} />}>
           <LaterSectionsWithNightstand />
         </Suspense>
       </main>
@@ -349,13 +386,14 @@ type NightstandBooks = Awaited<ReturnType<typeof getNightstandBooks>>;
  * reader counts, and the section stays hidden.
  */
 async function LaterSectionsWithNightstand() {
-  const books = await getNightstandBooks(5).catch(() => []);
-  return <LaterSections nightstand={books.some((b) => b.readers > 0) ? books : null} />;
+  const [books, year] = await Promise.all([getNightstandBooks(5).catch(() => []), loadYearInBooks()]);
+  return <LaterSections nightstand={books.some((b) => b.readers > 0) ? books : null} year={year} />;
 }
 
-/** Everything after the mood chips, numbered on from I. */
-function LaterSections({ nightstand }: { nightstand: NightstandBooks | null }) {
-  const [year, features] = nightstand ? ["III", "IV"] : ["II", "III"];
+/** Everything after the mood chips, numbered on from I; sections with nothing to show yet are left out. */
+function LaterSections({ nightstand, year }: { nightstand: NightstandBooks | null; year: YearInBooks | null }) {
+  const shown = (nightstand ? 1 : 0) + (showYearInBooks(year) ? 1 : 0);
+  const [yearNumeral, features] = [nightstand ? "III" : "II", ["II", "III", "IV"][shown]];
   return (
     <>
       {nightstand ? (
@@ -374,7 +412,7 @@ function LaterSections({ nightstand }: { nightstand: NightstandBooks | null }) {
         </section>
       ) : null}
 
-      <YearInBooksSection numeral={year} />
+      {showYearInBooks(year) ? <YearInBooksSection numeral={yearNumeral} year={year} /> : null}
 
       <figure className="mx-auto max-w-2xl text-center">
         <Ornament className="justify-center" />
@@ -428,16 +466,13 @@ function NightstandShelf({ books }: { books: NightstandBooks }) {
           <div>
             <h3 className="font-display text-xl leading-tight">{book.title}</h3>
             <p className="text-sm text-muted">{book.author}</p>
-            <p className="mt-1.5 text-sm">
-              {book.ratings_count > 0 ? (
-                <>
-                  <Stars rating={book.avg_rating} /> <span className="text-muted">{formatRating(book.avg_rating)}</span>
-                </>
-              ) : (
-                <span className="text-muted">No ratings yet</span>
-              )}
-            </p>
-            {book.readers > 0 ? (
+            {/* Unrated books and lone readers say nothing rather than "No ratings yet" or "1 reading now". */}
+            {book.ratings_count > 0 ? (
+              <p className="mt-1.5 text-sm">
+                <Stars rating={book.avg_rating} /> <span className="text-muted">{formatRating(book.avg_rating)}</span>
+              </p>
+            ) : null}
+            {book.readers > 1 ? (
               <p className="mt-1 text-xs font-semibold uppercase tracking-[0.14em] text-accent">
                 {compactCount(book.readers)} reading now
               </p>
