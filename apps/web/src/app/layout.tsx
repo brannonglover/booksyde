@@ -3,6 +3,7 @@ import { Instrument_Serif, Plus_Jakarta_Sans } from "next/font/google";
 import { toCssVariables } from "@booksyde/theme";
 import { TrackClicks } from "@/components/analytics";
 import { FlashToast } from "@/components/flash-toast";
+import { GuestShelfSync } from "@/components/guest-shelf-sync";
 import { isProduction, siteUrl } from "@/lib/site";
 import { seasonInitScript, themeInitScript } from "@/lib/theme-script";
 import "./globals.css";
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col font-sans">
         {children}
         <FlashToast />
+        <GuestShelfSync />
         <TrackClicks />
       </body>
     </html>

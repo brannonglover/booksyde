@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 <body style="margin:0;padding:0;background:#F3ECDF;-webkit-text-size-adjust:100%;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;">One click to confirm your email and open your shelf.</div>
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Your Booksyde code is {{ .Token }}. Type it in to open your shelf.</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F3ECDF;">
 <tr><td align="center" style="padding:40px 16px;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
@@ -19,11 +19,13 @@
       <p style="margin:0 0 12px;font-size:12px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#8B3A2B;">Join Booksyde</p>
       <h1 style="margin:0 0 20px;font-family:'Instrument Serif',Georgia,'Times New Roman',serif;font-weight:400;font-size:40px;line-height:1.05;color:#1F1B16;">Your <em style="color:#8B3A2B;">shelf</em> is waiting.</h1>
       <p style="margin:0 0 16px;font-size:16px;line-height:1.6;">{{ if .Data.display_name }}Hi {{ .Data.display_name }},{{ else }}Hello,{{ end }}</p>
-      <p style="margin:0 0 28px;font-size:16px;line-height:1.6;">Thanks for joining Booksyde. Confirm your email address and you can start tracking what you read, finding your next book by mood and trope, and reading along with friends.</p>
+      <p style="margin:0 0 28px;font-size:16px;line-height:1.6;">Thanks for joining Booksyde. Type this code where you signed up and you can start tracking what you read, finding your next book by mood and trope, and reading along with friends.</p>
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="background:#F2E6CC;border:1px dashed #B8893A;border-radius:8px;padding:16px 28px;font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:30px;font-weight:700;letter-spacing:8px;color:#1F1B16;">{{ .Token }}</td></tr></table>
+      <p style="margin:28px 0 16px;font-size:16px;line-height:1.6;">Or tap the button instead:</p>
       <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-radius:999px;background:#2D4A3E;">
         <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 28px;font-size:16px;font-weight:600;color:#FAF6EE;text-decoration:none;border-radius:999px;">Confirm my email</a>
       </td></tr></table>
-      <p style="margin:28px 0 0;font-size:14px;line-height:1.6;color:#6F655A;">This link works for one hour and only once. If the button doesn’t work, paste this into your browser:<br><a href="{{ .ConfirmationURL }}" style="color:#2F4A66;word-break:break-all;">{{ .ConfirmationURL }}</a></p>
+      <p style="margin:28px 0 0;font-size:14px;line-height:1.6;color:#6F655A;">The code and the button work for one hour and only once. If the button doesn’t work, paste this into your browser:<br><a href="{{ .ConfirmationURL }}" style="color:#2F4A66;word-break:break-all;">{{ .ConfirmationURL }}</a></p>
       <hr style="border:0;border-top:1px solid #DCD1BE;margin:32px 0 20px;">
       <p style="margin:0;font-size:13px;line-height:1.6;color:#6F655A;">Didn’t sign up for Booksyde? You can safely ignore this email; the account won’t be activated.</p>
     </td></tr>

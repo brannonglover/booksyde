@@ -22,6 +22,13 @@ function messageFor(kind: Kind, name = ""): Flash {
         title: "Email confirmed",
         body: name ? `Welcome to Booksyde, ${name}. Your shelf is ready.` : "Welcome to Booksyde. Your shelf is ready.",
       };
+    case "welcome":
+      return {
+        kind,
+        tone: "success",
+        title: "You’re in",
+        body: name ? `Welcome to Booksyde, ${name}. Your shelf is ready.` : "Welcome to Booksyde. Your shelf is ready.",
+      };
     case "confirmed-sign-in":
       return { kind, tone: "success", title: "Email confirmed", body: "Sign in to open your shelf." };
     case "account-deleted":
@@ -43,7 +50,7 @@ function fromCookie(): Flash | null {
   if (!match) return null;
   document.cookie = `${FLASH_COOKIE}=; Max-Age=0; Path=/`;
   const [kind = "", ...rest] = decodeURIComponent(match[1]).split(":");
-  if (kind !== "confirmed" && kind !== "confirmed-sign-in" && kind !== "account-deleted") return null;
+  if (kind !== "confirmed" && kind !== "confirmed-sign-in" && kind !== "account-deleted" && kind !== "welcome") return null;
   return messageFor(kind, rest.join(":").trim());
 }
 

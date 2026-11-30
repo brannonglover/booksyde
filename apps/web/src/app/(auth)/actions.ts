@@ -2,17 +2,19 @@
 
 import {
   authErrorMessage,
+  emailCodeSchema,
   emailSchema,
+  emailSignUpSchema,
   fieldErrors,
-  isUsernameAvailable,
+  freeUsernameFor,
   passwordSchema,
   signInSchema,
-  signUpSchema,
 } from "@booksyde/shared";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AnalyticsEvent } from "@/lib/analytics";
 import { captureServerEvent } from "@/lib/analytics-server";
+import { FLASH_COOKIE } from "@/lib/flash";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthFormState = {
@@ -60,49 +62,81 @@ export async function signIn(_prev: AuthFormState, form: FormData): Promise<Auth
   redirect(safeNext(form.get("next")));
 }
 
-/** "Email me a sign-in link instead": only for existing members. */
-export async function sendSignInLink(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
-  const values = { email: text(form, "email") };
-  const email = emailSchema.safeParse(values.email);
-  if (!email.success) return { fieldErrors: { email: email.error.issues[0]?.message }, values };
-
-  const supabase = await createClient();
+/**
+ * Step one of signing up or signing in by email: we email a 6-digit code (plus a link, for
+ * the app and anyone who prefers it). Typing the code back in keeps the reader in the same
+ * browser, which matters inside Facebook's and Instagram's in-app browsers, where an
+ * emailed link opens somewhere else and lands them signed out.
+ *
+ * flow=signup creates the account (name → username picked for them); flow=signin only
+ * emails existing members, and replies the same way either way so emails can't be probed.
+ */
+export async function sendEmailCode(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
+  const signup = form.get("flow") === "signup";
+  const values = { email: text(form, "email"), displayName: text(form, "displayName") };
   const next = safeNext(form.get("next"));
-  const { error } = await supabase.auth.signInWithOtp({
-    email: email.data,
-    options: { shouldCreateUser: false, emailRedirectTo: `${await siteOrigin()}/auth/callback?next=${encodeURIComponent(next)}` },
-  });
-  if (error && /rate limit/i.test(error.message)) return { error: reportAuthError("sendSignInLink", error), values };
-  // Otherwise reply the same way whether or not the account exists, so this can't be used to probe emails.
-  return { sentTo: email.data };
-}
-
-export async function signUp(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
-  const values = { displayName: text(form, "displayName"), username: text(form, "username"), email: text(form, "email") };
-  const parsed = signUpSchema.safeParse({ ...values, password: text(form, "password") });
-  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
-
   const supabase = await createClient();
-  if (!(await isUsernameAvailable(supabase, parsed.data.username))) {
-    return { fieldErrors: { username: "Someone already has that username. Try another?" }, values };
+
+  let email: string;
+  let data: Record<string, string> | undefined;
+  if (signup) {
+    const parsed = emailSignUpSchema.safeParse(values);
+    if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
+    email = parsed.data.email;
+    const username = await freeUsernameFor(supabase, parsed.data.displayName);
+    // Read by the handle_new_user trigger to create the profile.
+    data = { display_name: parsed.data.displayName, ...(username ? { username } : {}) };
+  } else {
+    const parsed = emailSchema.safeParse(values.email);
+    if (!parsed.success) return { fieldErrors: { email: parsed.error.issues[0]?.message }, values };
+    email = parsed.data;
   }
 
-  const next = safeNext(form.get("next"));
-  const { data, error } = await supabase.auth.signUp({
-    email: parsed.data.email,
-    password: parsed.data.password,
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
     options: {
-      // Read by the handle_new_user trigger to create the profile.
-      data: { username: parsed.data.username, display_name: parsed.data.displayName },
-      // flow=signup: the callback shows an "Email confirmed" toast.
-      emailRedirectTo: `${await siteOrigin()}/auth/callback?flow=signup&next=${encodeURIComponent(next)}`,
+      shouldCreateUser: signup,
+      data,
+      // The link in the email still works; flow=signup there shows the "Email confirmed" toast.
+      emailRedirectTo: `${await siteOrigin()}/auth/callback?${signup ? "flow=signup&" : ""}next=${encodeURIComponent(next)}`,
     },
   });
-  if (error) return { error: reportAuthError("signUp", error), values };
-  // With email confirmation on, there's no session until they click the link.
-  if (!data.session) return { sentTo: parsed.data.email };
-  if (data.user) captureServerEvent(data.user.id, AnalyticsEvent.SignedUp, { method: "password" }, { email: data.user.email });
-  redirect(next);
+  // Signing in, only rate limits are worth saying (anything else would hint whether the account exists).
+  if (error && (signup || /rate limit/i.test(error.message))) {
+    return { error: reportAuthError("sendEmailCode", error), values };
+  }
+  return { sentTo: email, values: { ...values, email } };
+}
+
+/** Step two: the code from the email signs the reader in here (and confirms a new account). */
+export async function verifyEmailCode(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
+  const signup = form.get("flow") === "signup";
+  const values = { email: text(form, "email"), displayName: text(form, "displayName") };
+  const email = emailSchema.safeParse(values.email);
+  if (!email.success) return { error: "Start again with your email address.", values };
+  const code = emailCodeSchema.safeParse(text(form, "code"));
+  if (!code.success) return { sentTo: email.data, fieldErrors: { code: code.error.issues[0]?.message }, values };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.verifyOtp({ email: email.data, token: code.data, type: "email" });
+  if (error || !data.user) {
+    const message = error ? reportAuthError("verifyEmailCode", error) : "That code didn’t work. Try again?";
+    return { sentTo: email.data, fieldErrors: { code: message }, values };
+  }
+
+  // A member who used the sign-up form just signs in; an account made in the last hour is new.
+  const isNew = Date.now() - new Date(data.user.created_at).getTime() < 60 * 60_000;
+  captureServerEvent(
+    data.user.id,
+    isNew ? AnalyticsEvent.SignedUp : AnalyticsEvent.SignedIn,
+    { method: "email_code", form: signup ? "sign_up" : "sign_in" },
+    { email: data.user.email },
+  );
+  if (isNew) {
+    const name = String(data.user.user_metadata?.display_name ?? "").trim().split(/\s+/)[0] ?? "";
+    (await cookies()).set(FLASH_COOKIE, `confirmed${name ? `:${name}` : ""}`, { path: "/", maxAge: 60, sameSite: "lax" });
+  }
+  redirect(safeNext(form.get("next")));
 }
 
 export async function requestPasswordReset(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {

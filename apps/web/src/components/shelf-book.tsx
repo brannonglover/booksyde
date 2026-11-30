@@ -20,6 +20,7 @@ import {
 import { createPortal } from "react-dom";
 import { captureEvent } from "@/components/analytics";
 import { AnalyticsEvent } from "@/lib/analytics";
+import { guestStatus, setGuestStatus } from "@/lib/guest-shelf";
 import { createClient } from "@/lib/supabase/client";
 
 const statuses: ReadingStatus[] = ["want_to_read", "reading", "read", "did_not_finish"];
@@ -47,8 +48,14 @@ export type ShelfArrangement = {
   onMove: (move: ShelfMove) => void;
 };
 
-/** The reader's shelf for a book as the menu knows it: still looking, signed out, or a shelf (null for none). */
-type Known = { state: "loading" } | { state: "signed-out" } | { state: "known"; status: ReadingStatus | null };
+/**
+ * The reader's shelf for a book as the menu knows it: still looking, signed out (and nowhere to keep
+ * books), or a shelf (null for none). `guest`: a visitor's shelf, kept in this browser until they join.
+ */
+type Known =
+  | { state: "loading" }
+  | { state: "signed-out" }
+  | { state: "known"; status: ReadingStatus | null; guest?: boolean };
 
 /**
  * A book cover with a quick shelf menu. Right-click it, long-press it on a
@@ -104,7 +111,7 @@ export function ShelfBook({
     client.auth
       .getUser()
       .then(async ({ data }) => {
-        if (!data.user) return setKnown({ state: "signed-out" });
+        if (!data.user) return setKnown({ state: "known", status: guestStatus(workId), guest: true });
         setKnown({ state: "known", status: await getMyReadingStatus(client, workId) });
       })
       .catch(() => setKnown({ state: "known", status: null }));
@@ -139,6 +146,14 @@ export function ShelfBook({
     if (known.state !== "known") return;
     const previous = known.status;
     if (next === previous) return;
+    if (known.guest) {
+      if (!setGuestStatus(workId, next)) return setKnown({ state: "signed-out" });
+      if (next) captureEvent(AnalyticsEvent.BookShelved, { status: next, previous_status: previous, work_id: workId, source: "quick_menu", guest: true });
+      else captureEvent(AnalyticsEvent.BookUnshelved, { previous_status: previous, work_id: workId, source: "quick_menu", guest: true });
+      setKnown({ state: "known", status: next, guest: true });
+      window.dispatchEvent(new CustomEvent<ShelfChangedDetail>(SHELF_CHANGED_EVENT, { detail: { workId, status: next } }));
+      return;
+    }
     setSaving(true);
     try {
       const client = createClient();
@@ -415,6 +430,19 @@ function ShelfMenu({
           >
             Remove from my shelves
           </button>
+        </>
+      ) : null}
+      {known.state === "known" && known.guest ? (
+        <>
+          <div className="my-1 border-t border-border" />
+          <p className="px-3 pb-1 pt-1.5 text-xs text-muted">Saved on this device until you join.</p>
+          <Link
+            role="menuitem"
+            href={`/sign-up?next=${encodeURIComponent(pathname)}`}
+            className="block rounded-lg px-3 py-2 font-semibold text-accent outline-none hover:bg-surface focus-visible:bg-surface"
+          >
+            Start your shelf
+          </Link>
         </>
       ) : null}
     </div>,

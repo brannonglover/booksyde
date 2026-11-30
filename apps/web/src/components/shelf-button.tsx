@@ -8,23 +8,40 @@ import { useEffect, useRef, useState } from "react";
 import { captureEvent } from "@/components/analytics";
 import { SHELF_CHANGED_EVENT, type ShelfChangedDetail } from "@/components/shelf-book";
 import { AnalyticsEvent } from "@/lib/analytics";
+import { guestStatus, setGuestStatus } from "@/lib/guest-shelf";
 import { createClient } from "@/lib/supabase/client";
 
 const statuses: ReadingStatus[] = ["want_to_read", "reading", "read", "did_not_finish"];
 
-/** "Want to read" button with a menu for the other shelves. Personal, so it loads in the browser. */
+/**
+ * "Want to read" button with a menu for the other shelves. Personal, so it loads in the browser.
+ * Visitors who aren't signed in can use it too: their books wait in this browser (lib/guest-shelf.ts)
+ * until they join.
+ */
 export function ShelfButton({ workId }: { workId: string }) {
   const [status, setStatus] = useState<ReadingStatus | null>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<"signed-out" | "error" | null>(null);
+  const [note, setNote] = useState<"signed-out" | "guest" | "error" | null>(null);
+  const [guest, setGuest] = useState(false);
   const pathname = usePathname();
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let cancelled = false;
-    getMyReadingStatus(createClient(), workId)
-      .then((s) => !cancelled && setStatus(s))
+    const client = createClient();
+    client.auth
+      .getUser()
+      .then(async ({ data }) => {
+        if (cancelled) return;
+        if (!data.user) {
+          setGuest(true);
+          setStatus(guestStatus(workId));
+          return;
+        }
+        const s = await getMyReadingStatus(client, workId);
+        if (!cancelled) setStatus(s);
+      })
       .catch(() => {});
     return () => {
       cancelled = true;
@@ -54,6 +71,17 @@ export function ShelfButton({ workId }: { workId: string }) {
     setOpen(false);
     setBusy(true);
     setNote(null);
+    if (guest) {
+      setBusy(false);
+      if (!setGuestStatus(workId, next)) return setNote("signed-out");
+      if (next !== status) {
+        if (next) captureEvent(AnalyticsEvent.BookShelved, { status: next, previous_status: status, work_id: workId, guest: true });
+        else captureEvent(AnalyticsEvent.BookUnshelved, { previous_status: status, work_id: workId, guest: true });
+      }
+      setStatus(next);
+      setNote(next ? "guest" : null);
+      return;
+    }
     try {
       const client = createClient();
       if (next) await setReadingStatus(client, workId, next);
@@ -130,7 +158,15 @@ export function ShelfButton({ workId }: { workId: string }) {
 
       {note ? (
         <p role="status" className="mt-2 text-center text-sm text-muted">
-          {note === "signed-out" ? (
+          {note === "guest" ? (
+            <>
+              Saved on this device.{" "}
+              <Link href={`/sign-up?next=${encodeURIComponent(pathname)}`} className="font-semibold text-accent hover:underline">
+                Start your shelf
+              </Link>{" "}
+              to keep it, free.
+            </>
+          ) : note === "signed-out" ? (
             <>
               <Link href={`/sign-in?next=${encodeURIComponent(pathname)}`} className="font-semibold text-accent hover:underline">
                 Sign in
