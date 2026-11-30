@@ -1,10 +1,11 @@
-import { authErrorMessage, fieldErrors, signInSchema, type FieldErrors, type SignInInput } from '@booksyde/shared';
+import { authErrorMessage, emailSchema, fieldErrors, signInSchema, type FieldErrors, type SignInInput } from '@booksyde/shared';
 import { spacing } from '@booksyde/theme';
 import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { AuthHeading, FormError, FormField, PrimaryButton } from '@/components/auth-form';
+import { AuthHeading, FormError, FormField, PrimaryButton, SecondaryButton } from '@/components/auth-form';
+import { EmailCodeStep } from '@/components/email-code-step';
 import { MaxContentWidth } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { supabase } from '@/lib/supabase';
@@ -18,6 +19,36 @@ export default function SignInScreen() {
   const [errors, setErrors] = useState<FieldErrors<SignInInput>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [sendingCode, setSendingCode] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+
+  const done = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  };
+
+  /** Emails a sign-in code. Resolves to an error message worth showing, if any. */
+  const sendCode = async (address: string) => {
+    if (!supabase) return 'Supabase isn’t configured. Copy .env.example to .env.local.';
+    const { error: authError } = await supabase.auth.signInWithOtp({
+      email: address,
+      options: { shouldCreateUser: false, emailRedirectTo: `${webUrl}/?from=app` },
+    });
+    // Only rate limits are worth saying: anything else would hint whether the account exists.
+    return authError && /rate limit/i.test(authError.message) ? authErrorMessage(authError) : null;
+  };
+
+  const emailCode = async () => {
+    setError(null);
+    const parsed = emailSchema.safeParse(email);
+    if (!parsed.success) return setErrors({ email: parsed.error.issues[0]?.message });
+    setErrors({});
+    setSendingCode(true);
+    const problem = await sendCode(parsed.data);
+    setSendingCode(false);
+    if (problem) return setError(problem);
+    setSentTo(parsed.data);
+  };
 
   const submit = async () => {
     setError(null);
@@ -29,9 +60,24 @@ export default function SignInScreen() {
     const { error: authError } = await supabase.auth.signInWithPassword(parsed.data);
     setBusy(false);
     if (authError) return setError(authErrorMessage(authError));
-    if (router.canGoBack()) router.back();
-    else router.replace('/');
+    done();
   };
+
+  if (sentTo) {
+    return (
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: theme.background }}>
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <EmailCodeStep
+            flow="signin"
+            email={sentTo}
+            resend={() => sendCode(sentTo)}
+            onSignedIn={done}
+            onStartOver={() => setSentTo(null)}
+          />
+        </ScrollView>
+      </KeyboardAvoidingView>
+    );
+  }
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: theme.background }}>
@@ -70,6 +116,12 @@ export default function SignInScreen() {
           }
         />
         <PrimaryButton label="Sign in" busy={busy} onPress={submit} />
+        <View style={styles.orRow}>
+          <View style={[styles.rule, { backgroundColor: theme.border }]} />
+          <Text style={[styles.or, { color: theme.textSecondary }]}>OR</Text>
+          <View style={[styles.rule, { backgroundColor: theme.border }]} />
+        </View>
+        <SecondaryButton label="✉️  Email me a code instead" busy={sendingCode} onPress={emailCode} />
         <View style={styles.switchRow}>
           <Text style={{ color: theme.textSecondary }}>New here?</Text>
           <Link href="/sign-up" replace style={{ color: theme.accent, fontWeight: '700' }}>
@@ -84,4 +136,7 @@ export default function SignInScreen() {
 const styles = StyleSheet.create({
   scroll: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: spacing[5], paddingTop: spacing[6], gap: spacing[4] },
   switchRow: { flexDirection: 'row', justifyContent: 'center', gap: spacing[2], marginTop: spacing[3] },
+  orRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[4] },
+  rule: { flex: 1, height: StyleSheet.hairlineWidth },
+  or: { fontSize: 11, fontWeight: '700', letterSpacing: 2.4 },
 });

@@ -1,122 +1,89 @@
 import {
   authErrorMessage,
+  emailSignUpSchema,
   fieldErrors,
-  isUsernameAvailable,
-  signUpSchema,
-  usernameSchema,
+  freeUsernameFor,
+  suggestUsername,
   type FieldErrors,
-  type SignUpInput,
 } from '@booksyde/shared';
 import { palette, spacing } from '@booksyde/theme';
 import { Link, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AuthHeading, FormError, FormField, PrimaryButton } from '@/components/auth-form';
+import { EmailCodeStep } from '@/components/email-code-step';
 import { DisplayFonts, MaxContentWidth, DisplayMaxScale } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { supabase } from '@/lib/supabase';
 import { webUrl } from '@/lib/web-url';
 
-/** "Margot Okafor" → "margot_okafor" (fits the username rules). */
-function suggestUsername(name: string) {
-  return name
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-    .slice(0, 30);
-}
-
-type Availability = { username: string; free: boolean };
-
+/*
+ * Joining takes a name and an email: we email a code, they type it back here, and they're in.
+ * No password, and no username to invent (we pick one from their name; it's changeable in
+ * settings). The same flow as the website's sign-up.
+ */
 export default function SignUpScreen() {
   const theme = useTheme();
   const router = useRouter();
   const [displayName, setDisplayName] = useState('');
-  const [username, setUsername] = useState('');
-  const [usernameEdited, setUsernameEdited] = useState(false);
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [availability, setAvailability] = useState<Availability | null>(null);
-  const [errors, setErrors] = useState<FieldErrors<SignUpInput>>({});
+  const [errors, setErrors] = useState<FieldErrors<{ displayName: string; email: string }>>({});
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const username = suggestUsername(displayName);
 
-  // Check the username a moment after the reader stops typing.
-  useEffect(() => {
-    if (!supabase || !usernameSchema.safeParse(username).success) return;
-    const client = supabase;
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      isUsernameAvailable(client, username)
-        .then((free) => !cancelled && setAvailability({ username, free }))
-        .catch(() => {});
-    }, 400);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [username]);
+  /** Emails a code (again, for "send a new code"). Resolves to an error message, if any. */
+  const sendCode = async (name: string, address: string) => {
+    if (!supabase) return 'Supabase isn’t configured. Copy .env.example to .env.local.';
+    const handle = await freeUsernameFor(supabase, name).catch(() => undefined);
+    const { error: authError } = await supabase.auth.signInWithOtp({
+      email: address,
+      options: {
+        shouldCreateUser: true,
+        // Read by the handle_new_user trigger to create the profile.
+        data: { display_name: name, ...(handle ? { username: handle } : {}) },
+        // The button in the email opens a browser, so it lands on the website.
+        emailRedirectTo: `${webUrl}/?from=app`,
+      },
+    });
+    return authError ? authErrorMessage(authError) : null;
+  };
 
   const submit = async () => {
     setError(null);
-    const parsed = signUpSchema.safeParse({ displayName, username, email, password });
+    const parsed = emailSignUpSchema.safeParse({ displayName, email });
     if (!parsed.success) return setErrors(fieldErrors(parsed.error));
     setErrors({});
-    if (!supabase) return setError('Supabase isn’t configured. Copy .env.example to .env.local.');
     setBusy(true);
-    try {
-      if (!(await isUsernameAvailable(supabase, parsed.data.username))) {
-        setErrors({ username: 'Someone already has that username. Try another?' });
-        return;
-      }
-      const { data, error: authError } = await supabase.auth.signUp({
-        email: parsed.data.email,
-        password: parsed.data.password,
-        options: {
-          data: { username: parsed.data.username, display_name: parsed.data.displayName },
-          // The link opens in a browser, so land on the website, which says "Email confirmed".
-          emailRedirectTo: `${webUrl}/?from=app`,
-        },
-      });
-      if (authError) return setError(authErrorMessage(authError));
-      if (!data.session) return setSentTo(parsed.data.email);
-      if (router.canGoBack()) router.back();
-      else router.replace('/');
-    } finally {
-      setBusy(false);
-    }
+    const problem = await sendCode(parsed.data.displayName, parsed.data.email);
+    setBusy(false);
+    if (problem) return setError(problem);
+    setDisplayName(parsed.data.displayName);
+    setSentTo(parsed.data.email);
+  };
+
+  const done = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
   };
 
   if (sentTo) {
     return (
-      <View style={[styles.center, { backgroundColor: theme.background }]}>
-        <Text style={{ fontSize: 44 }}>✉️</Text>
-        <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.inboxTitle, { color: theme.text }]}>Check your inbox</Text>
-        <Text style={{ color: theme.textSecondary, textAlign: 'center', fontSize: 16 }}>
-          We sent a link to {sentTo}. Tap it to confirm your email, then come back here and sign in.
-        </Text>
-        <Link href="/sign-in" replace style={{ color: theme.accent, fontWeight: '700', fontSize: 16, marginTop: spacing[2] }}>
-          I’ve confirmed it. Sign in
-        </Link>
-      </View>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: theme.background }}>
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <EmailCodeStep
+            flow="signup"
+            email={sentTo}
+            resend={() => sendCode(displayName, sentTo)}
+            onSignedIn={done}
+            onStartOver={() => setSentTo(null)}
+          />
+        </ScrollView>
+      </KeyboardAvoidingView>
     );
   }
-
-  const formatOk = !username || usernameSchema.safeParse(username).success;
-  const known = availability?.username === username ? availability.free : null;
-  const usernameHint = !username ? (
-    'This is your @handle. Letters, numbers and underscores.'
-  ) : !formatOk ? (
-    <Text style={{ color: theme.accent, fontSize: 13 }}>3–30 characters: letters, numbers and underscores</Text>
-  ) : known === true ? (
-    <Text style={{ color: theme.highlight, fontSize: 13 }}>✓ @{username} is yours if you want it</Text>
-  ) : known === false ? (
-    <Text style={{ color: theme.accent, fontSize: 13 }}>Someone already has @{username}. Try another?</Text>
-  ) : null;
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: theme.background }}>
@@ -156,28 +123,11 @@ export default function SignUpScreen() {
         <FormField
           label="Your name"
           value={displayName}
-          onChangeText={(v) => {
-            setDisplayName(v);
-            if (!usernameEdited) setUsername(suggestUsername(v));
-          }}
+          onChangeText={setDisplayName}
           placeholder="Margot Okafor"
           autoComplete="name"
           textContentType="name"
           error={errors.displayName}
-        />
-        <FormField
-          label="Username"
-          value={username}
-          onChangeText={(v) => {
-            setUsernameEdited(true);
-            setUsername(v.toLowerCase().replace(/\s/g, '_'));
-          }}
-          placeholder="margot_reads"
-          autoCapitalize="none"
-          autoCorrect={false}
-          textContentType="username"
-          error={errors.username}
-          hint={usernameHint}
         />
         <FormField
           label="Email"
@@ -188,19 +138,11 @@ export default function SignUpScreen() {
           autoComplete="email"
           keyboardType="email-address"
           textContentType="emailAddress"
+          onSubmitEditing={submit}
           error={errors.email}
+          hint="We’ll email you a code to type in. No password needed."
         />
-        <FormField
-          label="Password"
-          value={password}
-          onChangeText={setPassword}
-          secure
-          autoComplete="new-password"
-          textContentType="newPassword"
-          error={errors.password}
-          hint="At least 8 characters."
-        />
-        <PrimaryButton label="Start my shelf" busy={busy} onPress={submit} />
+        <PrimaryButton label="Email me a code" busy={busy} onPress={submit} />
         <Text style={{ color: theme.textSecondary, textAlign: 'center', fontSize: 12 }}>
           Free forever. No ads, no selling your reading history.
         </Text>
