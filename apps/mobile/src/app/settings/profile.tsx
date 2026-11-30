@@ -2,7 +2,7 @@ import { isUsernameAvailable, profileUpdateSchema, updateMyProfile, usernameSche
 import { palette, radii, spacing } from '@booksyde/theme';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { FormError, FormField, PrimaryButton } from '@/components/auth-form';
 import { Avatar } from '@/components/avatar';
@@ -16,6 +16,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
+import { webUrl } from '@/lib/web-url';
 
 /** Edit your bookplate: how other readers see you. Mirrors apps/web/src/app/settings/profile. */
 
@@ -228,8 +229,75 @@ function ProfileForm({ profile }: { profile: Profile }) {
         </Pressable>
 
         <PrimaryButton label={busy ? 'Saving…' : 'Save my bookplate'} busy={busy} onPress={save} />
+
+        <DeleteAccount />
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+/** Ask once, plainly, before anything is deleted. Alert has no buttons on the web, so fall back to confirm(). */
+function confirmDeletion(onConfirm: () => void) {
+  const title = 'Delete your account?';
+  const message =
+    'This permanently deletes your Booksyde account and everything in it: your bookplate, shelves, ratings, reviews, notes, reading history, club posts and follows. It can’t be undone.';
+  if (Platform.OS === 'web') {
+    if (globalThis.confirm?.(`${title}\n\n${message}`)) onConfirm();
+    return;
+  }
+  Alert.alert(title, message, [
+    { text: 'Keep my account', style: 'cancel' },
+    { text: 'Delete my account', style: 'destructive', onPress: onConfirm },
+  ]);
+}
+
+/** Permanently delete the reader's account (App Store guideline 5.1.1(v)), then sign out and go home. */
+function DeleteAccount() {
+  const theme = useTheme();
+  const router = useRouter();
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function remove() {
+    if (!supabase) return;
+    setError(null);
+    setDeleting(true);
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new Error('Not signed in');
+      const res = await fetch(`${webUrl}/api/account`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) throw new Error(`Deletion failed (${res.status})`);
+    } catch {
+      setError('We couldn’t delete your account. Check your connection and try again, or email support@booksyde.co.');
+      setDeleting(false);
+      return;
+    }
+    // The account is gone, so there's nothing to tell Supabase: just forget the session here.
+    await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+    if (router.canDismiss()) router.dismissAll();
+    router.replace('/');
+    if (Platform.OS !== 'web') Alert.alert('Your account is gone', 'We’ve deleted your Booksyde account and everything in it. Thanks for reading with us.');
+  }
+
+  return (
+    <View style={[styles.danger, { borderTopColor: theme.border }]}>
+      <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.dangerTitle, { color: theme.text }]}>Delete your account</Text>
+      <Text style={{ color: theme.textSecondary, fontSize: 15, lineHeight: 22 }}>
+        This permanently deletes your account and everything you’ve added to Booksyde. Clubs you run pass to another member.
+      </Text>
+      <FormError message={error} />
+      <Pressable
+        onPress={() => confirmDeletion(remove)}
+        disabled={deleting}
+        accessibilityRole="button"
+        accessibilityLabel="Delete my account"
+        style={({ pressed }) => [styles.dangerButton, { borderColor: theme.accent, opacity: deleting ? 0.6 : pressed ? 0.7 : 1 }]}
+      >
+        {deleting ? <ActivityIndicator color={theme.accent} /> : null}
+        <Text style={{ color: theme.accent, fontWeight: '700', fontSize: 16 }}>{deleting ? 'Deleting…' : 'Delete my account'}</Text>
+      </Pressable>
+    </View>
   );
 }
 
@@ -255,4 +323,15 @@ const styles = StyleSheet.create({
   monogram: { borderWidth: 3, borderColor: palette.gilt },
   plateName: { fontFamily: DisplayFonts.regular, fontSize: 28, lineHeight: 30, textAlign: 'center' },
   plateBio: { fontFamily: DisplayFonts.italic, fontSize: 17, lineHeight: 22, textAlign: 'center' },
+  danger: { gap: spacing[3], borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing[6], marginTop: spacing[4] },
+  dangerTitle: { fontFamily: DisplayFonts.regular, fontSize: 24, lineHeight: 28 },
+  dangerButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing[2],
+    borderWidth: 1.5,
+    borderRadius: radii.pill,
+    paddingVertical: spacing[3],
+  },
 });
