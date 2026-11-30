@@ -72,6 +72,24 @@ export function PrimaryButton({ label, busy, onPress }: { label: string; busy?: 
   );
 }
 
+/** A quieter button, for the second way through a form. */
+export function SecondaryButton({ label, busy, onPress }: { label: string; busy?: boolean; onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={busy}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        styles.secondary,
+        { borderColor: theme.border, backgroundColor: theme.backgroundElement, opacity: busy ? 0.6 : pressed ? 0.85 : 1 },
+      ]}
+    >
+      {busy ? <ActivityIndicator color={theme.text} /> : <Text style={[styles.primaryLabel, { color: theme.text }]}>{label}</Text>}
+    </Pressable>
+  );
+}
+
 export function FormError({ message }: { message?: string | null }) {
   const theme = useTheme();
   if (!message) return null;
@@ -102,6 +120,7 @@ const styles = StyleSheet.create({
   input: { borderWidth: 1, borderRadius: radii.lg, paddingHorizontal: spacing[4], paddingVertical: spacing[3] + 2, fontSize: 16 },
   showButton: { position: 'absolute', right: 6, top: 0, bottom: 0, justifyContent: 'center', paddingHorizontal: spacing[3] },
   primary: { alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, paddingVertical: spacing[4], marginTop: spacing[2] },
+  secondary: { alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, borderWidth: 1, paddingVertical: spacing[4] },
   primaryLabel: { fontWeight: '700', fontSize: 16 },
   formError: { borderWidth: 1, borderRadius: radii.lg, padding: spacing[3] },
   kicker: { fontSize: 11, fontWeight: '700', letterSpacing: 2.4 },
