@@ -174,8 +174,8 @@ async function askGoogle(query: Parameters<typeof searchGoogleBooks>[0]) {
 /**
  * The Booksyde work for a Goodreads row, adding the book from Open Library
  * (or Google Books) if we don't hold it yet. `workId` is null when no
- * confident match turns up. Throws when Open Library can't be reached, so the
- * caller can tell "not found" from "couldn't check".
+ * confident match turns up. Throws when Open Library can't be reached and
+ * nothing else found the book, so the caller can tell "not found" from "couldn't check".
  */
 export async function resolveGoodreadsBook(book: GoodreadsBook, options: Partial<ResolveDeps> = {}): Promise<Resolution> {
   const deps: ResolveDeps = { importOpenLibrary: (olid) => importOpenLibraryWork(olid), importGoogle: importGoogleBooksVolume, ...options };
@@ -201,25 +201,18 @@ export async function resolveGoodreadsBook(book: GoodreadsBook, options: Partial
     }
   }
 
-  // Open Library by ISBN first (exact)…
-  if (isbn) {
-    const [hit] = await searchOpenLibrary(isbn, 1, userAgent);
-    const found = hit && done(await deps.importOpenLibrary(hit.olid), "ol_isbn");
+  // Open Library by ISBN first (exact), then by title and author. If it can't be reached, Google Books may still
+  // know the book; only if nothing turns up is the failure passed on, so the row reads "couldn't check", not "not found".
+  let openLibraryFailure: unknown = null;
+  try {
+    const found = await fromOpenLibrary(book, isbn, wanted, searchTitle, deps);
     if (found) return found;
+  } catch (e) {
+    openLibraryFailure = e;
   }
-  if (!wanted || !book.author) return { workId: null, via: null };
-
-  // …then by title and author. Fielded search copes with "&" and stray words; free text catches the rest.
-  let hits = await searchOpenLibraryBooks({ title: searchTitle, author: book.author, limit: "10" }, userAgent);
-  let hit = bestMatch(wanted, hits, olBook, (b) => b.readers);
-  if (!hit) {
-    const surname = nameWords(book.author).at(-1) ?? book.author;
-    hits = await searchOpenLibraryBooks({ q: `${words(searchTitle)} ${surname}`, limit: "10" }, userAgent);
-    hit = bestMatch(wanted, hits, olBook, (b) => b.readers);
-  }
-  if (hit) {
-    const found = done(await deps.importOpenLibrary(hit.olid), "ol_title");
-    if (found) return found;
+  if (!wanted || !book.author) {
+    if (openLibraryFailure) throw openLibraryFailure;
+    return { workId: null, via: null };
   }
 
   // Not on Open Library (common for new and self-published books): Google Books, by ISBN, then title and author.
@@ -235,5 +228,33 @@ export async function resolveGoodreadsBook(book: GoodreadsBook, options: Partial
     const found = done(await deps.importGoogle(volume), "google");
     if (found) return found;
   }
+  if (openLibraryFailure) throw openLibraryFailure;
   return { workId: null, via: null };
+}
+
+/** The Open Library half of resolveGoodreadsBook: by ISBN, then fielded title and author, then free text. Throws if Open Library can't be read. */
+async function fromOpenLibrary(
+  book: GoodreadsBook,
+  isbn: string | null,
+  wanted: BookLike | null,
+  searchTitle: string,
+  deps: ResolveDeps,
+): Promise<Resolution | null> {
+  const done = (workId: string | null, via: MatchedVia) => (workId ? { workId, via } : null);
+  if (isbn) {
+    const [hit] = await searchOpenLibrary(isbn, 1, userAgent);
+    const found = hit && done(await deps.importOpenLibrary(hit.olid), "ol_isbn");
+    if (found) return found;
+  }
+  if (!wanted || !book.author) return null;
+
+  // Fielded search copes with "&" and stray words; free text catches the rest.
+  let hits = await searchOpenLibraryBooks({ title: searchTitle, author: book.author, limit: "10" }, userAgent);
+  let hit = bestMatch(wanted, hits, olBook, (b) => b.readers);
+  if (!hit) {
+    const surname = nameWords(book.author).at(-1) ?? book.author;
+    hits = await searchOpenLibraryBooks({ q: `${words(searchTitle)} ${surname}`, limit: "10" }, userAgent);
+    hit = bestMatch(wanted, hits, olBook, (b) => b.readers);
+  }
+  return hit ? done(await deps.importOpenLibrary(hit.olid), "ol_title") : null;
 }
