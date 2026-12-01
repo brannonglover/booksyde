@@ -8,8 +8,8 @@ import { GoodreadsImport } from "./goodreads-import";
 
 export const metadata: Metadata = { title: "Bring your books from Goodreads" };
 
-// Each import batch may fetch a handful of books from Open Library.
-export const maxDuration = 120;
+// A batch of brand-new books means Open Library, Google Books and cover checks for each.
+export const maxDuration = 300;
 
 export default function ImportPage() {
   return (

@@ -27,8 +27,12 @@ export const goodreadsBookSchema = z.object({
 
 export type GoodreadsBook = z.infer<typeof goodreadsBookSchema>;
 
-/** Rows per import request: small enough for steady progress and comfortably inside time limits. */
-export const GOODREADS_BATCH_SIZE = 10;
+/**
+ * Rows per import request. Big enough that a 4,000-book library is a couple of
+ * hundred requests, small enough that progress moves every few seconds and a
+ * batch of brand-new books stays well inside the server's time limit.
+ */
+export const GOODREADS_BATCH_SIZE = 25;
 
 export const goodreadsBatchSchema = z.object({
   books: z.array(goodreadsBookSchema).min(1).max(GOODREADS_BATCH_SIZE),
@@ -126,7 +130,34 @@ export function parseGoodreadsExport(csv: string): GoodreadsBook[] {
   return records.map(toBook).filter((b): b is GoodreadsBook => b !== null);
 }
 
-/** "The Hunger Games (The Hunger Games, #1)" → "The Hunger Games". */
+/** "The Hunger Games (The Hunger Games, #1)" → "The Hunger Games"; also "(Series, #1-3)" on omnibus editions. */
 export function goodreadsSearchTitle(title: string) {
-  return title.replace(/\s*\([^()]*#\s*[\d.]+\)\s*$/, "").trim() || title;
+  return title.replace(/\s*\([^()]*#\s*[\d.]+(?:\s*[-–]\s*[\d.]+)?\)\s*$/, "").trim() || title;
+}
+
+/** What happened to one row: newly shelved, already shelved (dates filled in, or nothing to do), no match, or couldn't be checked. */
+export type GoodreadsRowOutcome = "added" | "updated" | "unchanged" | "not_found" | "error";
+
+/**
+ * Seconds per row to expect before any batch has run: books we already hold
+ * take a moment, ones fetched from Open Library or Google Books a few
+ * seconds each, several at a time. Replaced by the measured pace once batches come back.
+ */
+export const GOODREADS_SECONDS_PER_BOOK = 0.6;
+
+/** "under a minute", "about 5 minutes", "about 1 hour 20 minutes", for an import's time left. */
+export function importTimeLeft(seconds: number) {
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 1) return "under a minute";
+  if (minutes < 60) return `about ${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+  const hours = Math.floor(minutes / 60);
+  const rest = Math.round((minutes % 60) / 10) * 10;
+  return `about ${hours} ${hours === 1 ? "hour" : "hours"}${rest ? ` ${rest} minutes` : ""}`;
+}
+
+/** The pace so far, in seconds per row, from recent batches (the latest weigh most); the starting guess until one is back. */
+export function importPace(batches: { rows: number; seconds: number }[]) {
+  const recent = batches.slice(-8);
+  const rows = recent.reduce((n, b) => n + b.rows, 0);
+  return rows ? recent.reduce((s, b) => s + b.seconds, 0) / rows : GOODREADS_SECONDS_PER_BOOK;
 }

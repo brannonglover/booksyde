@@ -1,4 +1,4 @@
-import { normalizeIsbn } from "../utils/isbn";
+import { isValidIsbn13, isbn10To13, normalizeIsbn } from "../utils/isbn";
 
 /*
  * Google Books: publisher-supplied, flat front covers, looked up by ISBN.
@@ -179,4 +179,106 @@ export async function getGoogleBooksEnglishVolumes(author: string, apiKey: strin
     if (items.length < 40) break;
   }
   return volumes;
+}
+
+
+/** A Google Books volume with enough to put it in the catalogue: for books Open Library doesn't have. */
+export type GoogleBooksMatch = {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  authors: string[];
+  description: string | null;
+  publishedDate: string | null;
+  year: number | null;
+  pageCount: number | null;
+  /** ISBN-13s, plus ISBN-10s converted. */
+  isbns: string[];
+  /** The thumbnail, asked for at about 800px (Google renders it larger when asked); null when it has none. */
+  coverUrl: string | null;
+  /** BISAC-like subject lines ("Fiction / Romance / Contemporary"). */
+  categories: string[];
+  language: string | null;
+};
+
+type FullVolume = {
+  id: string;
+  volumeInfo?: {
+    title?: string;
+    subtitle?: string;
+    authors?: string[];
+    description?: string;
+    publishedDate?: string;
+    pageCount?: number;
+    industryIdentifiers?: { type: string; identifier: string }[];
+    imageLinks?: ImageLinks;
+    categories?: string[];
+    language?: string;
+    printType?: string;
+  };
+};
+
+const plainDescription = (html: string) =>
+  html.replace(/<br\s*\/?>|<\/p>/gi, "\n").replace(/<[^>]+>/g, "").replace(/\n{3,}/g, "\n\n").trim() || null;
+
+function toMatch(item: FullVolume): GoogleBooksMatch | null {
+  const info = item.volumeInfo;
+  if (!info?.title || (info.printType && info.printType !== "BOOK")) return null;
+  const date = info.publishedDate ?? "";
+  const isbns = new Set<string>();
+  for (const { type, identifier } of info.industryIdentifiers ?? []) {
+    if (type === "ISBN_13" && isValidIsbn13(identifier)) isbns.add(normalizeIsbn(identifier));
+    if (type === "ISBN_10") {
+      const converted = isbn10To13(identifier);
+      if (converted) isbns.add(converted);
+    }
+  }
+  const thumb = info.imageLinks?.thumbnail ?? info.imageLinks?.smallThumbnail;
+  let coverUrl: string | null = null;
+  if (thumb) {
+    const u = new URL(cleanImageUrl(thumb));
+    u.searchParams.set("fife", "w800-h1200");
+    coverUrl = u.toString();
+  }
+  return {
+    id: item.id,
+    title: info.title,
+    subtitle: info.subtitle ?? null,
+    authors: info.authors ?? [],
+    description: info.description ? plainDescription(info.description) : null,
+    publishedDate: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null,
+    year: /^\d{4}/.test(date) ? Number(date.slice(0, 4)) : null,
+    pageCount: info.pageCount && info.pageCount > 0 ? info.pageCount : null,
+    isbns: [...isbns],
+    coverUrl,
+    categories: info.categories ?? [],
+    language: info.language ?? null,
+  };
+}
+
+/**
+ * Google Books volumes for an ISBN, or for a title and author (`intitle:` and
+ * `inauthor:` both have to hold). Throws on HTTP errors, so callers can tell
+ * "none" from "no quota" (429 or 403).
+ */
+export async function searchGoogleBooks(
+  query: { isbn: string } | { title: string; author: string },
+  apiKey: string,
+  init?: RequestInit,
+  limit = 5,
+): Promise<GoogleBooksMatch[]> {
+  const clean = (s: string) => s.replace(/["\\]/g, " ").replace(/\s+/g, " ").trim();
+  const q = "isbn" in query ? `isbn:${normalizeIsbn(query.isbn)}` : `intitle:"${clean(query.title)}" inauthor:"${clean(query.author)}"`;
+  const params = new URLSearchParams({
+    q,
+    printType: "books",
+    maxResults: String(limit),
+    fields:
+      "items(id,volumeInfo(title,subtitle,authors,description,publishedDate,pageCount,industryIdentifiers,imageLinks,categories,language,printType))",
+    key: apiKey,
+  });
+  const res = await fetch(`${API}?${params}`, init);
+  if (!res.ok) throw new Error(`Google Books search failed (${res.status})`);
+  const items = ((await res.json()) as { items?: FullVolume[] }).items ?? [];
+  return items.map(toMatch).filter((v): v is GoogleBooksMatch => v !== null);
 }

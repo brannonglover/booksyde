@@ -275,6 +275,11 @@ function Bookplate({
                 <Text style={{ color: text, fontWeight: '700' }}>Email settings</Text>
               </Pressable>
             </Link>
+            <Link href="/settings/import" asChild>
+              <Pressable style={StyleSheet.flatten([styles.outlineButton, { borderColor: theme.border, marginTop: spacing[2] }])}>
+                <Text style={{ color: text, fontWeight: '700' }}>Bring your books from Goodreads</Text>
+              </Pressable>
+            </Link>
             {/* Your settings live with your profile; signed-out readers have the picker at the foot of Home. */}
             <View style={styles.appearance}>
               <Text style={[styles.appearanceLabel, { color: theme.textSecondary }]}>APPEARANCE</Text>
