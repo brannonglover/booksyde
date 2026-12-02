@@ -74,8 +74,9 @@ const charts: { name: string; description: string; query: unknown }[] = [
   },
   {
     name: "Sign-ups and sign-ins",
-    description: "New accounts and returning sign-ins per day.",
-    query: trends([event("signed_up", "Sign-ups"), event("signed_in", "Sign-ins")], { trendsFilter: { display: "ActionsBar" } }),
+    description: "People who made an account each day, and sign-ins per day.",
+    // Sign-ups count people, not events, so a stray repeat event can't count one reader twice.
+    query: trends([event("signed_up", "Sign-ups", { math: "dau" }), event("signed_in", "Sign-ins")], { trendsFilter: { display: "ActionsBar" } }),
   },
   {
     name: "Visit → sign up → first book shelved",
@@ -89,6 +90,61 @@ const charts: { name: string; description: string; query: unknown }[] = [
         dateRange: last30,
       },
     },
+  },
+  {
+    name: "Paid ads → sign up",
+    description:
+      "Visitors from paid ads (utm_medium=paid): how many click Join, open the sign-up page, ask for an emailed code, and finish within 7 days.",
+    query: {
+      kind: "InsightVizNode",
+      source: {
+        kind: "FunnelsQuery",
+        series: [
+          event("$pageview", "Landed from an ad", {
+            properties: [{ key: "utm_medium", value: ["paid"], operator: "exact", type: "event" }],
+          }),
+          event("join_free_clicked", "Clicked Join free"),
+          event("$pageview", "Opened sign-up", {
+            properties: [{ key: "$pathname", value: ["/sign-up"], operator: "exact", type: "event" }],
+          }),
+          // The first submit on /sign-up is "Email me a code" (autocapture records form submits).
+          event("$autocapture", "Asked for a code", {
+            properties: [
+              { key: "$event_type", value: ["submit"], operator: "exact", type: "event" },
+              { key: "$pathname", value: ["/sign-up"], operator: "exact", type: "event" },
+            ],
+          }),
+          event("signed_up", "Signed up"),
+        ],
+        funnelsFilter: { funnelWindowInterval: 7, funnelWindowIntervalUnit: "day", funnelVizType: "steps" },
+        dateRange: last30,
+      },
+    },
+  },
+  {
+    name: "Paid ads → sign up, by ad",
+    description:
+      "The same steps for each ad (utm_content, the ad's ID in Ads Manager), counting people, not clicks. A visitor counts toward the first ad they came from.",
+    query: sql(`SELECT a.ad AS ad, count() AS visitors, countIf(e.joined > 0) AS clicked_join, countIf(e.sign_up_page > 0) AS opened_sign_up,
+  countIf(e.submitted > 0) AS asked_for_code, countIf(e.signed_up > 0) AS signed_up
+FROM (
+  SELECT person_id, argMin(properties.utm_content, timestamp) AS ad
+  FROM events
+  WHERE event = '$pageview' AND properties.utm_medium = 'paid' AND timestamp > now() - INTERVAL 30 DAY
+  GROUP BY person_id
+) AS a
+LEFT JOIN (
+  SELECT person_id,
+    countIf(event = 'join_free_clicked') AS joined,
+    countIf(event = '$pageview' AND properties.$pathname = '/sign-up') AS sign_up_page,
+    countIf(event = '$autocapture' AND properties.$event_type = 'submit' AND properties.$pathname = '/sign-up') AS submitted,
+    countIf(event = 'signed_up') AS signed_up
+  FROM events
+  WHERE timestamp > now() - INTERVAL 30 DAY
+  GROUP BY person_id
+) AS e ON a.person_id = e.person_id
+GROUP BY ad
+ORDER BY visitors DESC`),
   },
   {
     name: "Books shelved, by shelf",
@@ -116,13 +172,14 @@ LIMIT 25`),
   },
   {
     name: "Searches that found nothing",
-    description: "Gaps in the catalogue: searches with zero books, authors or readers.",
-    query: sql(`SELECT lower(trim(properties.query)) AS search, count() AS times
+    description:
+      "Gaps in the catalogue: searches with zero books, authors or readers, most recent first. The dates show whether a search came before or after a catalogue fix.",
+    query: sql(`SELECT lower(trim(properties.query)) AS search, count() AS times, min(timestamp) AS first_searched, max(timestamp) AS last_searched
 FROM events
 WHERE event = 'search_performed' AND toString(properties.no_results) = 'true' AND timestamp > now() - INTERVAL 30 DAY
 GROUP BY search
-ORDER BY times DESC
-LIMIT 25`),
+ORDER BY last_searched DESC
+LIMIT 50`),
   },
   {
     name: "Mood chips clicked",

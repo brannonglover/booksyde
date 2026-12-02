@@ -30,12 +30,14 @@ export async function GET(request: NextRequest) {
     if (!error) {
       // Password-reset links land here too; those aren't counted as sign-ins.
       const isNewOAuth = isOAuth && !!data.user && Date.now() - new Date(data.user.created_at).getTime() < 10 * 60_000;
+      // A member who reused the sign-up form gets a flow=signup link too; only a fresh account is a sign-up.
+      const isNewSignup = isSignup && !!data.user && Date.now() - new Date(data.user.created_at).getTime() < 60 * 60_000;
       if (isNewOAuth && data.user) await nameFromProvider(supabase, data.user);
       // Password-reset links land here too; those aren't counted as sign-ins.
       if (data.user && next !== "/update-password") {
         captureServerEvent(
           data.user.id,
-          isSignup || isNewOAuth ? AnalyticsEvent.SignedUp : AnalyticsEvent.SignedIn,
+          isNewSignup || isNewOAuth ? AnalyticsEvent.SignedUp : AnalyticsEvent.SignedIn,
           { method: isOAuth ? "apple" : isSignup ? "email_confirmation" : "email_link" },
           { email: data.user.email },
         );

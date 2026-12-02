@@ -124,8 +124,10 @@ export async function verifyEmailCode(_prev: AuthFormState, form: FormData): Pro
     return { sentTo: email.data, fieldErrors: { code: message }, values };
   }
 
-  // A member who used the sign-up form just signs in; an account made in the last hour is new.
-  const isNew = Date.now() - new Date(data.user.created_at).getTime() < 60 * 60_000;
+  // New means the sign-up form made this account just now. The sign-in form can't create
+  // accounts (shouldCreateUser: false), so a sign-in soon after joining, say in another
+  // browser, is still a sign-in. A member who reuses the sign-up form has an old account.
+  const isNew = signup && Date.now() - new Date(data.user.created_at).getTime() < 60 * 60_000;
   captureServerEvent(
     data.user.id,
     isNew ? AnalyticsEvent.SignedUp : AnalyticsEvent.SignedIn,
