@@ -5,15 +5,17 @@ import { useRef, useState } from 'react';
 import { Alert } from 'react-native';
 
 import { ShelfStatusSheet } from '@/components/shelf-status-sheet';
+import { guestStatus, setGuestStatus } from '@/lib/guest-shelf';
 import { supabase } from '@/lib/supabase';
 
-type Target = { id: string; title: string; status?: ReadingStatus | null; signedOut?: boolean };
+type Target = { id: string; title: string; status?: ReadingStatus | null; guest?: boolean };
 
 /**
  * The quick shelf menu for covers anywhere in the app: `open(book)` (from a
  * long press) shows a sheet that looks up the reader's shelf for the book and
  * lets them put it on a shelf, move it, or take it off. Render `sheet` once on
- * the screen.
+ * the screen. Readers who haven't joined can use it too: their books wait on
+ * this phone (lib/guest-shelf.ts) until they do.
  */
 export function useQuickShelf() {
   const router = useRouter();
@@ -32,7 +34,7 @@ export function useQuickShelf() {
     client.auth
       .getSession()
       .then(async ({ data }) => {
-        if (!data.session) return settle({ signedOut: true });
+        if (!data.session) return settle({ status: guestStatus(book.id), guest: true });
         settle({ status: await getMyReadingStatus(client, book.id) });
       })
       .catch(() => settle({ status: null }));
@@ -47,6 +49,7 @@ export function useQuickShelf() {
     const book = target;
     close();
     if (!book || !supabase || book.status === undefined || next === book.status) return;
+    if (book.guest) return setGuestStatus(book.id, next);
     try {
       if (next) await setReadingStatus(supabase, book.id, next);
       else await removeFromShelves(supabase, book.id);
@@ -59,11 +62,11 @@ export function useQuickShelf() {
     <ShelfStatusSheet
       book={target}
       onChoose={choose}
-      onSignIn={
-        target?.signedOut
+      onJoin={
+        target?.guest
           ? () => {
               close();
-              router.push('/sign-in');
+              router.push('/sign-up');
             }
           : undefined
       }

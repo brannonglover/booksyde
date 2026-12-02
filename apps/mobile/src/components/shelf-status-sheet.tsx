@@ -22,27 +22,28 @@ const moves: { move: ShelfMove; label: string }[] = [
  * can order), it also offers moves along that shelf.
  *
  * `status` is null for a book that isn't on the reader's shelves, and
- * undefined while that's still being looked up. With `onSignIn`, the reader is
- * signed out and the sheet asks them to sign in instead.
+ * undefined while that's still being looked up. With `onJoin`, the reader
+ * hasn't joined: their choice is saved on this phone, and the sheet offers to
+ * start their shelf so it's kept.
  */
 export function ShelfStatusSheet({
   book,
   arrange,
   onChoose,
   onArrange,
-  onSignIn,
+  onJoin,
   onClose,
 }: {
   book: { title: string; status?: ReadingStatus | null } | null;
   arrange?: { index: number; count: number };
   onChoose: (status: ReadingStatus | null) => void;
   onArrange?: (move: ShelfMove) => void;
-  onSignIn?: () => void;
+  onJoin?: () => void;
   onClose: () => void;
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const loading = book !== null && book.status === undefined && !onSignIn;
+  const loading = book !== null && book.status === undefined;
   const shelved = Boolean(book?.status);
 
   return (
@@ -60,36 +61,23 @@ export function ShelfStatusSheet({
         <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.title, { color: theme.text }]} numberOfLines={2}>
           {book?.title}
         </Text>
-        {onSignIn ? (
-          <>
-            <Text style={[styles.note, { color: theme.textSecondary }]}>Sign in to keep track of your books.</Text>
+        {statuses.map((s) => {
+          const current = book?.status === s;
+          return (
             <Pressable
-              accessibilityRole="button"
-              onPress={onSignIn}
-              style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.backgroundElement }]}
+              key={s}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: current, disabled: loading }}
+              disabled={loading}
+              onPress={() => onChoose(s)}
+              style={({ pressed }) => [styles.row, { opacity: loading ? 0.5 : 1 }, pressed && { backgroundColor: theme.backgroundElement }]}
             >
-              <Text style={[styles.rowText, { color: theme.accent, fontWeight: '700' }]}>Sign in</Text>
+              <Text style={[styles.rowText, { color: theme.text }]}>{READING_STATUS_LABELS[s]}</Text>
+              {current ? <Text style={[styles.rowText, { color: theme.accent }]}>✓</Text> : null}
+              {loading && s === statuses[0] ? <ActivityIndicator color={theme.textSecondary} /> : null}
             </Pressable>
-          </>
-        ) : (
-          statuses.map((s) => {
-            const current = book?.status === s;
-            return (
-              <Pressable
-                key={s}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: current, disabled: loading }}
-                disabled={loading}
-                onPress={() => onChoose(s)}
-                style={({ pressed }) => [styles.row, { opacity: loading ? 0.5 : 1 }, pressed && { backgroundColor: theme.backgroundElement }]}
-              >
-                <Text style={[styles.rowText, { color: theme.text }]}>{READING_STATUS_LABELS[s]}</Text>
-                {current ? <Text style={[styles.rowText, { color: theme.accent }]}>✓</Text> : null}
-                {loading && s === statuses[0] ? <ActivityIndicator color={theme.textSecondary} /> : null}
-              </Pressable>
-            );
-          })
-        )}
+          );
+        })}
         {arrange && onArrange && arrange.count > 1 ? (
           <>
             <View style={[styles.divider, { backgroundColor: theme.border }]} />
@@ -130,6 +118,19 @@ export function ShelfStatusSheet({
             </Pressable>
           </>
         ) : null}
+        {onJoin ? (
+          <>
+            <View style={[styles.divider, { backgroundColor: theme.border }]} />
+            <Text style={[styles.note, styles.guestNote, { color: theme.textSecondary }]}>Saved on this phone until you join.</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={onJoin}
+              style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.backgroundElement }]}
+            >
+              <Text style={[styles.rowText, { color: theme.accent, fontWeight: '700' }]}>Start your shelf, free</Text>
+            </Pressable>
+          </>
+        ) : null}
       </View>
     </Modal>
   );
@@ -164,6 +165,7 @@ const styles = StyleSheet.create({
   },
   rowText: { fontSize: 17 },
   note: { fontSize: 15, paddingHorizontal: spacing[3], paddingBottom: spacing[1] },
+  guestNote: { fontSize: 13, paddingTop: spacing[2] },
   subKicker: { paddingTop: spacing[2], paddingBottom: spacing[2] },
   moveGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], paddingHorizontal: spacing[3], paddingBottom: spacing[2] },
   moveButton: {

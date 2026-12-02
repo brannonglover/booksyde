@@ -31,6 +31,7 @@ import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useQuickShelf } from '@/hooks/use-quick-shelf';
 import { useTheme } from '@/hooks/use-theme';
+import { setGuestStatus, useGuestShelf } from '@/lib/guest-shelf';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 
@@ -600,12 +601,16 @@ function Card({ children, style }: { children: React.ReactNode; style?: object }
   return <View style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, style]}>{children}</View>;
 }
 
+/** "Want to read". Readers who haven't joined can use it too: the book waits on this phone (lib/guest-shelf.ts). */
 function ShelfButton({ workId }: { workId: string }) {
   const theme = useTheme();
   const router = useRouter();
-  const { session } = useSession();
+  const { session, loading } = useSession();
   const [status, setStatus] = useState<keyof typeof READING_STATUS_LABELS | null>(null);
   const [failed, setFailed] = useState(false);
+  // Kept up to date, so the quick menu on this page's covers changes the button too.
+  const saved = useGuestShelf();
+  const guest = !loading && !session;
 
   // Show what's already on the reader's shelves once we know who they are.
   useEffect(() => {
@@ -620,8 +625,8 @@ function ShelfButton({ workId }: { workId: string }) {
   }, [workId, session]);
 
   const onPress = async () => {
-    if (!supabase) return;
-    if (!session) return router.push('/sign-in');
+    if (!supabase || loading) return;
+    if (guest) return setGuestStatus(workId, 'want_to_read');
     setFailed(false);
     try {
       await setReadingStatus(supabase, workId, 'want_to_read');
@@ -630,7 +635,7 @@ function ShelfButton({ workId }: { workId: string }) {
       setFailed(true);
     }
   };
-  const shelved = session && status;
+  const shelved = guest ? (saved.find((b) => b.workId === workId)?.status ?? null) : session ? status : null;
   return (
     <View style={styles.shelfButtonWrap}>
       <Pressable
@@ -641,11 +646,17 @@ function ShelfButton({ workId }: { workId: string }) {
         ]}
       >
         <Text style={{ color: shelved ? theme.text : theme.primaryText, fontWeight: '700', fontSize: 16 }}>
-          {shelved ? `✓ ${READING_STATUS_LABELS[status]}` : 'Want to read'}
+          {shelved ? `✓ ${READING_STATUS_LABELS[shelved]}` : 'Want to read'}
         </Text>
       </Pressable>
-      {!session ? (
-        <Text style={{ color: theme.textSecondary, textAlign: 'center', fontSize: 13 }}>Sign in to keep track of your books.</Text>
+      {guest && shelved ? (
+        <Text style={{ color: theme.textSecondary, textAlign: 'center', fontSize: 13 }}>
+          Saved on this phone.{' '}
+          <Text onPress={() => router.push('/sign-up')} accessibilityRole="link" style={{ color: theme.accent, fontWeight: '700' }}>
+            Start your shelf
+          </Text>{' '}
+          to keep it, free.
+        </Text>
       ) : failed ? (
         <Text style={{ color: theme.textSecondary, textAlign: 'center' }}>Something went wrong. Try again?</Text>
       ) : null}

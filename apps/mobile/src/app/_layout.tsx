@@ -11,6 +11,7 @@ import { ThemeTransitionOverlay } from '@/components/theme-transition';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { loadThemePreference } from '@/lib/appearance';
+import { startGuestShelfSync } from '@/lib/guest-shelf';
 
 /**
  * An ✕ on screens that slide up as a sheet. On iOS it goes in as a header item without the
@@ -24,6 +25,7 @@ const closeable = {
 
 SplashScreen.preventAutoHideAsync();
 loadThemePreference();
+startGuestShelfSync();
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();

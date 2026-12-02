@@ -18,6 +18,7 @@ import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { MY_SHELVES, type MyShelfBook, useMyShelves } from '@/hooks/use-my-shelves';
 import { useTheme } from '@/hooks/use-theme';
+import { useGuestShelf } from '@/lib/guest-shelf';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 
@@ -71,6 +72,7 @@ export default function ShelvesScreen() {
   const { contentWidth } = useBreakpoint();
   const { profile, session } = useSession();
   const { signedIn, sessionLoading, shelves, loading, error } = useMyShelves();
+  const saved = useGuestShelf().length;
   const detail = useShelfDetail(session?.user.id ?? null);
   const standings = detail?.standings ?? {};
   const books = shelves?.books;
@@ -94,7 +96,11 @@ export default function ShelvesScreen() {
                 kicker="Your shelves"
                 before="Everything you’re"
                 accent="reading"
-                lede="Sign in to keep track of what you’re reading, what’s next, and what you’ve finished."
+                lede={
+                  saved
+                    ? `You’ve saved ${saved === 1 ? 'a book' : `${saved} books`} on this phone. Join free to keep ${saved === 1 ? 'it' : 'them'} on your shelves, wherever you read.`
+                    : 'Press and hold any cover to save it here. Join free to keep track of what you’re reading, what’s next, and what you’ve finished.'
+                }
               />
               <View style={styles.signedOut}>
                 <Link href="/sign-up" asChild>

@@ -6,7 +6,7 @@ import {
   suggestUsername,
   type FieldErrors,
 } from '@booksyde/shared';
-import { palette, spacing } from '@booksyde/theme';
+import { palette, radii, spacing } from '@booksyde/theme';
 import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -15,6 +15,7 @@ import { AuthHeading, FormError, FormField, PrimaryButton } from '@/components/a
 import { EmailCodeStep } from '@/components/email-code-step';
 import { DisplayFonts, MaxContentWidth, DisplayMaxScale } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useGuestShelf } from '@/lib/guest-shelf';
 import { supabase } from '@/lib/supabase';
 import { webUrl } from '@/lib/web-url';
 
@@ -25,6 +26,8 @@ import { webUrl } from '@/lib/web-url';
  */
 export default function SignUpScreen() {
   const theme = useTheme();
+  // Books they saved on this phone before joining (lib/guest-shelf.ts), which come with them.
+  const savedBooks = useGuestShelf().length;
   const router = useRouter();
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
@@ -119,6 +122,11 @@ export default function SignUpScreen() {
           </View>
         </View>
 
+        {savedBooks ? (
+          <Text style={[styles.saved, { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+            📚 The {savedBooks === 1 ? 'book' : `${savedBooks} books`} you saved will be on your shelf when you join.
+          </Text>
+        ) : null}
         <FormError message={error} />
         <FormField
           label="Your name"
@@ -156,6 +164,7 @@ const PlateInk = '#2D4A3E';
 
 const styles = StyleSheet.create({
   scroll: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: spacing[5], paddingTop: spacing[6], gap: spacing[4] },
+  saved: { fontSize: 15, lineHeight: 21, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', paddingHorizontal: spacing[4], paddingVertical: spacing[3] },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing[3], padding: spacing[6] },
   inboxTitle: { fontFamily: DisplayFonts.regular, fontSize: 36 },
   switchRow: { flexDirection: 'row', justifyContent: 'center', gap: spacing[2], marginTop: spacing[2] },
