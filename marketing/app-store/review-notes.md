@@ -18,27 +18,27 @@ at the end of this file).
 Attached in App Review Information. It was recorded on an iPhone running the latest iOS and starts at app launch. It shows browsing and searching books by mood, a book's page, creating an account, shelving a book and logging progress, a book club with a hidden spoiler, deleting an account, and signing in with the demo account below.
 
 2. PURPOSE AND AUDIENCE
-Booksyde is a free app for readers. You keep track of the books you read (Want to read, Reading, Read, Did not finish) and the page you're on, find books by how they feel (cozy, tense, hopeful and so on), and read along with friends in book clubs where posts about pages you haven't reached stay hidden. It's for adult and teen readers and is the companion to the Booksyde website (booksyde.co).
+Booksyde is a free app for readers. You keep track of the books you read (Want to read, Reading, Read, Did not finish) and the page you're on, find books by how they feel (cozy, tense, hopeful), and read along with friends in book clubs where posts about pages you haven't reached stay hidden. It's for adult and teen readers and is the companion to the booksyde.co website.
 
 3. HOW TO USE IT
-No sign-in is needed to browse. Home, Search, Discover and book pages all work signed out. Tap a mood under "Browse by mood" in Search, or open any book to see "The vibe".
+No sign-in is needed: Home, Search, Discover and book pages work signed out, and "Want to read" keeps a book on the phone until the reader joins. Tap a mood under "Browse by mood" in Search, or open any book to see "The vibe".
 
 Demo account: tap "Sign in" at the top of Home and use the email and password in Sign-In Information (username @juniper_hale). The account already has books on its shelves and belongs to a private club:
 - Home: "Continue reading" shows three books in progress. Tap "Update page" to log progress.
 - Shelves: the reader's books and progress.
 - Clubs: open "Sunday Night Readers". In "The talk", two posts are hidden because they discuss pages past the reader's page (312). Under "Where are you?", change the page to 400 and tap Save to reveal one.
 
-Registration: "Join free" asks for a name, username, email and password, and Supabase sends a confirmation email.
+Registration: "Join free" asks for a name and email, then the 6-digit code we email. No password is needed.
 
 Account deletion: tap your initial at the top of Home, then "Edit your bookplate", and scroll to "Delete your account". It asks for confirmation, then permanently deletes the account, its shelves, posts, follows and profile photo, and signs out. If you delete the demo account, we'll recreate it before the next submission.
 
 4. EXTERNAL SERVICES
-- Supabase: accounts (email and password), the database, and storage for profile photos.
+- Supabase: accounts, the database, and storage for profile photos.
 - Vercel: hosts booksyde.co and the API the app uses for account deletion.
 - Resend: an optional monthly email with book ideas. Readers can turn it off in Email settings.
 - Open Library, Google Books and Wikidata: book details, covers and author information.
 - The New York Times Books API: bestseller lists in "This week in books", credited and linked to the source.
-- Anthropic (Claude): runs on our server to suggest a book's starting moods from its title and description. It never receives anything about readers. Book pages label these as "A first guess from the book's description, until readers vote".
+- Anthropic (Claude): runs on our server to suggest a book's starting moods from its title and description. It never receives anything about readers. Book pages label them as a first guess until readers vote.
 There are no in-app purchases, ads, analytics or tracking in the app.
 
 5. REGIONS
@@ -64,8 +64,9 @@ The recording must **start with launching the app** from the Home Screen.
 1. Launch Booksyde from the Home Screen and let the splash finish.
 2. **Browse signed out:** Search → tap **Cozy** under Browse by mood → open a book
    and scroll to **The vibe**.
-3. **Registration:** tap **Join free** and sign up with a throwaway address you can
-   read (for example a `+review` alias). Confirm it from the email.
+3. **Registration:** tap **Join free**, enter a name and a throwaway address you can
+   read (for example a `+review` alias), tap **Email me a code**, and type in the
+   6-digit code from the email.
 4. Shelve a book as **Reading** and log a page with **Update page**.
 5. **Delete account** on that throwaway account: your initial → **Edit your
    bookplate** → **Delete your account**. Show the confirmation and the signed-out
@@ -82,8 +83,10 @@ Before you submit:
 - In Supabase **Authentication → Users**, check that the demo account exists and
   is confirmed, and that the password in App Store Connect works (step 6 checks it).
 - If the demo account was deleted or its data changed, rebuild it: delete what's
-  left with `demo/cleanup.py juniper_hale --yes`, sign up again, confirm it, and
-  run `demo/seed.py <username>`. Update the username in section 3 if it changes.
+  left with `demo/cleanup.py juniper_hale --yes`, sign up again with the emailed
+  code, give it a password with **Forgot password?** on booksyde.co/sign-in (new
+  accounts have none, and App Review needs one), and run `demo/seed.py <username>`.
+  Update the username in section 3 if it changes.
 - Enter the email and password under **App Review Information → Sign-in required**.
 - Check that the build you attach includes **Delete your account** (brannonglover/booksyde#1)
   and the **···** Report / Block menus (brannonglover/booksyde#3).
