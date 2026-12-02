@@ -1,0 +1,91 @@
+# App Review notes — answers to Guideline 2.1 (Information Needed)
+
+Paste everything between the two rules into **App Store Connect → App Review
+Information → Notes**. The field takes 4000 characters, and this block fits
+(check with `python3 marketing/app-store/check-metadata.py`). Upload the screen
+recording under **Attachment** in the same section (see the recording checklist
+at the end of this file).
+
+**Before you submit, two things this text depends on:**
+- **Account deletion** (section 3) is in brannonglover/booksyde#1. Merge and deploy
+  it, then build the app that includes it.
+- **Reporting and blocking** (section 6) are in brannonglover/booksyde#3. Apply its
+  migration to Supabase, deploy the website, then build the app that includes it.
+
+---
+
+1. SCREEN RECORDING
+Attached in App Review Information. It was recorded on an iPhone running the latest iOS and starts at app launch. It shows browsing and searching books by mood, a book's page, creating an account, shelving a book and logging progress, a book club with a hidden spoiler, deleting an account, and signing in with the demo account below.
+
+2. PURPOSE AND AUDIENCE
+Booksyde is a free app for readers. You keep track of the books you read (Want to read, Reading, Read, Did not finish) and the page you're on, find books by how they feel (cozy, tense, hopeful and so on), and read along with friends in book clubs where posts about pages you haven't reached stay hidden. It's for adult and teen readers and is the companion to the Booksyde website (booksyde.co).
+
+3. HOW TO USE IT
+No sign-in is needed to browse. Home, Search, Discover and book pages all work signed out. Tap a mood under "Browse by mood" in Search, or open any book to see "The vibe".
+
+Demo account: tap "Sign in" at the top of Home and use the email and password in Sign-In Information (username @juniper_hale). The account already has books on its shelves and belongs to a private club:
+- Home: "Continue reading" shows three books in progress. Tap "Update page" to log progress.
+- Shelves: the reader's books and progress.
+- Clubs: open "Sunday Night Readers". In "The talk", two posts are hidden because they discuss pages past the reader's page (312). Under "Where are you?", change the page to 400 and tap Save to reveal one.
+
+Registration: "Join free" asks for a name, username, email and password, and Supabase sends a confirmation email.
+
+Account deletion: tap your initial at the top of Home, then "Edit your bookplate", and scroll to "Delete your account". It asks for confirmation, then permanently deletes the account, its shelves, posts, follows and profile photo, and signs out. If you delete the demo account, we'll recreate it before the next submission.
+
+4. EXTERNAL SERVICES
+- Supabase: accounts (email and password), the database, and storage for profile photos.
+- Vercel: hosts booksyde.co and the API the app uses for account deletion.
+- Resend: an optional monthly email with book ideas. Readers can turn it off in Email settings.
+- Open Library, Google Books and Wikidata: book details, covers and author information.
+- The New York Times Books API: bestseller lists in "This week in books", credited and linked to the source.
+- Anthropic (Claude): runs on our server to suggest a book's starting moods from its title and description. It never receives anything about readers. Book pages label these as "A first guess from the book's description, until readers vote".
+There are no in-app purchases, ads, analytics or tracking in the app.
+
+5. REGIONS
+The app works the same in every region. The interface and catalog are in English, and the bestseller lists are the New York Times' (US) lists.
+
+6. REGULATED OR THIRD-PARTY MATERIAL
+Not in a regulated industry. Book covers, titles and descriptions come from Open Library and Google Books and are shown to identify the books, as in a bookstore or library catalog. Bestseller rankings come from the New York Times Books API with attribution.
+
+User-generated content: readers can write a bio, add a photo, review books and post in book clubs. Profiles and clubs can be private. Club owners and moderators can delete any post in their club.
+- Report: tap ··· on a club post or review (or "Report or block" on a profile), then Report and a reason. The item is hidden from that reader at once and our team is emailed. We review reports within 24 hours and remove content, or its author, if it breaks our rules.
+- Block: the same menus. The blocked reader's posts, reviews and shelves are hidden, follows between you end, and neither can follow the other. Unblock under "Blocked readers" on your profile.
+To try it: in "Sunday Night Readers", tap ··· on another reader's post.
+Readers can contact us at support@booksyde.co or booksyde.co/support.
+
+---
+
+## Recording checklist (for you, before submitting)
+
+Record on a physical iPhone running the latest iOS, using the build you're
+submitting (install it from TestFlight). Use Control Center → Screen Recording.
+The recording must **start with launching the app** from the Home Screen.
+
+1. Launch Booksyde from the Home Screen and let the splash finish.
+2. **Browse signed out:** Search → tap **Cozy** under Browse by mood → open a book
+   and scroll to **The vibe**.
+3. **Registration:** tap **Join free** and sign up with a throwaway address you can
+   read (for example a `+review` alias). Confirm it from the email.
+4. Shelve a book as **Reading** and log a page with **Update page**.
+5. **Delete account** on that throwaway account: your initial → **Edit your
+   bookplate** → **Delete your account**. Show the confirmation and the signed-out
+   home coming back.
+6. **Login:** tap **Sign in** and use the demo account (@juniper_hale). Show
+   **Continue reading**, then **Clubs → Sunday Night Readers → The talk**, the two
+   hidden posts, and revealing one by setting the page to 400.
+7. Set the page back to **312** and tap Save, so the reviewer sees the same thing.
+
+Use the throwaway account for steps 3–5 so the demo account still exists when the
+reviewer uses it.
+
+Before you submit:
+- In Supabase **Authentication → Users**, check that the demo account exists and
+  is confirmed, and that the password in App Store Connect works (step 6 checks it).
+- If the demo account was deleted or its data changed, rebuild it: delete what's
+  left with `demo/cleanup.py juniper_hale --yes`, sign up again, confirm it, and
+  run `demo/seed.py <username>`. Update the username in section 3 if it changes.
+- Enter the email and password under **App Review Information → Sign-in required**.
+- Check that the build you attach includes **Delete your account** (brannonglover/booksyde#1)
+  and the **···** Report / Block menus (brannonglover/booksyde#3).
+- If an earlier review reported or blocked anything with the demo account, those rows
+  go when you rebuild it (they're deleted with the account).

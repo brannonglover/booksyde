@@ -35,3 +35,6 @@ supabase/import/dumps/
 # local scratch copies of the web app (preview against a local db, import tests)
 apps/.web-*/
 .vercel
+
+# Python bytecode (marketing/app-store scripts)
+__pycache__/

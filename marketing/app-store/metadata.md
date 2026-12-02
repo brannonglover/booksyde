@@ -69,6 +69,17 @@ https://www.booksyde.co/privacy
 
 `apps/web/src/app/privacy/page.tsx`. Live once deployed to production.
 
+## App Review Information
+
+**Sign-in required:** on. **User name:** the review account's email (@juniper_hale on
+Booksyde). **Password:** from your password manager. Neither is stored in this repo.
+
+The account was filled by `demo/seed.py`. Remove it after approval with
+`demo/cleanup.py juniper_hale --yes` (see the top of that file).
+
+**Notes:** paste the block from [review-notes.md](review-notes.md), which answers
+Apple's Guideline 2.1 questions and has the screen-recording checklist.
+
 ## Marketing URL
 
 ```
