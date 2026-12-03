@@ -154,25 +154,33 @@ const roleOrder: Record<ClubRole, number> = {
   member: 2,
 };
 
-/** A club with its members and reads, or null if it doesn't exist or is private to you. */
+/**
+ * A club with its members and reads, or null if it doesn't exist or is private
+ * to you. Readers you've blocked are left out of the member list.
+ */
 export async function getClubBySlug(client: BooksydeClient, slug: string) {
-  const { data, error } = await client
-    .from("clubs")
-    .select(
-      `*,
-       club_reads ( ${READ_FIELDS} ),
-       club_members ( role, joined_at, user_id, profiles ( username, display_name, avatar_url, theme_color ) )`,
-    )
-    .eq("slug", slug.toLowerCase())
-    .maybeSingle();
+  const [{ data, error }, blocks] = await Promise.all([
+    client
+      .from("clubs")
+      .select(
+        `*,
+         club_reads ( ${READ_FIELDS} ),
+         club_members ( role, joined_at, user_id, profiles ( username, display_name, avatar_url, theme_color ) )`,
+      )
+      .eq("slug", slug.toLowerCase())
+      .maybeSingle(),
+    // RLS returns only your own blocks (none when signed out).
+    client.from("blocks").select("blocked_id"),
+  ]);
   if (error) throw error;
   if (!data) return null;
+  const blocked = new Set((blocks.data ?? []).map((b) => b.blocked_id));
 
   const { club_reads, club_members, ...club } = data;
   const reads = (club_reads as unknown as RawRead[]).flatMap((r) => toRead(r) ?? []);
   const members = club_members
     .flatMap((m) =>
-      m.profiles
+      m.profiles && !blocked.has(m.user_id)
         ? [
             {
               userId: m.user_id,

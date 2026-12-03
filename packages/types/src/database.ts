@@ -101,6 +101,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"blocks": {
+                  Row: {
+                    "blocked_id": string,"blocker_id": string,"created_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "blocked_id": string,"blocker_id"?: string,"created_at"?: string
+                  }
+                  Update: {
+                    "blocked_id"?: string,"blocker_id"?: string,"created_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "blocks_blocked_id_fkey"
+      columns: ["blocked_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "blocks_blocker_id_fkey"
+      columns: ["blocker_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"bestseller_entries": {
                   Row: {
                     "author": string,"cover_url": string | null,"isbn13": string | null,"list_date": string,"list_name": string,"rank": number,"rank_last_week": number,"title": string,"weeks_on_list": number,"work_id": string | null
@@ -360,6 +386,32 @@ isOneToOne: false
       columns: ["work_id"]
 isOneToOne: false
       referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"reports": {
+                  Row: {
+                    "created_at": string,"details": string | null,"id": string,"notified_at": string | null,"reason": Database["public"]['Enums']["report_reason"],"reporter_id": string,"resolved_at": string | null,"snapshot": Json,"target_id": string,"target_type": Database["public"]['Enums']["report_target"],"target_user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"details"?: string | null,"id"?: string,"notified_at"?: string | null,"reason": Database["public"]['Enums']["report_reason"],"reporter_id"?: string,"resolved_at"?: string | null,"snapshot"?: Json,"target_id": string,"target_type": Database["public"]['Enums']["report_target"],"target_user_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"details"?: string | null,"id"?: string,"notified_at"?: string | null,"reason"?: Database["public"]['Enums']["report_reason"],"reporter_id"?: string,"resolved_at"?: string | null,"snapshot"?: Json,"target_id"?: string,"target_type"?: Database["public"]['Enums']["report_target"],"target_user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reports_reporter_id_fkey"
+      columns: ["reporter_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reports_target_user_id_fkey"
+      columns: ["target_user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -745,6 +797,9 @@ isOneToOne: false
               "outcome": string,"work_id": string
             }[]
                            },
+"is_blocked_between":
+{ Args: { "a": string,"b": string }; Returns: boolean
+                           },
 "is_club_admin":
 { Args: { "p_club_id": string }; Returns: boolean
                            },
@@ -903,7 +958,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "activity_verb": "shelved"|"started"|"finished"|"dnf"|"rated"|"reviewed"|"followed","backdrop_style": "cover"|"motif"|"setting"|"generated","club_role": "owner"|"moderator"|"member","contributor_role": "author"|"translator"|"illustrator"|"editor"|"narrator","cover_source": "open_library"|"google_books"|"manual","edition_format": "hardcover"|"paperback"|"mass_market"|"ebook"|"audiobook"|"other","follow_status": "pending"|"accepted","news_kind": "chart"|"release"|"buzz"|"article"|"award"|"adaptation","reading_status": "want_to_read"|"reading"|"read"|"did_not_finish","tag_kind": "genre"|"mood"|"trope"|"pace"|"content_warning","user_role": "member"|"librarian"|"admin"
+            "activity_verb": "shelved"|"started"|"finished"|"dnf"|"rated"|"reviewed"|"followed","backdrop_style": "cover"|"motif"|"setting"|"generated","club_role": "owner"|"moderator"|"member","contributor_role": "author"|"translator"|"illustrator"|"editor"|"narrator","cover_source": "open_library"|"google_books"|"manual","edition_format": "hardcover"|"paperback"|"mass_market"|"ebook"|"audiobook"|"other","follow_status": "pending"|"accepted","news_kind": "chart"|"release"|"buzz"|"article"|"award"|"adaptation","reading_status": "want_to_read"|"reading"|"read"|"did_not_finish","report_reason": "spam"|"harassment"|"hate"|"sexual"|"violence"|"self_harm"|"other","report_target": "club_post"|"review"|"profile","tag_kind": "genre"|"mood"|"trope"|"pace"|"content_warning","user_role": "member"|"librarian"|"admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1023,7 +1078,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "activity_verb": ["shelved", "started", "finished", "dnf", "rated", "reviewed", "followed"],"backdrop_style": ["cover", "motif", "setting", "generated"],"club_role": ["owner", "moderator", "member"],"contributor_role": ["author", "translator", "illustrator", "editor", "narrator"],"cover_source": ["open_library", "google_books", "manual"],"edition_format": ["hardcover", "paperback", "mass_market", "ebook", "audiobook", "other"],"follow_status": ["pending", "accepted"],"news_kind": ["chart", "release", "buzz", "article", "award", "adaptation"],"reading_status": ["want_to_read", "reading", "read", "did_not_finish"],"tag_kind": ["genre", "mood", "trope", "pace", "content_warning"],"user_role": ["member", "librarian", "admin"]
+            "activity_verb": ["shelved", "started", "finished", "dnf", "rated", "reviewed", "followed"],"backdrop_style": ["cover", "motif", "setting", "generated"],"club_role": ["owner", "moderator", "member"],"contributor_role": ["author", "translator", "illustrator", "editor", "narrator"],"cover_source": ["open_library", "google_books", "manual"],"edition_format": ["hardcover", "paperback", "mass_market", "ebook", "audiobook", "other"],"follow_status": ["pending", "accepted"],"news_kind": ["chart", "release", "buzz", "article", "award", "adaptation"],"reading_status": ["want_to_read", "reading", "read", "did_not_finish"],"report_reason": ["spam", "harassment", "hate", "sexual", "violence", "self_harm", "other"],"report_target": ["club_post", "review", "profile"],"tag_kind": ["genre", "mood", "trope", "pace", "content_warning"],"user_role": ["member", "librarian", "admin"]
           }
         }
 } as const

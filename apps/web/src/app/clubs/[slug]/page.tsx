@@ -19,6 +19,7 @@ import { BookCover } from "@/components/book-cover";
 import { Ornament, SectionHeading, SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { DEFAULT_INK } from "@/lib/inks";
 import { createClient } from "@/lib/supabase/server";
+import { Hideable, SafetyMenu, SafetyProvider } from "@/components/safety-menu";
 import { DeletePostButton, PostComposer } from "./discussion-client";
 import { MembershipButton } from "./membership-button";
 import { ProgressForm } from "./progress-form";
@@ -440,13 +441,15 @@ function PostList({
     return <p className="py-4 text-center text-muted">No posts yet. Start the conversation.</p>;
   }
   return (
+    <SafetyProvider viewerId={viewerId}>
     <ol className="flex flex-col divide-y divide-border">
       {posts.map((post) => {
         const name = post.displayName || post.username;
         const title = post.clubReadId ? titles.get(post.clubReadId) : undefined;
         const about = [title, post.spoilerPage ? `up to p. ${post.spoilerPage}` : null].filter(Boolean).join(" · ");
         return (
-          <li key={post.id} className="flex gap-3 py-5">
+          <Hideable key={post.id} itemId={post.id} userId={post.userId}>
+          <li className="flex gap-3 py-5">
             <Link href={`/u/${post.username}`} aria-hidden tabIndex={-1} className="shrink-0 self-start">
               <Avatar name={name} src={post.avatarUrl} ink={post.themeColor ?? DEFAULT_INK} className="size-9 rounded-full text-lg" />
             </Link>
@@ -457,11 +460,10 @@ function PostList({
                 </Link>
                 <span className="text-muted">{postDate.format(new Date(post.createdAt))}</span>
                 {about ? <span className="text-xs text-muted">· {about}</span> : null}
-                {post.userId === viewerId || isAdmin ? (
-                  <span className="ml-auto">
-                    <DeletePostButton postId={post.id} />
-                  </span>
-                ) : null}
+                <span className="ml-auto flex items-baseline gap-2">
+                  {post.userId === viewerId || isAdmin ? <DeletePostButton postId={post.id} /> : null}
+                  <SafetyMenu target={{ type: "club_post", id: post.id }} author={{ id: post.userId, username: post.username }} />
+                </span>
               </div>
               {post.isHidden ? (
                 <p className="mt-2 rounded-xl border border-dashed border-border px-4 py-3 text-sm text-muted">
@@ -483,9 +485,11 @@ function PostList({
               )}
             </div>
           </li>
+          </Hideable>
         );
       })}
     </ol>
+    </SafetyProvider>
   );
 }
 

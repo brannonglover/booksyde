@@ -29,6 +29,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Swit
 import { Avatar } from '@/components/avatar';
 import { BookCover } from '@/components/book-cover';
 import { confirm, EmptyNote, Loading, notify, Ornament, Pill, SectionHeading } from '@/components/page-chrome';
+import { SafetyButton, useSafetySheet } from '@/components/safety-sheet';
 import { DEFAULT_INK } from '@/constants/inks';
 import { DisplayFonts, MaxContentWidth, DisplayMaxScale } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
@@ -711,14 +712,26 @@ function Talk({
   // Older pages, appended below the first; dropped whenever the first page reloads.
   const [older, setOlder] = useState<{ from: ClubPost[]; posts: ClubPost[]; more: boolean }>({ from: firstPage, posts: [], more: true });
   const extra = older.from === firstPage ? older : { from: firstPage, posts: [], more: true };
-  const posts = [...firstPage, ...extra.posts];
+  // What you've just reported or blocked goes at once; the database keeps it gone after a reload.
+  const [hidden, setHidden] = useState<{ posts: Set<string>; readers: Set<string> }>({ posts: new Set(), readers: new Set() });
+  const safety = useSafetySheet({
+    onReported: (t) => setHidden((h) => ({ ...h, posts: new Set(h.posts).add(t.id) })),
+    onBlocked: (userId) => {
+      setHidden((h) => ({ ...h, readers: new Set(h.readers).add(userId) }));
+      onChange();
+    },
+  });
+  const posts = [...firstPage, ...extra.posts].filter((p) => !hidden.posts.has(p.id) && !hidden.readers.has(p.userId));
   const [loadingMore, setLoadingMore] = useState(false);
   const canLoadMore = firstPage.length === POSTS_PER_PAGE && extra.more;
 
   async function loadMore() {
     setLoadingMore(true);
     try {
-      const next = await getClubPosts(supabase!, clubId, { limit: POSTS_PER_PAGE, before: posts[posts.length - 1].createdAt });
+      // Page from the last post loaded, hidden or not.
+      const last = extra.posts.at(-1) ?? firstPage.at(-1);
+      if (!last) return;
+      const next = await getClubPosts(supabase!, clubId, { limit: POSTS_PER_PAGE, before: last.createdAt });
       setOlder({ from: firstPage, posts: [...extra.posts, ...next], more: next.length === POSTS_PER_PAGE });
     } catch {
       notify('Couldn’t load older posts. Try again in a moment.');
@@ -740,6 +753,11 @@ function Talk({
               post={post}
               title={post.clubReadId ? titles.get(post.clubReadId) : undefined}
               canDelete={post.userId === viewerId || isAdmin}
+              onSafety={
+                viewerId && post.userId !== viewerId
+                  ? () => safety.open({ type: 'club_post', id: post.id, author: { id: post.userId, username: post.username } })
+                  : undefined
+              }
               myPage={myPage}
               onChange={onChange}
             />
@@ -747,6 +765,7 @@ function Talk({
         </View>
       )}
       {canLoadMore ? <Pill label={loadingMore ? 'Loading…' : 'Older posts'} kind="outline" small busy={loadingMore} onPress={loadMore} style={{ alignSelf: 'center' }} /> : null}
+      {safety.sheet}
     </View>
   );
 }
@@ -852,12 +871,15 @@ function PostItem({
   post,
   title,
   canDelete,
+  onSafety,
   myPage,
   onChange,
 }: {
   post: ClubPost;
   title: string | undefined;
   canDelete: boolean;
+  /** Report or block, on other readers' posts. */
+  onSafety?: () => void;
   myPage: number | null;
   onChange: () => void;
 }) {
@@ -890,11 +912,14 @@ function PostItem({
           <Text style={{ color: theme.text, fontWeight: '700' }}>{name}</Text>
           <Text style={{ color: theme.textSecondary, fontSize: 13 }}>{postDate.format(new Date(post.createdAt))}</Text>
           {about ? <Text style={{ color: theme.textSecondary, fontSize: 12, flexShrink: 1 }}>· {about}</Text> : null}
-          {canDelete ? (
-            <Pressable onPress={remove} disabled={busy} hitSlop={8} style={{ marginLeft: 'auto' }}>
-              <Text style={{ color: theme.textSecondary, fontSize: 12, fontWeight: '700' }}>{busy ? 'Deleting…' : 'Delete'}</Text>
-            </Pressable>
-          ) : null}
+          <View style={styles.postActions}>
+            {canDelete ? (
+              <Pressable onPress={remove} disabled={busy} hitSlop={8}>
+                <Text style={{ color: theme.textSecondary, fontSize: 12, fontWeight: '700' }}>{busy ? 'Deleting…' : 'Delete'}</Text>
+              </Pressable>
+            ) : null}
+            {onSafety ? <SafetyButton label={`Report or block @${post.username}`} onPress={onSafety} /> : null}
+          </View>
         </View>
         {post.isHidden ? (
           <View style={[styles.hidden, { borderColor: theme.border }]}>
@@ -953,5 +978,6 @@ const styles = StyleSheet.create({
   spoilerInput: { width: 60, borderWidth: 1, borderRadius: radii.md, paddingHorizontal: spacing[2], paddingVertical: 6, fontSize: 15 },
   post: { flexDirection: 'row', gap: spacing[3], paddingVertical: spacing[4], borderBottomWidth: StyleSheet.hairlineWidth },
   postMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: spacing[2] },
+  postActions: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
   hidden: { borderWidth: 1, borderStyle: 'dashed', borderRadius: radii.md, padding: spacing[3], marginTop: spacing[1] },
 });

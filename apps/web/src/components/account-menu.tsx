@@ -77,6 +77,14 @@ export function AccountMenu({ profile }: { profile: Profile }) {
           >
             Email settings
           </Link>
+          <Link
+            role="menuitem"
+            href="/settings/blocked"
+            className="block rounded-lg px-3 py-2 text-sm font-medium hover:bg-surface"
+            onClick={() => setOpen(false)}
+          >
+            Blocked readers
+          </Link>
           <form action={signOut}>
             <button role="menuitem" type="submit" className="w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-accent hover:bg-surface">
               Sign out

@@ -33,6 +33,7 @@ import { useQuickShelf } from '@/hooks/use-quick-shelf';
 import { useTheme } from '@/hooks/use-theme';
 import { setGuestStatus, useGuestShelf } from '@/lib/guest-shelf';
 import { useSession } from '@/lib/session';
+import { SafetyButton, useSafetySheet } from '@/components/safety-sheet';
 import { supabase } from '@/lib/supabase';
 
 /*
@@ -145,7 +146,16 @@ export default function BookScreen() {
 function BookDetail({ data }: { data: BookData }) {
   const theme = useTheme();
   const quick = useQuickShelf();
-  const { work, distribution, reviews, shelves, similar, seriesBooks } = data;
+  const { session } = useSession();
+  const viewerId = session?.user.id ?? null;
+  const { work, distribution, shelves, similar, seriesBooks } = data;
+  // Reviews you've just reported, or by readers you've just blocked, go at once (the database keeps them gone).
+  const [hidden, setHidden] = useState<{ reviews: Set<string>; readers: Set<string> }>({ reviews: new Set(), readers: new Set() });
+  const safety = useSafetySheet({
+    onReported: (t) => setHidden((h) => ({ ...h, reviews: new Set(h.reviews).add(t.id) })),
+    onBlocked: (userId) => setHidden((h) => ({ ...h, readers: new Set(h.readers).add(userId) })),
+  });
+  const reviews = data.reviews.filter((r) => !hidden.reviews.has(r.id) && !hidden.readers.has(r.user_id));
   // The series tag under the title scrolls down to the series in order, as the web's #series link does.
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const contentY = useRef(0);
@@ -382,7 +392,16 @@ function BookDetail({ data }: { data: BookData }) {
           </>
         ) : null}
         {reviews.map((r, i) => (
-          <IndexCard key={r.id} review={r} tilt={i % 2 ? '0.6deg' : '-0.6deg'} />
+          <IndexCard
+            key={r.id}
+            review={r}
+            tilt={i % 2 ? '0.6deg' : '-0.6deg'}
+            onSafety={
+              viewerId && r.user_id !== viewerId && r.profiles?.username
+                ? () => safety.open({ type: 'review', id: r.id, author: { id: r.user_id, username: r.profiles!.username } })
+                : undefined
+            }
+          />
         ))}
 
         {/* Chapter three: the catalogue card */}
@@ -485,6 +504,7 @@ function BookDetail({ data }: { data: BookData }) {
         </ScrollView>
       ) : null}
       {quick.sheet}
+      {safety.sheet}
     </ScrollView>
   );
 }
@@ -664,7 +684,7 @@ function ShelfButton({ workId }: { workId: string }) {
   );
 }
 
-function IndexCard({ review, tilt }: { review: BookData['reviews'][number]; tilt: string }) {
+function IndexCard({ review, tilt, onSafety }: { review: BookData['reviews'][number]; tilt: string; onSafety?: () => void }) {
   const theme = useTheme();
   const dark = useColorScheme() === 'dark';
   const [revealed, setRevealed] = useState(!review.has_spoilers);
@@ -686,6 +706,7 @@ function IndexCard({ review, tilt }: { review: BookData['reviews'][number]; tilt
           {review.profiles?.username ? <Text style={{ color: muted, fontSize: 12 }}>@{review.profiles.username}</Text> : null}
         </View>
         {review.rating ? <Stars rating={Number(review.rating)} size={12} /> : null}
+        {onSafety ? <SafetyButton label={`Report or block @${review.profiles?.username}`} onPress={onSafety} /> : null}
       </View>
       {revealed ? (
         <Text style={[styles.reviewBody, { color: ink }]}>{review.body}</Text>
