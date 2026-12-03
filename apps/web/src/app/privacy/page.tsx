@@ -23,6 +23,7 @@ const LAST_UPDATED = "November 29, 2026";
 export const metadata: Metadata = {
   title: "Privacy policy",
   description: "What Booksyde collects, why, and the choices you have.",
+  alternates: { canonical: "/privacy" },
 };
 
 function Section({ title, children }: { title: string; children: ReactNode }) {

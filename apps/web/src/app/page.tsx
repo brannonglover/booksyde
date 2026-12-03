@@ -6,6 +6,7 @@ import {
   getNextRead,
   type YearInBooks,
 } from "@booksyde/shared";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
@@ -55,6 +56,9 @@ const genres = [
   ["non-fiction", "Non-fiction"],
   ["poetry", "Poetry"],
 ] as const;
+
+// Links in with ?ref= or utm tags are the same page; tell Google which address to index.
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default function Home() {
   return (

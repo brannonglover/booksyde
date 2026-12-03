@@ -14,6 +14,7 @@ import { ShelfButton } from "@/components/shelf-button";
 import { Ornament, SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { ShelfBook } from "@/components/shelf-book";
 import { Stars } from "@/components/stars";
+import { bookIsIndexable } from "@/lib/seo";
 import { getBook, getBookCommunity, getMoods, getSeriesBooks, getSimilarBooks } from "@/lib/catalog";
 
 /*
@@ -35,11 +36,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return {
     title,
     description,
-    alternates: { canonical: `/books/${id}` },
+    alternates: { canonical: `/books/${book.id}` },
+    // Bare catalogue entries stay out of the index until they have a description or readers.
+    robots: bookIsIndexable(book) ? undefined : { index: false, follow: true },
     openGraph: {
       type: "book",
       siteName: "Booksyde",
-      url: `/books/${id}`,
+      url: `/books/${book.id}`,
       title,
       description,
       images: book.cover_url ? [{ url: book.cover_url, alt: `Cover of ${title}` }] : undefined,

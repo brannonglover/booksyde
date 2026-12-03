@@ -13,6 +13,7 @@ import { SUPPORT_EMAIL } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Help & support",
   description: "Get help with Booksyde, or write to us at support@booksyde.co.",
+  alternates: { canonical: "/support" },
 };
 
 const questions: { q: string; a: ReactNode }[] = [

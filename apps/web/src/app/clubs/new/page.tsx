@@ -6,7 +6,7 @@ import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { createClient } from "@/lib/supabase/server";
 import { ClubForm } from "./club-form";
 
-export const metadata: Metadata = { title: "Start a club" };
+export const metadata: Metadata = { title: "Start a club", robots: { index: false } };
 
 export default function NewClubPage() {
   return (

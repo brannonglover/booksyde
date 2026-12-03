@@ -15,6 +15,7 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata: Metadata = {
   title: "Discover",
   description: "The most-shelved books on Booksyde, a shelf for every mood, and picks pulled from your own reading.",
+  alternates: { canonical: "/discover" },
 };
 
 export default function DiscoverPage() {

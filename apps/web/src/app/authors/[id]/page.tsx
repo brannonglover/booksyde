@@ -28,11 +28,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return {
     title: author.name,
     description,
-    alternates: { canonical: `/authors/${id}` },
+    alternates: { canonical: `/authors/${author.id}` },
     openGraph: {
       type: "profile",
       siteName: "Booksyde",
-      url: `/authors/${id}`,
+      url: `/authors/${author.id}`,
       title: author.name,
       description,
       images: author.photo_url ? [{ url: author.photo_url, alt: author.name }] : undefined,

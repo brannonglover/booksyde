@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata: Metadata = {
   title: "Clubs",
   description: "Book clubs and buddy reads on Booksyde: pick a book together and read it side by side.",
+  alternates: { canonical: "/clubs" },
 };
 
 export default function ClubsPage() {
