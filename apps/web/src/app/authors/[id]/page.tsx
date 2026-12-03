@@ -6,10 +6,12 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { BookCover } from "@/components/book-cover";
 import { FollowAuthorButton } from "@/components/follow-author-button";
+import { JsonLd } from "@/components/json-ld";
 import { NewsCard } from "@/components/news";
 import { ShelfBook } from "@/components/shelf-book";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { getAuthorPage, getAuthorStories } from "@/lib/catalog";
+import { authorJsonLd } from "@/lib/seo";
 
 /*
  * An author's page: who they are, a Follow button for hearing about their new
@@ -62,6 +64,7 @@ async function AuthorDetail({ params }: { params: Params }) {
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-16 px-4 pb-24 pt-12 sm:px-6 sm:pt-16">
+      <JsonLd data={authorJsonLd(author)} />
       <section className="flex flex-col items-center gap-8 text-center sm:flex-row sm:items-start sm:gap-10 sm:text-left">
         <Portrait author={author} />
         <div className="flex min-w-0 flex-1 flex-col items-center gap-4 sm:items-start">

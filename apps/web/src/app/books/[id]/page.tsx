@@ -14,7 +14,8 @@ import { ShelfButton } from "@/components/shelf-button";
 import { Ornament, SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { ShelfBook } from "@/components/shelf-book";
 import { Stars } from "@/components/stars";
-import { bookIsIndexable } from "@/lib/seo";
+import { JsonLd } from "@/components/json-ld";
+import { bookIsIndexable, bookJsonLd } from "@/lib/seo";
 import { getBook, getBookCommunity, getMoods, getSeriesBooks, getSimilarBooks } from "@/lib/catalog";
 
 /*
@@ -126,6 +127,7 @@ async function BookDetail({ params }: { params: Params }) {
 
   return (
     <main className="flex flex-1 flex-col">
+      <JsonLd data={bookJsonLd(book, authors)} />
       {/* Title page */}
       <section
         className="peer/hero relative overflow-x-clip border-b border-border"
