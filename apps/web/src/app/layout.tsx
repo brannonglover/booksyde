@@ -4,7 +4,7 @@ import { toCssVariables } from "@booksyde/theme";
 import { TrackClicks } from "@/components/analytics";
 import { FlashToast } from "@/components/flash-toast";
 import { GuestShelfSync } from "@/components/guest-shelf-sync";
-import { isProduction, siteUrl } from "@/lib/site";
+import { APP_STORE_ID, isProduction, siteUrl } from "@/lib/site";
 import { seasonInitScript, themeInitScript } from "@/lib/theme-script";
 import "./globals.css";
 
@@ -26,6 +26,8 @@ export const metadata: Metadata = {
   applicationName: "Booksyde",
   openGraph: { type: "website", siteName: "Booksyde", locale: "en_US", description },
   twitter: { card: "summary_large_image" },
+  // Safari on iPhone/iPad shows its Smart App Banner above the page: "Get" or, once installed, "Open".
+  itunes: { appId: APP_STORE_ID },
   // Set GOOGLE_SITE_VERIFICATION to the token from Search Console's "HTML tag" method.
   verification: process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : undefined,
   robots: isProduction ? undefined : { index: false, follow: false },
