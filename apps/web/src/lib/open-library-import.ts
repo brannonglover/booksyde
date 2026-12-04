@@ -26,7 +26,8 @@ function adminClient() {
 
 type Db = ReturnType<typeof adminClient>;
 
-export const userAgent = { headers: { "User-Agent": "Booksyde/1.0 (https://www.booksyde.co)" } };
+/** Open Library allows three times the traffic to callers that name themselves and a contact address. */
+export const userAgent = { headers: { "User-Agent": "Booksyde/1.0 (https://www.booksyde.co; support@booksyde.co)" } };
 
 type HeldWork = { id: string; title: string; open_library_id: string | null; authors: string[] };
 
@@ -44,7 +45,11 @@ function toHeld(w: { id: string; title: string; open_library_id: string | null; 
  * authors. Every way into the catalogue goes through here, so this is what
  * keeps the same book from being filed twice.
  */
-export async function findCatalogueMatch(book: BookLike & { isbns?: string[] }): Promise<HeldWork | null> {
+export async function findCatalogueMatch(
+  book: BookLike & { isbns?: string[] },
+  /** How to compare a held work with the book on title and authors; `sameBook` unless the caller knows better. */
+  agrees: (held: BookLike, book: BookLike) => boolean = sameBook,
+): Promise<HeldWork | null> {
   const db = adminClient();
   const key = titleKey(book.title);
 
@@ -61,13 +66,13 @@ export async function findCatalogueMatch(book: BookLike & { isbns?: string[] }):
   // Narrow by title in the database (the words before any subtitle), then compare properly.
   const words = book.title.split(/[:;(]/)[0].trim().replace(/^(the|a|an)\s+/i, "").replace(/[%_\\]/g, "");
   if (!words) return null;
-  const { data: sameTitle } = await db
-    .from("works")
-    .select(heldSelect)
-    .ilike("title", `%${words}%`)
-    .order("shelved_count", { ascending: false })
-    .limit(25);
-  return (sameTitle ?? []).map(toHeld).find((w) => sameBook(w, book)) ?? null;
+  // Exactly this title too (with or without an article): a short one ("James") is inside too many others' to reach the top 25.
+  const exactly = ["", "the ", "a ", "an "].map((article) => `title.ilike."${`${article}${words}`.replace(/["\\]/g, "\\$&")}"`).join(",");
+  const [{ data: exact }, { data: sameTitle }] = await Promise.all([
+    db.from("works").select(heldSelect).or(exactly).order("shelved_count", { ascending: false }).limit(10),
+    db.from("works").select(heldSelect).ilike("title", `%${words}%`).order("shelved_count", { ascending: false }).limit(25),
+  ]);
+  return [...(exact ?? []), ...(sameTitle ?? [])].map(toHeld).find((w) => agrees(w, book)) ?? null;
 }
 
 /** How a New York Times list has a book: its cover image and ISBNs, the list's main one first. */

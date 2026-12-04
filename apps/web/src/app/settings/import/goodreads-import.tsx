@@ -4,29 +4,44 @@ import {
   GOODREADS_BATCH_SIZE,
   type GoodreadsBook,
   goodreadsSearchTitle,
+  importPace,
+  importTimeLeft,
   NotAGoodreadsExportError,
   parseGoodreadsExport,
   READING_STATUS_LABELS,
 } from "@booksyde/shared";
 import type { ReadingStatus } from "@booksyde/types";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { clearImport, loadImport, type SavedImport, saveImport } from "@/lib/saved-import";
 import { importGoodreadsBatch, type RowOutcome } from "./actions";
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
 const statusOrder: ReadingStatus[] = ["read", "reading", "want_to_read", "did_not_finish"];
 
+type Outcomes = (RowOutcome | null)[];
 type Phase =
   | { kind: "pick"; error?: string }
   | { kind: "review"; fileName: string; books: GoodreadsBook[] }
-  | { kind: "importing"; books: GoodreadsBook[]; done: number; outcomes: RowOutcome[] }
-  | { kind: "finished"; books: GoodreadsBook[]; outcomes: RowOutcome[]; stopped: string | null };
+  | { kind: "importing"; books: GoodreadsBook[]; outcomes: Outcomes; secondsLeft: number }
+  | { kind: "finished"; books: GoodreadsBook[]; outcomes: Outcomes; stopped: string | null };
 
-/** Upload a Goodreads export, check what's in it, then shelve it batch by batch. */
+const doneCount = (outcomes: Outcomes) => outcomes.filter((o) => o !== null).length;
+
+/** Upload a Goodreads export, check what's in it, then shelve it batch by batch. Progress is kept, so it can be left and resumed. */
 export function GoodreadsImport({ username }: { username: string }) {
   const [phase, setPhase] = useState<Phase>({ kind: "pick" });
   const [includeReviews, setIncludeReviews] = useState(true);
+  const [saved, setSaved] = useState<SavedImport | null>(null);
   const cancelled = useRef(false);
+  const fileName = useRef("");
+
+  // An import left part-way, in this browser: offer to carry on.
+  useEffect(() => {
+    loadImport().then((found) => {
+      if (found && doneCount(found.outcomes) < found.books.length) setSaved(found);
+    });
+  }, []);
 
   async function readFile(file: File) {
     if (file.size > MAX_FILE_BYTES) return setPhase({ kind: "pick", error: "That file is larger than any Goodreads export we’ve seen." });
@@ -42,33 +57,86 @@ export function GoodreadsImport({ username }: { username: string }) {
     }
   }
 
-  async function run(books: GoodreadsBook[]) {
+  /** Shelve every book whose outcome is still empty (or, with `retry`, couldn't be checked last time). */
+  async function run(books: GoodreadsBook[], start: Outcomes, reviews: boolean, { retry = false } = {}) {
     cancelled.current = false;
-    const outcomes: RowOutcome[] = [];
+    setSaved(null);
+    const outcomes: Outcomes = start.map((o) => (retry && o === "error" ? null : o));
+    const pending = outcomes.flatMap((o, i) => (o === null ? [i] : []));
+    const timings: { rows: number; seconds: number }[] = [];
+    const remaining = () => outcomes.filter((o) => o === null).length;
+    const save = () => saveImport({ fileName: fileName.current, books, includeReviews: reviews, outcomes, savedAt: Date.now() });
     let stopped: string | null = null;
-    setPhase({ kind: "importing", books, done: 0, outcomes });
+    setPhase({ kind: "importing", books, outcomes: [...outcomes], secondsLeft: remaining() * importPace(timings) });
+    await save();
 
-    for (let start = 0; start < books.length; start += GOODREADS_BATCH_SIZE) {
+    for (let at = 0; at < pending.length; at += GOODREADS_BATCH_SIZE) {
       if (cancelled.current) {
-        stopped = "You stopped the import. Everything above was shelved; run it again any time to pick up the rest.";
+        stopped = "You paused the import. Everything above is shelved; come back to this page any time to carry on.";
         break;
       }
-      const batch = books.slice(start, start + GOODREADS_BATCH_SIZE);
-      let result = await importGoodreadsBatch({ books: batch, includeReviews }).catch(() => null);
+      const indices = pending.slice(at, at + GOODREADS_BATCH_SIZE);
+      const batch = indices.map((i) => books[i]);
+      const began = performance.now();
+      let result = await importGoodreadsBatch({ books: batch, includeReviews: reviews }).catch(() => null);
       if (!result || (!result.ok && result.error === "failed")) {
-        result = await importGoodreadsBatch({ books: batch, includeReviews }).catch(() => null);
+        result = await importGoodreadsBatch({ books: batch, includeReviews: reviews }).catch(() => null);
       }
       if (result && !result.ok && (result.error === "signed-out" || result.error === "unavailable")) {
         stopped =
           result.error === "signed-out"
-            ? "You were signed out partway through. Sign in and run it again: books already shelved will be skipped."
+            ? "You were signed out partway through. Sign in and come back to this page to carry on: books already shelved are kept."
             : "Adding books to the catalogue isn’t switched on here, so the import can’t run.";
         break;
       }
-      outcomes.push(...(result?.ok ? result.rows.map((r) => r.outcome) : batch.map(() => "error" as const)));
-      setPhase({ kind: "importing", books, done: outcomes.length, outcomes: [...outcomes] });
+      const rows = result?.ok ? result.rows.map((r) => r.outcome) : batch.map(() => "error" as const);
+      indices.forEach((i, n) => (outcomes[i] = rows[n]));
+      timings.push({ rows: indices.length, seconds: (performance.now() - began) / 1000 });
+      await save();
+      setPhase({ kind: "importing", books, outcomes: [...outcomes], secondsLeft: remaining() * importPace(timings) });
     }
+    if (!stopped) await clearImport();
     setPhase({ kind: "finished", books, outcomes, stopped });
+  }
+
+  if (phase.kind === "pick" && saved) {
+    const done = doneCount(saved.outcomes);
+    const left = saved.books.length - done;
+    return (
+      <section className="flex flex-col gap-6">
+        <div className="rounded-2xl border border-border bg-surface p-6 sm:p-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted">{saved.fileName || "Your Goodreads export"}</p>
+          <p className="mt-2 font-display text-4xl leading-tight">Pick up where you left off</p>
+          <p className="mt-3 text-muted">
+            {done.toLocaleString()} of {saved.books.length.toLocaleString()} books done. The other {left.toLocaleString()} take{" "}
+            {importTimeLeft(left * importPace([]))}.
+          </p>
+          <div className="mt-6 flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              onClick={() => {
+                fileName.current = saved.fileName;
+                setIncludeReviews(saved.includeReviews);
+                run(saved.books, saved.outcomes, saved.includeReviews);
+              }}
+              className="rounded-full bg-primary px-8 py-3.5 font-semibold text-primary-text transition hover:opacity-90"
+            >
+              Carry on
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                clearImport();
+                setSaved(null);
+              }}
+              className="rounded-full px-5 py-3 font-semibold text-muted hover:text-text"
+            >
+              Start over with a new file
+            </button>
+          </div>
+        </div>
+      </section>
+    );
   }
 
   if (phase.kind === "pick") return <Picker error={phase.error} onFile={readFile} />;
@@ -128,13 +196,17 @@ export function GoodreadsImport({ username }: { username: string }) {
 
         <p className="text-sm text-muted">
           Books already on your Booksyde shelves stay where they are; we only fill in dates they’re missing. Books we don’t have yet are fetched from
-          Open Library, so a big library takes a few minutes.
+          Open Library and Google Books, so {books.length > 200 ? "this one" : "it"} takes {importTimeLeft(books.length * importPace([]))}.
+          {books.length > 200 ? " You can leave this page and come back: it carries on from where it stopped." : ""}
         </p>
 
         <div className="flex flex-wrap items-center gap-4">
           <button
             type="button"
-            onClick={() => run(books)}
+            onClick={() => {
+              fileName.current = phase.fileName;
+              run(books, books.map(() => null), includeReviews);
+            }}
             className="rounded-full bg-primary px-8 py-3.5 font-semibold text-primary-text shadow-[0_10px_24px_-14px_rgba(31,27,22,0.7)] transition hover:opacity-90"
           >
             Shelve {books.length.toLocaleString()} {books.length === 1 ? "book" : "books"}
@@ -148,9 +220,11 @@ export function GoodreadsImport({ username }: { username: string }) {
   }
 
   if (phase.kind === "importing") {
-    const { books, done } = phase;
+    const { books, outcomes, secondsLeft } = phase;
+    const done = doneCount(outcomes);
     const pct = Math.round((done / books.length) * 100);
-    const current = books[Math.min(done, books.length - 1)];
+    const next = outcomes.indexOf(null);
+    const current = books[next === -1 ? books.length - 1 : next];
     return (
       <section className="rounded-2xl border border-border bg-surface p-6 sm:p-8" aria-live="polite">
         <p className="font-display text-4xl leading-tight">Shelving your books…</p>
@@ -172,19 +246,30 @@ export function GoodreadsImport({ username }: { username: string }) {
             {done.toLocaleString()} / {books.length.toLocaleString()}
           </span>
         </div>
-        <p className="mt-6 text-sm text-muted">Keep this tab open until it’s done.</p>
+        <p className="mt-6 font-semibold">{importTimeLeft(secondsLeft).replace(/^./, (c) => c.toUpperCase())} left.</p>
+        <p className="mt-1 text-sm text-muted">
+          You can leave this page: it pauses while you’re away, and picks up where it stopped when you come back here.
+        </p>
         <button
           type="button"
           onClick={() => (cancelled.current = true)}
           className="mt-4 rounded-full border border-border px-5 py-2 text-sm font-semibold text-muted hover:text-text"
         >
-          Stop after this batch
+          Pause after this batch
         </button>
       </section>
     );
   }
 
-  return <Summary {...phase} username={username} onAgain={() => setPhase({ kind: "pick" })} />;
+  return (
+    <Summary
+      {...phase}
+      username={username}
+      onAgain={() => setPhase({ kind: "pick" })}
+      onRetry={() => run(phase.books, phase.outcomes, includeReviews, { retry: true })}
+      onResume={() => run(phase.books, phase.outcomes, includeReviews)}
+    />
+  );
 }
 
 function Picker({ error, onFile }: { error?: string; onFile: (file: File) => void }) {
@@ -269,25 +354,37 @@ function Summary({
   stopped,
   username,
   onAgain,
+  onRetry,
+  onResume,
 }: {
   books: GoodreadsBook[];
-  outcomes: RowOutcome[];
+  outcomes: Outcomes;
   stopped: string | null;
   username: string;
   onAgain: () => void;
+  onRetry: () => void;
+  onResume: () => void;
 }) {
-  const count = (...kinds: RowOutcome[]) => outcomes.filter((o) => kinds.includes(o)).length;
+  const count = (...kinds: RowOutcome[]) => outcomes.filter((o) => o !== null && kinds.includes(o)).length;
   const added = count("added");
   const already = count("updated", "unchanged");
+  const unchecked = count("error");
+  const left = outcomes.filter((o) => o === null).length;
   const missing = outcomes.flatMap((o, i) => (o === "not_found" || o === "error" ? [books[i]] : []));
 
   return (
     <section className="flex flex-col gap-8">
       <div className="rounded-2xl border border-border bg-surface p-6 sm:p-8">
         <p className="font-display text-4xl leading-tight">
-          {added ? `${added.toLocaleString()} ${added === 1 ? "book" : "books"} shelved` : stopped ? "Import stopped" : "All caught up"}
+          {added ? `${added.toLocaleString()} ${added === 1 ? "book" : "books"} shelved` : stopped ? "Import paused" : "All caught up"}
         </p>
         {stopped ? <p className="mt-3 text-accent">{stopped}</p> : null}
+        {unchecked ? (
+          <p className="mt-3 text-muted">
+            {unchecked.toLocaleString()} {unchecked === 1 ? "book" : "books"} couldn’t be checked just now (the book sources were busy), so{" "}
+            {unchecked === 1 ? "it’s" : "they’re"} in the list below. Trying again usually finds them.
+          </p>
+        ) : null}
         <dl className="mt-6 grid grid-cols-3 gap-4">
           {[
             ["Newly shelved", added],
@@ -301,7 +398,24 @@ function Summary({
           ))}
         </dl>
         <div className="mt-6 flex flex-wrap gap-4">
-          <Link href={`/u/${username}`} className="rounded-full bg-primary px-6 py-3 font-semibold text-primary-text transition hover:opacity-90">
+          {stopped && left ? (
+            <button type="button" onClick={onResume} className="rounded-full bg-primary px-6 py-3 font-semibold text-primary-text transition hover:opacity-90">
+              Carry on with the other {left.toLocaleString()}
+            </button>
+          ) : null}
+          {unchecked && !left ? (
+            <button type="button" onClick={onRetry} className="rounded-full bg-primary px-6 py-3 font-semibold text-primary-text transition hover:opacity-90">
+              Try {unchecked === 1 ? "it" : `those ${unchecked.toLocaleString()}`} again
+            </button>
+          ) : null}
+          <Link
+            href={`/u/${username}`}
+            className={
+              (stopped && left) || unchecked
+                ? "rounded-full border border-border px-6 py-3 font-semibold transition hover:bg-surface-raised"
+                : "rounded-full bg-primary px-6 py-3 font-semibold text-primary-text transition hover:opacity-90"
+            }
+          >
             See your shelves
           </Link>
           <button type="button" onClick={onAgain} className="rounded-full px-5 py-3 font-semibold text-muted hover:text-text">
