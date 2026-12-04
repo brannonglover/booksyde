@@ -3,13 +3,15 @@ import {
   InstrumentSerif_400Regular_Italic,
   useFonts,
 } from '@expo-google-fonts/instrument-serif';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { useEffect } from 'react';
 import { CloseButton } from '@/components/close-button';
 import { SplashOverlay } from '@/components/splash-overlay';
 import { ThemeTransitionOverlay } from '@/components/theme-transition';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { captureScreen, startAnalyticsIdentity } from '@/lib/analytics';
 import { loadThemePreference } from '@/lib/appearance';
 import { startGuestShelfSync } from '@/lib/guest-shelf';
 
@@ -26,6 +28,23 @@ const closeable = {
 SplashScreen.preventAutoHideAsync();
 loadThemePreference();
 startGuestShelfSync();
+startAnalyticsIdentity();
+
+/**
+ * A screen view per route. expo-router hides the navigation container PostHog's own
+ * screen tracking needs, so it's done here: named by route ("/book/[id]") with the
+ * real path alongside.
+ */
+function TrackScreens() {
+  const pathname = usePathname();
+  const segments = useSegments();
+  // Drop groups like (tabs), which aren't part of the address.
+  const route = `/${segments.filter((s) => !s.startsWith('(')).join('/')}`;
+  useEffect(() => {
+    captureScreen(route, pathname);
+  }, [route, pathname]);
+  return null;
+}
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -38,6 +57,7 @@ export default function RootLayout() {
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       {/* Covers the app with a copy of the splash, then fades it in. */}
       <SplashOverlay />
+      <TrackScreens />
       {/* Tabs at the root; book pages slide in on top with a back button. */}
       <Stack
         screenOptions={{

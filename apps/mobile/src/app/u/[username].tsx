@@ -30,6 +30,7 @@ import { BottomTabInset, DisplayFonts, MaxContentWidth, DisplayMaxScale } from '
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useQuickShelf } from '@/hooks/use-quick-shelf';
 import { useTheme } from '@/hooks/use-theme';
+import { captureShelving } from '@/lib/analytics';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 
@@ -148,6 +149,7 @@ function ProfileDetail({ data, onChange }: { data: Data; onChange: () => void })
     try {
       if (next) await setReadingStatus(supabase, book.id, next);
       else await removeFromShelves(supabase, book.id);
+      captureShelving(book.id, next, book.status);
       onChange();
     } catch {
       Alert.alert('Couldn’t move that book', 'Something went wrong. Try again?');

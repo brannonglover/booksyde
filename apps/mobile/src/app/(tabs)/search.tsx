@@ -38,6 +38,7 @@ import { useQuickShelf } from '@/hooks/use-quick-shelf';
 import { Grid } from '@/components/grid';
 import { useBreakpoint, useColumns } from '@/hooks/use-breakpoint';
 import { useTheme } from '@/hooks/use-theme';
+import { AnalyticsEvent, capture as captureEvent } from '@/lib/analytics';
 import { supabase } from '@/lib/supabase';
 
 // On web the tab bar floats over the top of the screen; start below it.
@@ -122,6 +123,26 @@ export default function SearchScreen() {
   }, [key, term, tags]);
 
   const results = found?.key === key ? found : null;
+
+  // A search the reader settled on, once they stop typing (as on the website).
+  useEffect(() => {
+    if (!results || results.error) return;
+    const timer = setTimeout(() => {
+      const { books, authors, readers } = results;
+      captureEvent(AnalyticsEvent.SearchPerformed, {
+        query: term,
+        query_length: term.length,
+        tags,
+        book_results: books.length,
+        author_results: authors.length,
+        reader_results: readers.length,
+        no_results: books.length + authors.length + readers.length === 0,
+      });
+    }, 1200);
+    return () => clearTimeout(timer);
+    // Once per settled search: results changes only when a new search comes back.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [results]);
 
   // The wider stacks (Open Library) for books we don't hold yet: plain text searches only.
   const [stacks, setStacks] = useState<{ term: string; books: OpenLibraryBook[] | null } | null>(null);

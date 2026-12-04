@@ -64,6 +64,8 @@ const trends = (series: unknown[], extra: Record<string, unknown> = {}) => ({
   kind: "InsightVizNode",
   source: { kind: "TrendsQuery", series, interval: "day", dateRange: last30, ...extra },
 });
+/** Events the app sent (the website's carry no platform). */
+const APP = { key: "platform", value: ["ios", "android"], operator: "exact", type: "event" };
 const sql = (query: string) => ({ kind: "DataTableNode", source: { kind: "HogQLQuery", query } });
 
 const charts: { name: string; description: string; query: unknown }[] = [
@@ -100,8 +102,12 @@ const charts: { name: string; description: string; query: unknown }[] = [
       source: {
         kind: "FunnelsQuery",
         series: [
+          // App ads land on /app, which goes straight to the App Store: they have their own charts below.
           event("$pageview", "Landed from an ad", {
-            properties: [{ key: "utm_medium", value: ["paid"], operator: "exact", type: "event" }],
+            properties: [
+              { key: "utm_medium", value: ["paid"], operator: "exact", type: "event" },
+              { key: "$pathname", value: ["/app"], operator: "is_not", type: "event" },
+            ],
           }),
           event("join_free_clicked", "Clicked Join free"),
           event("$pageview", "Opened sign-up", {
@@ -130,7 +136,7 @@ const charts: { name: string; description: string; query: unknown }[] = [
 FROM (
   SELECT person_id, argMin(properties.utm_content, timestamp) AS ad
   FROM events
-  WHERE event = '$pageview' AND properties.utm_medium = 'paid' AND timestamp > now() - INTERVAL 30 DAY
+  WHERE event = '$pageview' AND properties.utm_medium = 'paid' AND properties.$pathname != '/app' AND timestamp > now() - INTERVAL 30 DAY
   GROUP BY person_id
 ) AS a
 LEFT JOIN (
@@ -145,6 +151,63 @@ LEFT JOIN (
 ) AS e ON a.person_id = e.person_id
 GROUP BY ad
 ORDER BY visitors DESC`),
+  },
+  // --- The app (events with platform "ios"/"android", from apps/mobile/src/lib/analytics.ts) ---
+  {
+    name: "App installs and opens",
+    description: "First launches of the app (installs) and people opening it each day. TestFlight and App Store builds only.",
+    query: trends([
+      event("Application Installed", "Installs", { math: "dau" }),
+      event("Application Opened", "People opening the app", { math: "dau" }),
+    ]),
+  },
+  {
+    name: "Sign-ups: app vs website",
+    description: "New accounts each day, by where they joined.",
+    query: trends(
+      [
+        event("signed_up", "App", { math: "dau", properties: [APP] }),
+        event("signed_up", "Website", { math: "dau", properties: [{ key: "platform", operator: "is_not_set", type: "event" }] }),
+      ],
+      { trendsFilter: { display: "ActionsBar" } },
+    ),
+  },
+  {
+    name: "App sign-ups by source",
+    description:
+      "How app readers say they found Booksyde (the optional question on the app's sign-up form). Apple doesn't say which ad led to an install, so this is how app sign-ups are tied to an ad.",
+    query: trends([event("signed_up", "App sign-ups", { math: "dau", properties: [APP] })], {
+      breakdownFilter: { breakdown: "heard_about", breakdown_type: "event" },
+      trendsFilter: { display: "ActionsBarValue" },
+    }),
+  },
+  {
+    name: "App install → sign up → first book shelved",
+    description: "Of the people who install the app, how many join and then shelve a book within 14 days.",
+    query: {
+      kind: "InsightVizNode",
+      source: {
+        kind: "FunnelsQuery",
+        series: [
+          event("Application Installed", "Installed"),
+          event("signed_up", "Signed up", { properties: [APP] }),
+          event("book_shelved", "Shelved a book", { properties: [APP] }),
+        ],
+        funnelsFilter: { funnelWindowInterval: 14, funnelWindowIntervalUnit: "day", funnelVizType: "steps" },
+        dateRange: last30,
+      },
+    },
+  },
+  {
+    name: "App ads and posts → App Store",
+    description:
+      "Clicks on links to booksyde.co/app (the tracked App Store link), by campaign and ad: people who opened it, and how many were sent on to the App Store. Downloads per campaign are in App Store Connect → App Analytics → Campaigns.",
+    query: sql(`SELECT properties.utm_source AS source, properties.utm_medium AS medium, properties.utm_campaign AS campaign,
+  properties.utm_content AS ad, uniq(person_id) AS people, countIf(event = 'app_store_clicked') AS sent_to_app_store
+FROM events
+WHERE properties.$pathname = '/app' AND event IN ('$pageview', 'app_store_clicked') AND timestamp > now() - INTERVAL 30 DAY
+GROUP BY source, medium, campaign, ad
+ORDER BY people DESC`),
   },
   {
     name: "Books shelved, by shelf",

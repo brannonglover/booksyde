@@ -1,0 +1,56 @@
+/**
+ * Product analytics event names (PostHog), shared by the website and the app so
+ * both send the same spelling and the dashboard counts them together. Each app
+ * adds `platform` ("web" or "ios"/"android") to tell them apart.
+ */
+export const AnalyticsEvent = {
+  /** Once a password or email-code sign-in succeeds. */
+  SignedIn: "signed_in",
+  /** When a new account gets its first session. */
+  SignedUp: "signed_up",
+  JoinFreeClicked: "join_free_clicked",
+  DiscoverClicked: "discover_clicked",
+  ClubsClicked: "clubs_clicked",
+  MoodChipClicked: "mood_chip_clicked",
+  /** A reader saying how a book felt (one mood; up to three per book). */
+  MoodVoted: "mood_voted",
+  MoodUnvoted: "mood_unvoted",
+  /** A search the reader settled on (not every keystroke). */
+  SearchPerformed: "search_performed",
+  /** A book put on a shelf, or moved between shelves (want to read → reading → read). */
+  BookShelved: "book_shelved",
+  BookUnshelved: "book_unshelved",
+  /** A visitor's books, shelved before they joined, moved onto their new account. */
+  GuestShelfSaved: "guest_shelf_saved",
+  /** Following a reader (a request, for a private profile). */
+  ReaderFollowed: "reader_followed",
+  /** Following an author, to hear about their new books and news. */
+  AuthorFollowed: "author_followed",
+  AuthorUnfollowed: "author_unfollowed",
+  /** Once a new club exists. */
+  ClubCreated: "club_created",
+  /** Per batch of a Goodreads import (a big library arrives in several). */
+  GoodreadsBatchImported: "goodreads_batch_imported",
+  /** A story in "This week in books" (a chart move or a new release). */
+  NewsClicked: "news_clicked",
+  /** Website: the /app page, on its way to the App Store (see apps/web/src/app/app/route.ts). */
+  AppStoreClicked: "app_store_clicked",
+} as const;
+
+export type AnalyticsEventName = (typeof AnalyticsEvent)[keyof typeof AnalyticsEvent];
+
+/**
+ * The app's sign-up form asks how the reader found Booksyde. Apple doesn't tell
+ * us which ad led to an install, so this answer is how app sign-ups are tied to
+ * a campaign. Saved as `heard_about` on the signed_up event and the person.
+ */
+export const HEARD_ABOUT_OPTIONS = [
+  { value: "facebook_instagram", label: "Facebook or Instagram" },
+  { value: "tiktok", label: "TikTok" },
+  { value: "app_store", label: "Browsing the App Store" },
+  { value: "friend", label: "A friend" },
+  { value: "search", label: "Google or another search" },
+  { value: "other", label: "Somewhere else" },
+] as const;
+
+export type HeardAbout = (typeof HEARD_ABOUT_OPTIONS)[number]["value"];

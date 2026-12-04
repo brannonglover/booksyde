@@ -6,3 +6,6 @@ export const SUPPORT_EMAIL = "support@booksyde.co";
 
 /** Only production gets indexed; previews and local dev tell crawlers to stay out. */
 export const isProduction = process.env.VERCEL_ENV === "production";
+
+/** Booksyde on the App Store. Ads link to /app instead, which counts the visit and comes here. */
+export const APP_STORE_URL = "https://apps.apple.com/app/booksyde/id6836997728";

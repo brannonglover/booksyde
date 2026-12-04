@@ -9,6 +9,7 @@ import { ClubCardFace } from '@/components/club-card';
 import { DEFAULT_INK } from '@/constants/inks';
 import { DisplayFonts, DisplayMaxScale } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { AnalyticsEvent, capture as captureEvent } from '@/lib/analytics';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { InkPicker } from '@/components/ink-picker';
@@ -43,6 +44,7 @@ export default function NewClubScreen() {
     setBusy(true);
     try {
       const { slug } = await createClub(supabase, parsed.data);
+      captureEvent(AnalyticsEvent.ClubCreated, { is_private: parsed.data.is_private, slug });
       router.replace({ pathname: '/clubs/[slug]', params: { slug } });
     } catch {
       setError('We couldn’t start your club. Please try again.');

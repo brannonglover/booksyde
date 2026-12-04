@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
+import { AnalyticsEvent, capture as captureEvent } from '@/lib/analytics';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 
@@ -51,6 +52,7 @@ export function MoodVote({ workId }: { workId: string }) {
     });
     try {
       await setMoodVote(supabase, workId, mood.id, on);
+      captureEvent(on ? AnalyticsEvent.MoodVoted : AnalyticsEvent.MoodUnvoted, { mood: mood.slug, work_id: workId });
     } catch {
       setVotes(before);
       setNote('error');

@@ -75,6 +75,8 @@ module.exports = {
       ],
       "expo-font",
       "expo-web-browser",
+      // PostHog reads the device language (src/lib/analytics.ts).
+      "expo-localization",
       [
         "expo-image-picker",
         {

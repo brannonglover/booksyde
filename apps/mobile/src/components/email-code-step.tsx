@@ -6,6 +6,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { FormError, FormField, PrimaryButton } from '@/components/auth-form';
 import { DisplayFonts, DisplayMaxScale } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { captureAuth } from '@/lib/analytics';
 import { supabase } from '@/lib/supabase';
 
 /*
@@ -18,8 +19,11 @@ export function EmailCodeStep({
   resend,
   onSignedIn,
   onStartOver,
+  heardAbout,
 }: {
   flow: 'signup' | 'signin';
+  /** Signing up: how they found Booksyde, if they said (sign-up.tsx). */
+  heardAbout?: string | null;
   email: string;
   /** Emails a new code; resolves to an error message, if any. */
   resend: () => Promise<string | null>;
@@ -44,6 +48,7 @@ export function EmailCodeStep({
     const { data, error: authError } = await supabase.auth.verifyOtp({ email, token: parsed.data, type: 'email' });
     setBusy(false);
     if (authError || !data.session) return setCodeError(authError ? authErrorMessage(authError) : 'That code didn’t work. Try again?');
+    if (data.user) captureAuth(data.user, flow, heardAbout ? { heard_about: heardAbout } : {});
     onSignedIn();
   };
 

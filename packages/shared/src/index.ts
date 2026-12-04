@@ -26,3 +26,4 @@ export * from "./queries/moods";
 export * from "./queries/season";
 export * from "./queries/news";
 export * from "./queries/authors";
+export * from "./analytics";

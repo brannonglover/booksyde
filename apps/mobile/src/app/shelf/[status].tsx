@@ -24,6 +24,7 @@ import { useAsync } from '@/hooks/use-async';
 import { useBreakpoint, useColumns } from '@/hooks/use-breakpoint';
 import { isShelfStatus, MY_SHELVES, type MyShelfBook, useMyShelves } from '@/hooks/use-my-shelves';
 import { useTheme } from '@/hooks/use-theme';
+import { captureShelving } from '@/lib/analytics';
 import { supabase } from '@/lib/supabase';
 
 /*
@@ -88,6 +89,7 @@ export default function ShelfScreen() {
     try {
       if (next) await setReadingStatus(supabase, book.id, next);
       else await removeFromShelves(supabase, book.id);
+      captureShelving(book.id, next, book.status);
       reload();
     } catch {
       Alert.alert('Couldn’t move that book', 'Something went wrong. Try again?');

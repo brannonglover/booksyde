@@ -3,6 +3,7 @@ import { getMyReadingStatus, setReadingStatus } from '@booksyde/shared';
 import type { ReadingStatus } from '@booksyde/types';
 import { useSyncExternalStore } from 'react';
 
+import { AnalyticsEvent, capture, captureShelving } from '@/lib/analytics';
 import { supabase } from '@/lib/supabase';
 
 /*
@@ -45,6 +46,7 @@ export function guestStatus(workId: string): ReadingStatus | null {
 
 /** Shelves (or, with null, unshelves) a book for a reader who hasn't joined yet. */
 export function setGuestStatus(workId: string, status: ReadingStatus | null) {
+  captureShelving(workId, status, books.find((b) => b.workId === workId)?.status ?? null, { guest: true });
   const rest = books.filter((b) => b.workId !== workId);
   publish(status ? [{ workId, status }, ...rest].slice(0, GUEST_SHELF_LIMIT) : rest);
   save();
@@ -80,6 +82,7 @@ async function sync() {
         // A book that's gone from the catalogue, say: skip it rather than keep retrying.
       }
     }
+    capture(AnalyticsEvent.GuestShelfSaved, { books: books.length });
     publish([]);
     AsyncStorage.removeItem(KEY).catch(() => {});
   } finally {

@@ -31,6 +31,7 @@ import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useQuickShelf } from '@/hooks/use-quick-shelf';
 import { useTheme } from '@/hooks/use-theme';
+import { captureShelving } from '@/lib/analytics';
 import { setGuestStatus, useGuestShelf } from '@/lib/guest-shelf';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
@@ -630,6 +631,7 @@ function ShelfButton({ workId }: { workId: string }) {
     setFailed(false);
     try {
       await setReadingStatus(supabase, workId, 'want_to_read');
+      captureShelving(workId, 'want_to_read', status);
       setStatus('want_to_read');
     } catch {
       setFailed(true);

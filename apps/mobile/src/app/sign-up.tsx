@@ -3,13 +3,15 @@ import {
   emailSignUpSchema,
   fieldErrors,
   freeUsernameFor,
+  HEARD_ABOUT_OPTIONS,
+  type HeardAbout,
   suggestUsername,
   type FieldErrors,
 } from '@booksyde/shared';
 import { palette, radii, spacing } from '@booksyde/theme';
 import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AuthHeading, FormError, FormField, PrimaryButton } from '@/components/auth-form';
 import { EmailCodeStep } from '@/components/email-code-step';
@@ -35,6 +37,8 @@ export default function SignUpScreen() {
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Optional. Apple doesn't say which ad led to an install, so this is how we know (lib/analytics.ts).
+  const [heardAbout, setHeardAbout] = useState<HeardAbout | null>(null);
   const username = suggestUsername(displayName);
 
   /** Emails a code (again, for "send a new code"). Resolves to an error message, if any. */
@@ -46,7 +50,8 @@ export default function SignUpScreen() {
       options: {
         shouldCreateUser: true,
         // Read by the handle_new_user trigger to create the profile.
-        data: { display_name: name, ...(handle ? { username: handle } : {}) },
+        // heard_about is kept on the account too, so the answer outlives the analytics data.
+        data: { display_name: name, ...(handle ? { username: handle } : {}), ...(heardAbout ? { heard_about: heardAbout } : {}) },
         // The button in the email opens a browser, so it lands on the website.
         emailRedirectTo: `${webUrl}/?from=app`,
       },
@@ -79,6 +84,7 @@ export default function SignUpScreen() {
           <EmailCodeStep
             flow="signup"
             email={sentTo}
+            heardAbout={heardAbout}
             resend={() => sendCode(displayName, sentTo)}
             onSignedIn={done}
             onStartOver={() => setSentTo(null)}
@@ -150,6 +156,28 @@ export default function SignUpScreen() {
           error={errors.email}
           hint="We’ll email you a code to type in. No password needed."
         />
+        <View style={{ gap: spacing[2] }}>
+          <Text style={[styles.label, { color: theme.textSecondary }]}>HOW DID YOU FIND BOOKSYDE? (OPTIONAL)</Text>
+          <View style={styles.chips} accessibilityRole="radiogroup">
+            {HEARD_ABOUT_OPTIONS.map(({ value, label }) => {
+              const on = heardAbout === value;
+              return (
+                <Pressable
+                  key={value}
+                  onPress={() => setHeardAbout(on ? null : value)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  style={({ pressed }) => [
+                    styles.chip,
+                    { borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.primary : theme.backgroundElement, opacity: pressed ? 0.85 : 1 },
+                  ]}
+                >
+                  <Text style={{ color: on ? theme.primaryText : theme.text, fontSize: 14, fontWeight: on ? '700' : '500' }}>{label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
         <PrimaryButton label="Email me a code" busy={busy} onPress={submit} />
         <Text style={{ color: theme.textSecondary, textAlign: 'center', fontSize: 12 }}>
           Free forever. No ads, no selling your reading history.
@@ -167,6 +195,9 @@ const styles = StyleSheet.create({
   saved: { fontSize: 15, lineHeight: 21, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', paddingHorizontal: spacing[4], paddingVertical: spacing[3] },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing[3], padding: spacing[6] },
   inboxTitle: { fontFamily: DisplayFonts.regular, fontSize: 36 },
+  label: { fontSize: 11, fontWeight: '700', letterSpacing: 1.6 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
+  chip: { borderWidth: 1, borderRadius: radii.pill, paddingHorizontal: spacing[3], paddingVertical: spacing[2] },
   switchRow: { flexDirection: 'row', justifyContent: 'center', gap: spacing[2], marginTop: spacing[2] },
   // Mirrors the bookplate on app/u/[username].tsx, in the default Library green ink.
   plateOuter: {

@@ -23,6 +23,7 @@ import { useAsync } from '@/hooks/use-async';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useQuickShelf } from '@/hooks/use-quick-shelf';
 import { useTheme } from '@/hooks/use-theme';
+import { AnalyticsEvent, capture as captureEvent } from '@/lib/analytics';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 
@@ -235,6 +236,7 @@ function FollowAuthorButton({ authorId, initialCount }: { authorId: string; init
     try {
       if (following) await unfollowAuthor(client, authorId);
       else await followAuthor(client, authorId);
+      captureEvent(following ? AnalyticsEvent.AuthorUnfollowed : AnalyticsEvent.AuthorFollowed, { author_id: authorId });
       setFollowing(!following);
       setCount(await getAuthorFollowersCount(client, authorId).catch(() => Math.max(0, count + (following ? -1 : 1))));
     } catch {
