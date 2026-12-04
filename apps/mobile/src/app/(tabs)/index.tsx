@@ -626,14 +626,7 @@ export default function HomeScreen() {
             </Text>
             <Text style={[styles.label, { color: theme.textSecondary, marginTop: spacing[3] }]}>APPEARANCE</Text>
             <AppearancePicker />
-            {profile ? (
-              <View style={styles.signedInRow}>
-                <Text style={{ color: theme.textSecondary }}>Signed in as @{profile.username}</Text>
-                <Pressable onPress={() => supabase?.auth.signOut()} hitSlop={8}>
-                  <Text style={{ color: theme.accent, fontWeight: '700' }}>Sign out</Text>
-                </Pressable>
-              </View>
-            ) : (
+            {profile ? null : (
               <View style={styles.signedInRow}>
                 <Text style={{ color: theme.textSecondary }}>Already a member?</Text>
                 <Link href="/sign-in" style={{ color: theme.accent, fontWeight: '700' }}>

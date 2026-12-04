@@ -230,7 +230,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
 
         <PrimaryButton label={busy ? 'Saving…' : 'Save my bookplate'} busy={busy} onPress={save} />
 
-        <DeleteAccount />
+        <AccountActions username={profile.username} />
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -251,12 +251,28 @@ function confirmDeletion(onConfirm: () => void) {
   ]);
 }
 
-/** Permanently delete the reader's account (App Store guideline 5.1.1(v)), then sign out and go home. */
-function DeleteAccount() {
+/**
+ * The bottom of the bookplate: Sign out up front, and the permanent Delete account
+ * (App Store guideline 5.1.1(v)) as a quieter link beneath it.
+ */
+function AccountActions({ username }: { username: string }) {
   const theme = useTheme();
   const router = useRouter();
+  const [signingOut, setSigningOut] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  function goHome() {
+    if (router.canDismiss()) router.dismissAll();
+    router.replace('/');
+  }
+
+  async function signOut() {
+    if (!supabase) return;
+    setSigningOut(true);
+    await supabase.auth.signOut().catch(() => supabase!.auth.signOut({ scope: 'local' }).catch(() => {}));
+    goHome();
+  }
 
   async function remove() {
     if (!supabase) return;
@@ -275,27 +291,39 @@ function DeleteAccount() {
     }
     // The account is gone, so there's nothing to tell Supabase: just forget the session here.
     await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
-    if (router.canDismiss()) router.dismissAll();
-    router.replace('/');
+    goHome();
     if (Platform.OS !== 'web') Alert.alert('Your account is gone', 'We’ve deleted your Booksyde account and everything in it. Thanks for reading with us.');
   }
 
+  const busy = signingOut || deleting;
   return (
-    <View style={[styles.danger, { borderTopColor: theme.border }]}>
-      <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.dangerTitle, { color: theme.text }]}>Delete your account</Text>
-      <Text style={{ color: theme.textSecondary, fontSize: 15, lineHeight: 22 }}>
-        This permanently deletes your account and everything you’ve added to Booksyde. Clubs you run pass to another member.
-      </Text>
+    <View style={[styles.account, { borderTopColor: theme.border }]}>
+      <Text style={{ color: theme.textSecondary, fontSize: 15, textAlign: 'center' }}>Signed in as @{username}</Text>
+      <Pressable
+        onPress={signOut}
+        disabled={busy}
+        accessibilityRole="button"
+        accessibilityLabel="Sign out"
+        style={({ pressed }) => [styles.signOutButton, { borderColor: theme.accent, opacity: busy ? 0.6 : pressed ? 0.7 : 1 }]}
+      >
+        {signingOut ? <ActivityIndicator color={theme.accent} /> : null}
+        <Text style={{ color: theme.accent, fontWeight: '700', fontSize: 16 }}>{signingOut ? 'Signing out…' : 'Sign out'}</Text>
+      </Pressable>
+
       <FormError message={error} />
       <Pressable
         onPress={() => confirmDeletion(remove)}
-        disabled={deleting}
+        disabled={busy}
+        hitSlop={8}
         accessibilityRole="button"
         accessibilityLabel="Delete my account"
-        style={({ pressed }) => [styles.dangerButton, { borderColor: theme.accent, opacity: deleting ? 0.6 : pressed ? 0.7 : 1 }]}
+        accessibilityHint="Permanently deletes your account and everything in it, after you confirm"
+        style={({ pressed }) => [styles.deleteLink, { opacity: busy ? 0.6 : pressed ? 0.6 : 1 }]}
       >
-        {deleting ? <ActivityIndicator color={theme.accent} /> : null}
-        <Text style={{ color: theme.accent, fontWeight: '700', fontSize: 16 }}>{deleting ? 'Deleting…' : 'Delete my account'}</Text>
+        {deleting ? <ActivityIndicator size="small" color={theme.textSecondary} /> : null}
+        <Text style={{ color: theme.textSecondary, fontSize: 14, textDecorationLine: 'underline' }}>
+          {deleting ? 'Deleting your account…' : 'Delete my account'}
+        </Text>
       </Pressable>
     </View>
   );
@@ -323,9 +351,9 @@ const styles = StyleSheet.create({
   monogram: { borderWidth: 3, borderColor: palette.gilt },
   plateName: { fontFamily: DisplayFonts.regular, fontSize: 28, lineHeight: 30, textAlign: 'center' },
   plateBio: { fontFamily: DisplayFonts.italic, fontSize: 17, lineHeight: 22, textAlign: 'center' },
-  danger: { gap: spacing[3], borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing[6], marginTop: spacing[4] },
-  dangerTitle: { fontFamily: DisplayFonts.regular, fontSize: 24, lineHeight: 28 },
-  dangerButton: {
+  account: { gap: spacing[4], borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing[6], marginTop: spacing[4] },
+  deleteLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing[2], marginTop: spacing[2] },
+  signOutButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
