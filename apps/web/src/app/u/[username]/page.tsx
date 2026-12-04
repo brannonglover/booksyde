@@ -2,6 +2,7 @@ import {
   ARRANGEABLE_SHELVES,
   compactCount,
   type FollowState,
+  countFollowRequests,
   getFollowState,
   getProfileByUsername,
   getProfileShelves,
@@ -72,6 +73,7 @@ async function ProfileView({ params }: { params: Params }) {
   if (!profile) notFound();
 
   const [followState, stats] = await Promise.all([getFollowState(supabase, profile.id), getProfileStats(supabase, profile.id)]);
+  const requests = followState === "self" ? await countFollowRequests(supabase) : 0;
   const canSee = !profile.is_private || followState === "self" || followState === "following";
   const [shelves, reviews] = canSee
     ? await Promise.all([getProfileShelves(supabase, profile.id), getUserReviews(supabase, profile.id, 6)])
@@ -85,7 +87,7 @@ async function ProfileView({ params }: { params: Params }) {
         className="border-b border-border px-4 pb-16 pt-12 sm:px-6 sm:pt-16"
         style={{ background: `linear-gradient(to bottom, color-mix(in oklab, ${ink} 10%, var(--bk-background)), var(--bk-background))` }}
       >
-        <Bookplate profile={profile} name={name} ink={ink} stats={canSee ? stats : null} followState={followState} />
+        <Bookplate profile={profile} name={name} ink={ink} stats={canSee ? stats : null} followState={followState} requests={requests} />
       </section>
 
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-24 px-4 py-16 sm:px-6">
@@ -161,21 +163,24 @@ function Bookplate({
   ink,
   stats,
   followState,
+  requests,
 }: {
   profile: Profile;
   name: string;
   ink: string;
   stats: ProfileStats | null;
   followState: FollowState;
+  /** Follow requests waiting on you, on your own bookplate. */
+  requests: number;
 }) {
-  const facts = [
-    [compactCount(profile.followers_count), profile.followers_count === 1 ? "follower" : "followers"],
-    [compactCount(profile.following_count), "following"],
+  const facts: [string, string, string?][] = [
+    [compactCount(profile.followers_count), profile.followers_count === 1 ? "follower" : "followers", `/u/${profile.username}/followers`],
+    [compactCount(profile.following_count), "following", `/u/${profile.username}/following`],
     ...(stats
-      ? [
+      ? ([
           [compactCount(stats.read), stats.read === 1 ? "book read" : "books read"],
           [compactCount(stats.pages), "pages"],
-        ]
+        ] as [string, string][])
       : []),
   ];
   return (
@@ -208,16 +213,37 @@ function Bookplate({
         </p>
 
         <dl className="mx-auto mt-6 flex max-w-lg flex-wrap justify-center divide-x divide-current/15 border-y border-current/15 py-3">
-          {facts.map(([value, label]) => (
-            <div key={label} className="px-4 py-1">
-              <dt className="sr-only">{label}</dt>
-              <dd>
+          {facts.map(([value, label, href]) => {
+            const fact = (
+              <>
                 <span className="font-display text-2xl leading-none">{value}</span>{" "}
                 <span className="text-xs uppercase tracking-[0.14em] text-muted">{label}</span>
-              </dd>
-            </div>
-          ))}
+              </>
+            );
+            return (
+              <div key={label} className="px-4 py-1">
+                <dt className="sr-only">{label}</dt>
+                <dd>
+                  {href ? (
+                    <Link href={href} className="hover:text-accent [&:hover_span]:text-accent">
+                      {fact}
+                    </Link>
+                  ) : (
+                    fact
+                  )}
+                </dd>
+              </div>
+            );
+          })}
         </dl>
+        {requests > 0 ? (
+          <Link
+            href={`/u/${profile.username}/followers`}
+            className="mt-3 inline-block rounded-full bg-accent/10 px-4 py-1 text-sm font-semibold text-accent hover:bg-accent/20"
+          >
+            {requests === 1 ? "1 person wants to follow you" : `${requests} people want to follow you`} →
+          </Link>
+        ) : null}
 
         <div className="mt-6 flex justify-center">
           {followState === "self" ? (

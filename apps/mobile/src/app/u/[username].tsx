@@ -1,6 +1,7 @@
 import {
   ARRANGEABLE_SHELVES,
   arrangeShelf,
+  countFollowRequests,
   follow,
   type FollowState,
   getFollowState,
@@ -42,7 +43,7 @@ import { supabase } from '@/lib/supabase';
 type Profile = NonNullable<Awaited<ReturnType<typeof getProfileByUsername>>>;
 type Shelves = Awaited<ReturnType<typeof getProfileShelves>>;
 type Reviews = Awaited<ReturnType<typeof getUserReviews>>;
-type Data = { profile: Profile; followState: FollowState; stats: ProfileStats; shelves: Shelves | null; reviews: Reviews };
+type Data = { profile: Profile; followState: FollowState; stats: ProfileStats; shelves: Shelves | null; reviews: Reviews; requests: number };
 
 const monthYear = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
@@ -61,10 +62,12 @@ function useProfile(username: string) {
       if (!profile) return null;
       const [followState, stats] = await Promise.all([getFollowState(client, profile.id), getProfileStats(client, profile.id)]);
       const canSee = !profile.is_private || followState === 'self' || followState === 'following';
-      const [shelves, reviews] = canSee
-        ? await Promise.all([getProfileShelves(client, profile.id), getUserReviews(client, profile.id, 6)])
-        : [null, [] as Reviews];
-      return { profile, followState, stats, shelves, reviews };
+      const [shelves, reviews, requests] = await Promise.all([
+        canSee ? getProfileShelves(client, profile.id) : null,
+        canSee ? getUserReviews(client, profile.id, 6) : ([] as Reviews),
+        followState === 'self' ? countFollowRequests(client) : 0,
+      ]);
+      return { profile, followState, stats, shelves, reviews, requests };
     })()
       .then((data) => !cancelled && setState({ data }))
       .catch(() => !cancelled && setState({ error: 'Couldn’t load this profile. Is Supabase running?' }));
@@ -106,7 +109,7 @@ export default function ProfileScreen() {
 
 function ProfileDetail({ data, onChange }: { data: Data; onChange: () => void }) {
   const theme = useTheme();
-  const { profile, followState, stats, shelves, reviews } = data;
+  const { profile, followState, stats, shelves, reviews, requests } = data;
   const canSee = !profile.is_private || followState === 'self' || followState === 'following';
   const ink = profile.theme_color ?? palette.green;
   const name = profile.display_name || profile.username;
@@ -160,7 +163,7 @@ function ProfileDetail({ data, onChange }: { data: Data; onChange: () => void })
     <ScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={styles.scroll}>
       <Stack.Screen options={{ title: `@${profile.username}` }} />
       <View style={styles.content}>
-        <Bookplate profile={profile} name={name} ink={ink} stats={canSee ? stats : null} followState={followState} onChange={onChange} />
+        <Bookplate profile={profile} name={name} ink={ink} stats={canSee ? stats : null} followState={followState} requests={requests} onChange={onChange} />
 
         {!canSee ? (
           <View style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border, alignItems: 'center' }]}>
@@ -227,6 +230,7 @@ function Bookplate({
   ink,
   stats,
   followState,
+  requests,
   onChange,
 }: {
   profile: Profile;
@@ -234,14 +238,16 @@ function Bookplate({
   ink: string;
   stats: ProfileStats | null;
   followState: FollowState;
+  /** Follow requests waiting on you, on your own bookplate. */
+  requests: number;
   onChange: () => void;
 }) {
   const dark = useColorScheme() === 'dark';
   const theme = useTheme();
   const text = dark ? palette.paper : palette.ink;
-  const facts: [number, string][] = [
-    [profile.followers_count, profile.followers_count === 1 ? 'FOLLOWER' : 'FOLLOWERS'],
-    [profile.following_count, 'FOLLOWING'],
+  const facts: [number, string, ('followers' | 'following')?][] = [
+    [profile.followers_count, profile.followers_count === 1 ? 'FOLLOWER' : 'FOLLOWERS', 'followers'],
+    [profile.following_count, 'FOLLOWING', 'following'],
     ...(stats ? ([[stats.read, stats.read === 1 ? 'BOOK READ' : 'BOOKS READ'], [stats.pages, 'PAGES']] as [number, string][]) : []),
   ];
   return (
@@ -259,12 +265,32 @@ function Bookplate({
           A MEMBER SINCE {monthYear.format(new Date(profile.created_at)).toUpperCase()}
         </Text>
         <View style={[styles.facts, { borderColor: theme.border }]}>
-          {facts.map(([value, label]) => (
-            <Text key={label} style={{ color: text }}>
-              <Text maxFontSizeMultiplier={DisplayMaxScale} style={styles.factValue}>{value}</Text> <Text style={[styles.factLabel, { color: theme.textSecondary }]}>{label}</Text>
-            </Text>
-          ))}
+          {facts.map(([value, label, list]) => {
+            const fact = (
+              <Text style={{ color: text }}>
+                <Text maxFontSizeMultiplier={DisplayMaxScale} style={styles.factValue}>{value}</Text> <Text style={[styles.factLabel, { color: theme.textSecondary }]}>{label}</Text>
+              </Text>
+            );
+            return list ? (
+              <Link key={label} href={{ pathname: '/follows/[username]', params: { username: profile.username, list } }} push asChild>
+                <Pressable accessibilityRole="link" accessibilityHint={`Shows who’s in ${profile.username}’s ${list}`} hitSlop={6}>
+                  {fact}
+                </Pressable>
+              </Link>
+            ) : (
+              <View key={label}>{fact}</View>
+            );
+          })}
         </View>
+        {requests > 0 ? (
+          <Link href={{ pathname: '/follows/[username]', params: { username: profile.username, list: 'followers' } }} push asChild>
+            <Pressable style={[styles.requestsPill, { backgroundColor: theme.backgroundElement }]}>
+              <Text style={{ color: theme.accent, fontWeight: '700', fontSize: 13 }}>
+                {requests === 1 ? '1 person wants to follow you' : `${requests} people want to follow you`} →
+              </Text>
+            </Pressable>
+          </Link>
+        ) : null}
         {followState === 'self' ? (
           <>
             <Link href="/settings/profile" asChild>
@@ -499,6 +525,7 @@ const styles = StyleSheet.create({
   facts: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing[4], borderTopWidth: 1, borderBottomWidth: 1, paddingVertical: spacing[2], marginTop: spacing[2], alignSelf: 'stretch' },
   factValue: { fontFamily: DisplayFonts.regular, fontSize: 22 },
   factLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 1.2 },
+  requestsPill: { borderRadius: radii.pill, paddingHorizontal: spacing[4], paddingVertical: spacing[1], marginTop: spacing[1] },
   followButton: { alignSelf: 'stretch', alignItems: 'center', borderRadius: radii.pill, paddingVertical: spacing[3], marginTop: spacing[3] },
   appearance: { alignItems: 'center', gap: spacing[2], marginTop: spacing[4] },
   appearanceLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 1.8 },
