@@ -1,0 +1,130 @@
+<!doctype html>
+<!--
+  Five tall (1080×1920) TikTok photo-post slides. The URL hash picks one.
+  Everything important sits inside TikTok's safe area: clear of the top ~180px (tabs),
+  the right ~150px (like/comment buttons) and the bottom ~420px (caption).
+  Render from the repo root (see ../facebook/carousel.md for compiling the renderer):
+    for n in 1 2 3 4 5; do /tmp/render "marketing/tiktok/slides.html#$n" marketing/tiktok/slides/slide-$n.png 1080 1920; done
+  Phone screens are the simulator captures in ../app-store/captures/ (1.png skipped: political memoir in the news section).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=block" rel="stylesheet">
+<style>
+  :root {
+    --green: #2D4A3E; --paper: #FAF6EE; --ink: #1F1B16; --gold: #E0B872; --gilt: #B8893A;
+    --oxblood: #8B3A2B; --blush: #F4E0DF; --aubergine: #5B3A5E; --ink-blue: #2F4A66;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+  .slide { display: none; position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+  .slide.on { display: block; }
+  .dark  { color: var(--paper); background: radial-gradient(900px 800px at 30% 18%, rgba(224,184,114,.16), transparent 70%), var(--green); }
+  .light { color: var(--green); background: radial-gradient(900px 800px at 30% 18%, rgba(184,137,58,.14), transparent 70%), var(--paper); }
+  .red   { color: var(--paper); background: radial-gradient(900px 800px at 30% 18%, rgba(224,184,114,.2), transparent 70%), var(--oxblood); }
+
+  .copy { position: absolute; left: 80px; right: 160px; top: 220px; }
+  .brand { display: flex; align-items: center; gap: 16px; font-family: "Instrument Serif", serif; font-size: 50px; }
+  .brand svg { width: 80px; height: 38px; }
+  .step { margin-top: 56px; font-size: 26px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; color: var(--gold); }
+  .light .step { color: var(--gilt); }
+  h2 { margin-top: 22px; font-family: "Instrument Serif", serif; font-weight: 400; font-size: 112px; line-height: .97; letter-spacing: -1px; }
+  h2 em { color: var(--gold); }
+  .light h2 em { color: var(--gilt); }
+  .sub { margin-top: 30px; font-size: 36px; line-height: 1.35; font-weight: 500; opacity: .88; }
+  .light .sub { color: var(--ink); }
+
+  .phone { position: absolute; left: 200px; top: 860px; width: 600px; padding: 15px; border-radius: 86px; background: #101010;
+           box-shadow: 0 50px 110px rgba(0,0,0,.38); transform: rotate(-3deg); }
+  .light .phone { box-shadow: 0 50px 110px rgba(31,27,22,.24); }
+  .phone img { display: block; width: 100%; border-radius: 72px; }
+
+  .chip { position: absolute; white-space: nowrap; padding: 24px 40px; border-radius: 999px; font-size: 44px; font-weight: 600; box-shadow: 0 16px 34px rgba(10,20,15,.28); }
+  .c-paper { background: var(--paper); color: var(--ink); } .c-gold { background: var(--gold); color: var(--ink); }
+  .c-ink { background: var(--ink); color: var(--paper); } .c-blush { background: var(--blush); color: var(--ink); }
+  .c-ox { background: var(--oxblood); color: var(--paper); } .c-aub { background: var(--aubergine); color: var(--paper); }
+  .c-blue { background: var(--ink-blue); color: var(--paper); }
+
+  .badge { display: inline-flex; align-items: center; gap: 20px; padding: 22px 44px 22px 34px; border-radius: 24px; background: var(--ink); color: #fff; }
+  .badge svg { width: 60px; height: 60px; }
+  .badge small { display: block; font-size: 22px; font-weight: 600; opacity: .8; }
+  .badge b { display: block; font-size: 42px; font-weight: 700; letter-spacing: -.5px; line-height: 1.05; }
+  .import { background: #fff; color: var(--ink); border-radius: 36px; padding: 44px 48px; box-shadow: 0 24px 60px rgba(0,0,0,.3); }
+  .import .tick { width: 56px; height: 56px; border-radius: 50%; background: var(--green); color: var(--paper); display: grid; place-items: center; font-size: 32px; font-weight: 800; }
+  .import .bar { margin-top: 28px; height: 18px; border-radius: 99px; background: #DCE5DE; }
+  .import .bar div { width: 100%; height: 100%; border-radius: 99px; background: var(--green); }
+  .import .covers { display: flex; gap: 12px; margin-top: 30px; }
+  .cover { width: 62px; height: 94px; border-radius: 10px; box-shadow: 0 6px 14px rgba(31,27,22,.25), inset 6px 0 0 rgba(255,255,255,.12); }
+  :root { --sage: #6F8B5E; }
+</style>
+</head>
+<body>
+  <!-- 1. The hook. -->
+  <section class="slide dark" id="s1">
+    <div class="copy" style="top: 300px">
+      <div class="brand"><svg viewBox="12 34 76 36"><g fill="none" stroke="#E0B872" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg>Booksyde</div>
+      <h2 style="margin-top: 70px; font-size: 128px">Track what you read. <em>Read it with friends.</em></h2>
+    </div>
+    <span class="chip c-paper" style="left: 80px; top: 960px; transform: rotate(-4deg)">📚 Shelves</span>
+    <span class="chip c-gold" style="left: 150px; top: 1090px; transform: rotate(2deg)">📖 Reading progress</span>
+    <span class="chip c-ox" style="left: 410px; top: 955px; transform: rotate(3deg)">💬 Book clubs</span>
+    <span class="chip c-blush" style="left: 90px; top: 1220px; transform: rotate(-2deg)">☕ Find books by mood</span>
+    <span class="chip c-aub" style="left: 300px; top: 1350px; transform: rotate(2deg)">📥 Goodreads import</span>
+    <div style="position: absolute; left: 80px; top: 1480px; font-size: 30px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; color: var(--gold)">Swipe →</div>
+  </section>
+
+  <!-- 2. Shelves. -->
+  <section class="slide light" id="s2">
+    <div class="copy">
+      <div class="brand"><svg viewBox="12 34 76 36"><g fill="none" stroke="#2D4A3E" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg>Booksyde</div>
+      <div class="step">01 · Your shelves</div>
+      <h2>Every book, <em>in one place.</em></h2>
+    </div>
+    <div class="phone"><img src="../app-store/captures/4.png" alt=""></div>
+  </section>
+
+  <!-- 3. Clubs. -->
+  <section class="slide dark" id="s3">
+    <div class="copy">
+      <div class="brand"><svg viewBox="12 34 76 36"><g fill="none" stroke="#E0B872" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg>Booksyde</div>
+      <div class="step">02 · Read together</div>
+      <h2>Book club, <em>minus the spoilers.</em></h2>
+    </div>
+    <div class="phone"><img src="../app-store/captures/5.png" alt=""></div>
+  </section>
+
+  <!-- 4. Search by mood. -->
+  <section class="slide light" id="s4">
+    <div class="copy">
+      <div class="brand"><svg viewBox="12 34 76 36"><g fill="none" stroke="#2D4A3E" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg>Booksyde</div>
+      <div class="step">03 · Search by mood</div>
+      <h2>Find a book by <em>how you want to feel.</em></h2>
+    </div>
+    <div class="phone"><img src="../app-store/captures/2.png" alt=""></div>
+  </section>
+
+  <!-- 5. Goodreads import + where to get it. -->
+  <section class="slide red" id="s5">
+    <div class="copy">
+      <div class="brand"><svg viewBox="12 34 76 36"><g fill="none" stroke="#E0B872" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg>Booksyde</div>
+      <div class="step">04 · Switching is easy</div>
+      <h2>Moving from Goodreads? <em>Bring your shelves.</em></h2>
+    </div>
+    <div style="position: absolute; left: 80px; right: 160px; top: 900px; transform: rotate(-1.5deg)"><div class="import">
+        <div style="display:flex; align-items:center; justify-content: space-between">
+          <div style="font-size: 30px; font-weight: 800">Importing from Goodreads</div>
+          <div class="tick">✓</div>
+        </div>
+        <div class="bar"><div></div></div>
+        <div class="covers"><div class="cover" style="background: var(--oxblood)"></div><div class="cover" style="background: var(--gold)"></div><div class="cover" style="background: var(--ink-blue)"></div><div class="cover" style="background: var(--sage)"></div><div class="cover" style="background: var(--aubergine)"></div><div class="cover" style="background: var(--blush)"></div><div class="cover" style="background: var(--green)"></div></div>
+      </div></div>
+    <div style="position: absolute; left: 80px; top: 1340px"><div class="badge"><svg viewBox="0 0 24 24" fill="#fff"><path d="M16.37 12.6c-.02-2.3 1.88-3.41 1.97-3.46-1.07-1.57-2.74-1.78-3.33-1.8-1.42-.14-2.77.84-3.49.84-.72 0-1.83-.82-3.01-.8-1.55.02-2.98.9-3.78 2.29-1.61 2.8-.41 6.94 1.16 9.21.77 1.11 1.68 2.36 2.88 2.31 1.16-.05 1.59-.75 2.99-.75 1.39 0 1.79.75 3.01.72 1.24-.02 2.03-1.13 2.79-2.25.88-1.29 1.24-2.54 1.26-2.6-.03-.01-2.42-.93-2.45-3.71zM14.08 5.85c.64-.77 1.07-1.85.95-2.92-.92.04-2.03.61-2.69 1.38-.59.68-1.1 1.77-.97 2.82 1.03.08 2.07-.52 2.71-1.28z"/></svg><div><small>Search “Booksyde” on the</small><b>App Store</b></div></div></div>
+  </section>
+
+  <script>
+    const n = (location.hash || "#1").slice(1);
+    document.getElementById("s" + n).classList.add("on");
+  </script>
+</body>
+</html>
