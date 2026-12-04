@@ -64,6 +64,14 @@ const trends = (series: unknown[], extra: Record<string, unknown> = {}) => ({
   kind: "InsightVizNode",
   source: { kind: "TrendsQuery", series, interval: "day", dateRange: last30, ...extra },
 });
+/**
+ * This PostHog project also collects other products' events (avorabrowser.com, the Avora
+ * and Cavaro apps) and local dev servers, so every chart keeps to Booksyde's own: the live
+ * website, the app (platform ios/android), and the website's server (posthog-node).
+ */
+const ONLY_BOOKSYDE =
+  "(properties.$host IN ('www.booksyde.co', 'booksyde.co') OR properties.platform IN ('ios', 'android') OR properties.$lib = 'posthog-node')";
+const BOOKSYDE_FILTER = { type: "hogql", key: ONLY_BOOKSYDE, value: null };
 /** Events the app sent (the website's carry no platform). */
 const APP = { key: "platform", value: ["ios", "android"], operator: "exact", type: "event" };
 const sql = (query: string) => ({ kind: "DataTableNode", source: { kind: "HogQLQuery", query } });
@@ -136,7 +144,7 @@ const charts: { name: string; description: string; query: unknown }[] = [
 FROM (
   SELECT person_id, argMin(properties.utm_content, timestamp) AS ad
   FROM events
-  WHERE event = '$pageview' AND properties.utm_medium = 'paid' AND properties.$pathname != '/app' AND timestamp > now() - INTERVAL 30 DAY
+  WHERE event = '$pageview' AND properties.utm_medium = 'paid' AND properties.$pathname != '/app' AND ${ONLY_BOOKSYDE} AND timestamp > now() - INTERVAL 30 DAY
   GROUP BY person_id
 ) AS a
 LEFT JOIN (
@@ -146,7 +154,7 @@ LEFT JOIN (
     countIf(event = '$autocapture' AND properties.$event_type = 'submit' AND properties.$pathname = '/sign-up') AS submitted,
     countIf(event = 'signed_up') AS signed_up
   FROM events
-  WHERE timestamp > now() - INTERVAL 30 DAY
+  WHERE ${ONLY_BOOKSYDE} AND timestamp > now() - INTERVAL 30 DAY
   GROUP BY person_id
 ) AS e ON a.person_id = e.person_id
 GROUP BY ad
@@ -205,7 +213,7 @@ ORDER BY visitors DESC`),
     query: sql(`SELECT properties.utm_source AS source, properties.utm_medium AS medium, properties.utm_campaign AS campaign,
   properties.utm_content AS ad, uniq(person_id) AS people, countIf(event = 'app_store_clicked') AS sent_to_app_store
 FROM events
-WHERE properties.$pathname = '/app' AND event IN ('$pageview', 'app_store_clicked') AND timestamp > now() - INTERVAL 30 DAY
+WHERE properties.$pathname = '/app' AND event IN ('$pageview', 'app_store_clicked') AND ${ONLY_BOOKSYDE} AND timestamp > now() - INTERVAL 30 DAY
 GROUP BY source, medium, campaign, ad
 ORDER BY people DESC`),
   },
@@ -228,7 +236,7 @@ ORDER BY people DESC`),
     description: "What readers search for most in the last 30 days, and how often it found nothing.",
     query: sql(`SELECT lower(trim(properties.query)) AS search, count() AS searches, countIf(toString(properties.no_results) = 'true') AS found_nothing
 FROM events
-WHERE event = 'search_performed' AND timestamp > now() - INTERVAL 30 DAY AND properties.query != ''
+WHERE event = 'search_performed' AND ${ONLY_BOOKSYDE} AND timestamp > now() - INTERVAL 30 DAY AND coalesce(properties.query, '') != ''
 GROUP BY search
 ORDER BY searches DESC
 LIMIT 25`),
@@ -239,7 +247,7 @@ LIMIT 25`),
       "Gaps in the catalogue: searches with zero books, authors or readers, most recent first. The dates show whether a search came before or after a catalogue fix.",
     query: sql(`SELECT lower(trim(properties.query)) AS search, count() AS times, min(timestamp) AS first_searched, max(timestamp) AS last_searched
 FROM events
-WHERE event = 'search_performed' AND toString(properties.no_results) = 'true' AND timestamp > now() - INTERVAL 30 DAY
+WHERE event = 'search_performed' AND toString(properties.no_results) = 'true' AND ${ONLY_BOOKSYDE} AND timestamp > now() - INTERVAL 30 DAY
 GROUP BY search
 ORDER BY last_searched DESC
 LIMIT 50`),
@@ -275,6 +283,12 @@ LIMIT 50`),
 ];
 
 for (const chart of charts) {
+  // Trends and funnels: Booksyde only, minus the team's own accounts (the project's test-account filters).
+  const source = (chart.query as { source?: { kind: string; properties?: unknown[]; filterTestAccounts?: boolean } }).source;
+  if (source && source.kind !== "HogQLQuery") {
+    source.properties = [...(source.properties ?? []), BOOKSYDE_FILTER];
+    source.filterTestAccounts = true;
+  }
   await api(`${base}/insights/`, { method: "POST", body: JSON.stringify({ ...chart, dashboards: [dashboard!.id] }) });
   console.log(`  + ${chart.name}`);
 }
