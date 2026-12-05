@@ -1,0 +1,112 @@
+<!doctype html>
+<!--
+  Facebook post images for booksyde.co (the website). The URL hash picks one:
+    #1  1080×1350 portrait (main image)
+    #2  1080×1080 square (second image: the "few things you'll love" cards)
+  Render from the repo root with WebKit (no Chrome needed):
+    swiftc -O marketing/facebook/render.swift -o /tmp/render
+    /tmp/render "marketing/facebook/website.html#1" marketing/facebook/website/website-portrait.png 1080 1350
+    /tmp/render "marketing/facebook/website.html#2" marketing/facebook/website/website-square.png 1080 1080
+  Screens are captures of the live site in website/captures/ (taken 2026-12-04, holiday theme).
+  Copy for the post is in website-post.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=block" rel="stylesheet">
+<style>
+  :root { --bg: #2B2622; --paper: #FAF6EE; --ink: #1F1B16; --gold: #E0B872; --coral: #EC7B6E; --mint: #B7D4C0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; overflow: hidden; font-family: "Plus Jakarta Sans", system-ui, sans-serif; background: var(--bg); }
+  .post { display: none; position: relative; width: 1080px; overflow: hidden; color: var(--paper);
+          background: radial-gradient(800px 640px at 30% 22%, rgba(236,123,110,.10), transparent 70%),
+                      radial-gradient(700px 600px at 85% 85%, rgba(224,184,114,.10), transparent 70%), var(--bg); }
+  .post.on { display: block; }
+  #p1 { height: 1350px; } #p2 { height: 1080px; }
+
+  /* The site's own garland, cropped from the hero capture. */
+  .garland { position: absolute; left: 0; right: 0; top: 0; height: 56px;
+             background: url(website/captures/hero.png) no-repeat; background-size: 1440px auto; background-position: -180px -64px; }
+
+  .brand { display: inline-flex; align-items: center; gap: 16px; font-family: "Instrument Serif", serif; font-size: 48px; }
+  .brand svg { width: 76px; height: 36px; }
+  .eyebrow { font-size: 22px; font-weight: 800; letter-spacing: 4px; text-transform: uppercase; color: var(--coral); }
+  h1 { font-family: "Instrument Serif", serif; font-weight: 400; line-height: .97; letter-spacing: -1px; }
+  h1 em { color: var(--coral); }
+  .sub { font-size: 31px; line-height: 1.4; font-weight: 500; color: rgba(250,246,238,.82); }
+
+  .browser { position: absolute; border-radius: 22px; overflow: hidden; background: #3A332D;
+             box-shadow: 0 40px 90px rgba(0,0,0,.5), 0 0 0 1.5px rgba(255,255,255,.08); }
+  .bar { height: 50px; display: flex; align-items: center; gap: 10px; padding: 0 20px; background: #3A332D; }
+  .bar i { width: 14px; height: 14px; border-radius: 50%; background: #6A5F55; }
+  .bar i:nth-child(1) { background: #E06C5F; } .bar i:nth-child(2) { background: #E0B872; } .bar i:nth-child(3) { background: #8DBF8F; }
+  .url { margin-left: 18px; flex: 1; height: 32px; border-radius: 9px; background: #2B2622; display: flex; align-items: center; justify-content: center;
+         gap: 8px; font-size: 18px; font-weight: 600; color: rgba(250,246,238,.85); }
+  .url svg { width: 13px; height: 13px; }
+  .shot { overflow: hidden; } .shot img { display: block; width: 100%; }
+
+  .phone { position: absolute; padding: 11px; border-radius: 52px; background: #101010; box-shadow: 0 40px 80px rgba(0,0,0,.5); }
+  .phone img { display: block; width: 100%; border-radius: 42px; }
+
+  .cta { display: inline-flex; align-items: center; gap: 14px; padding: 20px 36px; border-radius: 999px; background: var(--mint); color: var(--ink);
+         font-size: 32px; font-weight: 800; letter-spacing: -.3px; box-shadow: 0 16px 36px rgba(0,0,0,.3); }
+  .note { font-size: 22px; font-weight: 600; color: rgba(250,246,238,.7); }
+</style>
+</head>
+<body>
+  <!-- 1. Portrait: headline over the site in a browser, with the phone view in front. -->
+  <section class="post" id="p1">
+    <div class="garland"></div>
+    <div style="position: absolute; left: 80px; right: 80px; top: 104px">
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <div class="brand"><svg viewBox="12 34 76 36"><g fill="none" stroke="#E0B872" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg>Booksyde</div>
+        <div class="eyebrow">Season’s readings</div>
+      </div>
+      <h1 style="margin-top: 52px; font-size: 112px">Your next great read<br>is a <em>mood</em> away.</h1>
+      <p class="sub" style="margin-top: 30px; max-width: 900px">Pick a feeling (cozy, rainy day, can’t sleep) and we’ll find the book. Right in your browser.</p>
+    </div>
+
+    <div class="browser" style="width: 880px; left: 46px; top: 640px; transform: rotate(-2deg)">
+      <div class="bar"><i></i><i></i><i></i>
+        <div class="url"><svg viewBox="0 0 12 14" fill="rgba(250,246,238,.7)"><path d="M2 6V4a4 4 0 1 1 8 0v2h1v8H1V6h1zm2 0h4V4a2 2 0 1 0-4 0v2z"/></svg>booksyde.co</div>
+      </div>
+      <div class="shot" style="height: 500px"><img src="website/captures/hero.png" alt=""></div>
+    </div>
+
+    <div class="phone" style="width: 250px; right: 34px; top: 820px; transform: rotate(4deg)"><img src="website/captures/mobile.png" alt=""></div>
+
+    <div style="position: absolute; left: 80px; bottom: 74px; display: flex; align-items: center; gap: 26px">
+      <span class="cta">booksyde.co →</span>
+      <span class="note">Free · works on any device</span>
+    </div>
+  </section>
+
+  <!-- 2. Square: the site's "few things you'll love" cards. -->
+  <section class="post" id="p2">
+    <div class="garland"></div>
+    <div style="position: absolute; left: 80px; right: 80px; top: 104px">
+      <div class="eyebrow">Made for readers</div>
+      <h1 style="margin-top: 22px; font-size: 86px">Half-stars. Mood search.<br><em>Zero spoilers.</em></h1>
+    </div>
+    <div class="browser" style="width: 960px; left: 60px; top: 380px; transform: rotate(-1.5deg)">
+      <div class="bar"><i></i><i></i><i></i>
+        <div class="url"><svg viewBox="0 0 12 14" fill="rgba(250,246,238,.7)"><path d="M2 6V4a4 4 0 1 1 8 0v2h1v8H1V6h1zm2 0h4V4a2 2 0 1 0-4 0v2z"/></svg>booksyde.co</div>
+      </div>
+      <!-- Crop to the three cards (capture is 2880 wide; cards span x≈330–2560, y≈150–1380; at 1100 wide that is 126–978 × 57–527). -->
+      <div class="shot" style="height: 446px; position: relative">
+        <img src="website/captures/features.png" alt="" style="position: absolute; width: 1100px; left: -72px; top: -74px">
+      </div>
+    </div>
+    <div style="position: absolute; left: 80px; bottom: 50px; display: flex; align-items: center; gap: 26px">
+      <span class="cta">booksyde.co →</span>
+      <span class="note">Free in any browser</span>
+    </div>
+  </section>
+
+  <script>
+    const n = (location.hash || "#1").slice(1);
+    document.getElementById("p" + n).classList.add("on");
+    document.body.style.height = document.getElementById("p" + n).style.height;
+  </script>
+</body>
+</html>
