@@ -510,6 +510,9 @@ if (englishOnly) {
 // ---------------------------------------------------------------------------
 // 4. Authors
 
+/** "J.K. Rowling", "J. K. Rowling" and "J.K. ROWLING" are one name (as in apps/web/src/lib/open-library-import.ts). */
+const nameKey = (name: string) => name.normalize("NFD").toLowerCase().replace(/[^\p{L}]/gu, "");
+
 type Author = { id: number; olid: string; name: string; bio: string | null; photoUrl: string | null; birth: string | null; death: string | null };
 type AuthorJson = { name?: string; bio?: Text; photos?: number[]; birth_date?: string; death_date?: string };
 
@@ -539,7 +542,14 @@ for await (const line of lines(files.authors, "authors")) {
 const seen = new Set<string>();
 const selected: Work[] = [];
 for (const w of [...works.values()].sort((a, b) => (score.get(b.id) ?? 0) - (score.get(a.id) ?? 0) || a.id - b.id)) {
-  w.authorIds = w.authorIds.filter((id) => authors.has(id));
+  // Open Library sometimes credits one person twice under two author ids: keep the first.
+  const named = new Set<string>();
+  w.authorIds = w.authorIds.filter((id) => {
+    const key = authors.has(id) ? nameKey(authors.get(id)!.name) : "";
+    if (!key || named.has(key)) return false;
+    named.add(key);
+    return true;
+  });
   if (!w.authorIds.length) continue;
   const identity = bookIdentity(w.title, authors.get(w.authorIds[0])!.name);
   if (seen.has(identity)) continue;
@@ -613,7 +623,7 @@ for (const w of existingWorks) {
   worksByTitle.set(key, [...(worksByTitle.get(key) ?? []), { id: w.id, olid: w.open_library_id, title: w.title, authors: names }]);
 }
 const authorByOl = new Map(existingAuthors.filter((a) => a.open_library_id).map((a) => [a.open_library_id!, a.id]));
-const authorByName = new Map(existingAuthors.map((a) => [a.name.toLowerCase(), a]));
+const authorByName = new Map(existingAuthors.map((a) => [nameKey(a.name), a]));
 const takenIsbns = new Set(existingEditions.flatMap((e) => [e.isbn_13, e.isbn_10]).filter(Boolean));
 const takenEditions = new Set(existingEditions.map((e) => e.open_library_id).filter(Boolean));
 
@@ -675,14 +685,21 @@ const retitledCount = toCorrect.filter((c) => c.title).length;
 const recoveredCount = toCorrect.filter((c) => "cover_url" in c).length;
 if (toCorrect.length) log(`Fixed books imported earlier: ${retitledCount.toLocaleString()} titles, ${recoveredCount.toLocaleString()} covers`);
 
-// Authors: reuse by Open Library id, then by exact name; create the rest.
+// Authors: reuse by Open Library id, then by name; create the rest, one row per name.
 const authorUuid = new Map<number, string>();
 const newAuthors: Author[] = [];
+const newByName = new Map<string, Author>();
+const sameAs = new Map<number, number>(); // a second Open Library id for a name already being added → the first
 for (const id of new Set([...toInsert, ...toRepair.map((r) => r.work)].flatMap((w) => w.authorIds))) {
   const a = authors.get(id)!;
-  const existing = authorByOl.get(a.olid) ?? authorByName.get(a.name.toLowerCase())?.id;
+  const existing = authorByOl.get(a.olid) ?? authorByName.get(nameKey(a.name))?.id;
+  const first = newByName.get(nameKey(a.name));
   if (existing) authorUuid.set(id, existing);
-  else newAuthors.push(a);
+  else if (first) sameAs.set(id, first.id);
+  else {
+    newAuthors.push(a);
+    newByName.set(nameKey(a.name), a);
+  }
 }
 for (const batch of chunks(newAuthors, 500)) {
   const { data, error } = await db
@@ -691,6 +708,10 @@ for (const batch of chunks(newAuthors, 500)) {
     .select("id, open_library_id");
   check("authors", error);
   for (const row of data ?? []) authorUuid.set(Number(row.open_library_id!.slice(2, -1)), row.id);
+}
+for (const [id, first] of sameAs) {
+  const uuid = authorUuid.get(first);
+  if (uuid) authorUuid.set(id, uuid);
 }
 log(`Authors: ${newAuthors.length.toLocaleString()} added, ${(authorUuid.size - newAuthors.length).toLocaleString()} already on file`);
 

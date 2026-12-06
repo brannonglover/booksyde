@@ -5,6 +5,10 @@
  * Wikidata's item for the author is found by their Open Library ID when it
  * records one, and otherwise by exact name, but only when exactly one person
  * of that name is a writer, so a namesake's photo never ends up on the page.
+ * Open Library often files one author twice; when Wikidata names the other
+ * record, it's taken as the same person only if the two share a book.
+ * The photo is the item's image, or failing that the lead photo of its
+ * English Wikipedia article, when that one is freely licensed too.
  * Commons photos are freely licensed but most need crediting (CC BY, CC BY-SA),
  * so each comes with the photographer, the licence and the file's Commons page.
  *
@@ -12,7 +16,11 @@
  * times out on a lookup by name.
  */
 
+import { titleKey } from "@booksyde/shared";
+
 const WIKIDATA = "https://www.wikidata.org/w/api.php";
+const WIKIPEDIA = "https://en.wikipedia.org/w/api.php";
+const OPEN_LIBRARY = "https://openlibrary.org";
 const COMMONS = "https://commons.wikimedia.org/w/api.php";
 const init = { headers: { "User-Agent": "Booksyde/1.0 (https://www.booksyde.co)" }, cache: "no-store" as const };
 /** Wide enough for the author page's 192px circle on a 2x screen; a size Commons keeps ready. */
@@ -42,16 +50,50 @@ const COMMONS_HOSTS = new Set(["upload.wikimedia.org", "thumb.wikimedia.org"]);
 export type Portrait = { url: string; credit: string; creditUrl: string };
 
 type Claim = { mainsnak: { datavalue?: { value: unknown } } };
-type Entity = { id: string; labels?: Record<string, { value: string }>; aliases?: Record<string, { value: string }[]>; claims?: Record<string, Claim[]> };
+type Entity = {
+  id: string;
+  labels?: Record<string, { value: string }>;
+  aliases?: Record<string, { value: string }[]>;
+  claims?: Record<string, Claim[]>;
+  sitelinks?: Record<string, { title: string }>;
+};
 
-async function get<T>(base: string, params: Record<string, string>): Promise<T> {
-  const res = await fetch(`${base}?${new URLSearchParams({ ...params, format: "json", formatversion: "2" })}`, {
-    ...init,
-    signal: AbortSignal.timeout(15_000),
-  });
-  if (!res.ok) throw new Error(`${new URL(base).hostname} HTTP ${res.status}`);
-  return (await res.json()) as T;
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** A JSON GET that waits and tries again (up to three times) when told to slow down. */
+async function fetchJson<T>(url: string): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(url, { ...init, signal: AbortSignal.timeout(15_000) }).catch((e: unknown) => {
+      if (attempt >= 3) throw e;
+      return null; // A dropped connection: try again.
+    });
+    if (!res) {
+      await wait(5000 * 2 ** attempt);
+      continue;
+    }
+    // Wikidata answers a burst with 429, sometimes with a 200 that isn't JSON.
+    const busy = res.status === 429 || res.status === 503 || (res.ok && !res.headers.get("content-type")?.includes("json"));
+    if (busy && attempt < 3) {
+      const after = Number(res.headers.get("retry-after"));
+      await wait(after > 0 ? Math.min(after, 60) * 1000 : 5000 * 2 ** attempt);
+      continue;
+    }
+    if (!res.ok || busy) throw new Error(`${new URL(url).hostname} HTTP ${res.status}`);
+    // Wikimedia APIs also report trouble as a 200 with an error body, rate limits included.
+    const body = (await res.json()) as T & { error?: { code?: string; info?: string } };
+    if (body.error) {
+      if (/^(ratelimited|maxlag|internal_api_error)/.test(body.error.code ?? "") && attempt < 3) {
+        await wait(5000 * 2 ** attempt);
+        continue;
+      }
+      throw new Error(`${new URL(url).hostname}: ${body.error.code ?? "error"} ${body.error.info ?? ""}`.trim());
+    }
+    return body;
+  }
 }
+
+const get = <T,>(base: string, params: Record<string, string>) =>
+  fetchJson<T>(`${base}?${new URLSearchParams({ ...params, format: "json", formatversion: "2" })}`);
 
 /** "J.K. Rowling" and "J. K. Rowling" are the same person. */
 const nameKey = (name: string) => name.normalize("NFD").toLowerCase().replace(/[^\p{L}]/gu, "");
@@ -65,8 +107,9 @@ async function entities(ids: string[]) {
   const body = await get<{ entities: Record<string, Entity> }>(WIKIDATA, {
     action: "wbgetentities",
     ids: ids.slice(0, 50).join("|"),
-    props: "labels|aliases|claims",
+    props: "labels|aliases|claims|sitelinks",
     languages: "en",
+    sitefilter: "enwiki",
   });
   return Object.values(body.entities);
 }
@@ -82,7 +125,11 @@ async function findAuthor(name: string, openLibraryId: string | null): Promise<E
     });
     const hits = byOl.query.search.map((s) => s.title);
     // Two items claiming one Open Library author is a mess we stay out of.
-    if (hits.length === 1) return (await entities(hits))[0] ?? null;
+    // And the item has to be a person: an organisation's "image" is its building or logo.
+    if (hits.length === 1) {
+      const [item] = await entities(hits);
+      return item && itemIds(item, "P31").includes(HUMAN) ? item : null;
+    }
   }
 
   const found = await get<{ search: { id: string }[] }>(WIKIDATA, {
@@ -96,12 +143,47 @@ async function findAuthor(name: string, openLibraryId: string | null): Promise<E
   const writers = (await entities(found.search.map((s) => s.id))).filter((e) => {
     const names = [e.labels?.en?.value, ...(e.aliases?.en ?? []).map((a) => a.value)].filter(Boolean) as string[];
     if (!names.some((n) => nameKey(n) === key)) return false;
-    if (!itemIds(e, "P31").includes(HUMAN) || !itemIds(e, "P106").some((o) => WRITERS.has(o!))) return false;
-    // Wikidata ties them to a different Open Library author: a namesake.
-    const theirOl = values(e, "P648") as string[];
-    return !(openLibraryId && theirOl.length && !theirOl.includes(openLibraryId));
+    return itemIds(e, "P31").includes(HUMAN) && itemIds(e, "P106").some((o) => WRITERS.has(o!));
   });
-  return writers.length === 1 ? writers[0] : null;
+  if (writers.length !== 1) return null;
+  // Wikidata ties them to a different Open Library author: a namesake, or the same person filed twice.
+  const theirOl = values(writers[0], "P648") as string[];
+  if (openLibraryId && theirOl.length && !theirOl.includes(openLibraryId)) {
+    return (await shareABook(openLibraryId, theirOl)) ? writers[0] : null;
+  }
+  return writers[0];
+}
+
+/** The titles Open Library lists under an author record. */
+async function olTitles(olid: string) {
+  const body = await fetchJson<{ docs?: { title?: string }[] }>(
+    `${OPEN_LIBRARY}/search.json?${new URLSearchParams({ q: `author_key:${olid}`, fields: "title", limit: "100" })}`,
+  );
+  return new Set((body.docs ?? []).flatMap((d) => (d.title ? [titleKey(d.title)] : [])).filter(Boolean));
+}
+
+/** Whether our Open Library author and one of Wikidata's have a book in common: then they're one person filed twice. */
+async function shareABook(ours: string, theirs: string[]) {
+  const mine = await olTitles(ours);
+  if (!mine.size) return false;
+  for (const olid of theirs.slice(0, 3)) {
+    if ([...(await olTitles(olid))].some((t) => mine.has(t))) return true;
+  }
+  return false;
+}
+
+/** The lead image of the author's English Wikipedia article, when Wikipedia counts it as free. */
+async function wikipediaImage(author: Entity) {
+  const title = author.sitelinks?.enwiki?.title;
+  if (!title) return undefined;
+  const body = await get<{ query?: { pages?: { pageimage?: string }[] } }>(WIKIPEDIA, {
+    action: "query",
+    titles: title,
+    prop: "pageimages",
+    piprop: "name",
+    pilicense: "free",
+  });
+  return body.query?.pages?.[0]?.pageimage;
 }
 
 /** Commons' credit fields are HTML ("<a href=…>DavidPMaynard</a>"); just the words. */
@@ -115,6 +197,36 @@ function plain(html: string) {
     .replace(/&[a-z]+;/g, "")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** Commons boilerplate that stands where a name should be, or alongside it. */
+const BOILERPLATE = [
+  /\bcopyright holder releases (this )?image\b/gi,
+  /\b(see |details )?(below|above)\b/gi,
+  /\bown work\b/gi,
+  /\b(original )?uploader( was)?\b/gi,
+  /\bat [a-z]{2,3}\.wikipedia\b/gi,
+];
+
+/**
+ * The photographer's name from Commons' author field, which is free text:
+ * "VES_Awards_89.jpg : Jeff Heusser derivative work: Ahonc" is Jeff Heusser,
+ * "That Other Paper (see File:Ericschlosser.jpg ; cropped by Spinoziano )"
+ * is That Other Paper. Empty when only boilerplate is left.
+ */
+export function photographer(text: string) {
+  const cleaned = text
+    // Notes in brackets: "(see File:…)", "(cropped by …)", "(talk)".
+    .replace(/\([^)]*\)?|\[[^\]]*\]?/g, " ")
+    // File names, with or without "File:".
+    .replace(/(\bFile:)?[^\s:;,]+\.(jpe?g|png|gif|tiff?|svg|webp)\b\s*:?/gi, " ")
+    // A derivative's credit names its original first; that's the photographer.
+    .split(/\b(derivative work|cropped|edited|retouched)( by)?\s*:?/i)[0];
+  const name = BOILERPLATE.reduce((t, re) => t.replace(re, " "), cleaned)
+    .replace(/\s+/g, " ")
+    .replace(/^[\s\-–—:;,.]+|[\s\-–—:;,]+$/g, "")
+    .trim();
+  return /\p{L}/u.test(name) ? name.slice(0, 80) : "";
 }
 
 type ImageInfo = {
@@ -139,7 +251,7 @@ async function commonsPortrait(file: string): Promise<Portrait | null> {
   const url = new URL(info.thumburl);
   if (url.protocol !== "https:" || !COMMONS_HOSTS.has(url.hostname)) return null;
   url.search = "";
-  const artist = plain(meta.Artist?.value ?? "").slice(0, 80) || "Wikimedia Commons";
+  const artist = photographer(plain(meta.Artist?.value ?? "")) || "Wikimedia Commons";
   const shortName = plain(meta.LicenseShortName?.value ?? "") || licence.toUpperCase();
   return { url: url.toString(), credit: `${artist}, ${shortName}`, creditUrl: info.descriptionurl };
 }
@@ -147,6 +259,8 @@ async function commonsPortrait(file: string): Promise<Portrait | null> {
 /** A freely licensed portrait of the author from Wikimedia Commons, or null if there's none we can be sure is them. */
 export async function findAuthorPortrait(name: string, openLibraryId: string | null): Promise<Portrait | null> {
   const author = await findAuthor(name, openLibraryId);
-  const file = author ? (values(author, "P18")[0] as string | undefined) : undefined;
+  if (!author) return null;
+  const file = (values(author, "P18")[0] as string | undefined) ?? (await wikipediaImage(author));
+  // A Wikipedia-only file isn't on Commons, so commonsPortrait finds nothing and we show nothing.
   return file ? commonsPortrait(file) : null;
 }

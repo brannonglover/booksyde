@@ -101,6 +101,14 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
   const tagName = (slug: string) => drawers.find((d) => d.slug === slug)?.name ?? slug;
   const filedUnder = [q ? `“${q}”` : null, ...tags.map(tagName)].filter(Boolean).join(" + ");
   const nothing = books.length === 0 && authors.length === 0 && readers.length === 0;
+  const people = authors.length > 0 || readers.length > 0;
+  // Readers and authors go above the chips when they're what the search found: no
+  // books, or a handle typed with its @. Otherwise they sit beside the books.
+  const peopleFirst = people && (books.length === 0 || q.startsWith("@"));
+  const alsoFound = [
+    readers.length ? `${readers.length} ${readers.length === 1 ? "reader" : "readers"}` : null,
+    authors.length ? `${authors.length} ${authors.length === 1 ? "author" : "authors"}` : null,
+  ].filter(Boolean);
 
   return (
     <div className="mt-16">
@@ -109,39 +117,40 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
       <div className="flex flex-col gap-5 border-b border-border pb-6">
         <p className="text-muted">
           <span className="font-display text-3xl text-text">{books.length === 0 ? "No" : books.length}</span>{" "}
-          {books.length === 1 ? "book" : "books"} for <span className="font-semibold text-text">{filedUnder}</span>
+          {books.length === 1 ? "book" : "books"}
+          {alsoFound.length ? `, ${alsoFound.join(", ")}` : null} for <span className="font-semibold text-text">{filedUnder}</span>
         </p>
+        {peopleFirst ? (
+          <div className="grid grid-cols-1 gap-10 py-2 md:grid-cols-2">
+            {readers.length ? <ReaderList readers={readers} /> : null}
+            {authors.length ? <AuthorList authors={authors} /> : null}
+          </div>
+        ) : null}
         <Narrow q={q} tags={tags} drawers={drawers} />
       </div>
 
       {nothing ? (
         // A plain text search goes straight to the wider stacks below; they show the empty card if they come up dry too.
         q && tags.length === 0 ? null : <NoCards q={q} tags={tags} />
-      ) : (
-        <div className={`mt-10 grid grid-cols-1 gap-12 ${authors.length || readers.length ? "lg:grid-cols-[1fr_18rem]" : ""}`}>
+      ) : books.length ? (
+        <div className={`mt-10 grid grid-cols-1 gap-12 ${people && !peopleFirst ? "lg:grid-cols-[1fr_18rem]" : ""}`}>
           <section aria-label="Books">
-            {books.length ? (
-              <ol className={`grid grid-cols-1 gap-4 md:grid-cols-2 ${authors.length || readers.length ? "" : "xl:grid-cols-3"}`}>
-                {books.map((book) => (
-                  <li key={book.id}>
-                    <CatalogueCard book={book} />
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p className="rounded-sm border border-dashed border-border p-8 text-center text-muted">
-                No books under that — but there are people and authors by that name.
-              </p>
-            )}
+            <ol className={`grid grid-cols-1 gap-4 md:grid-cols-2 ${people && !peopleFirst ? "" : "xl:grid-cols-3"}`}>
+              {books.map((book) => (
+                <li key={book.id}>
+                  <CatalogueCard book={book} />
+                </li>
+              ))}
+            </ol>
           </section>
-          {authors.length || readers.length ? (
+          {people && !peopleFirst ? (
             <aside className="flex flex-col gap-10">
               {authors.length ? <AuthorList authors={authors} /> : null}
               {readers.length ? <ReaderList readers={readers} /> : null}
             </aside>
           ) : null}
         </div>
-      )}
+      ) : null}
 
       {q && tags.length === 0 ? (
         <Suspense fallback={<StacksSkeleton />}>

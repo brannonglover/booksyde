@@ -760,6 +760,9 @@ isOneToOne: false
 "min_crowd":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"merge_authors":
+{ Args: { "p_dupe": string,"p_keep": string }; Returns: undefined
+                           },
 "merge_works":
 { Args: { "p_dupe": string,"p_keep": string }; Returns: undefined
                            },

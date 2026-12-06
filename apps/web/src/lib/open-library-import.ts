@@ -29,6 +29,29 @@ type Db = ReturnType<typeof adminClient>;
 /** Open Library allows three times the traffic to callers that name themselves and a contact address. */
 export const userAgent = { headers: { "User-Agent": "Booksyde/1.0 (https://www.booksyde.co; support@booksyde.co)" } };
 
+/** "J.K. Rowling", "J. K. Rowling" and "J.K. ROWLING" are one name. */
+export const authorNameKey = (name: string) => name.normalize("NFD").toLowerCase().replace(/[^\p{L}]/gu, "");
+
+/**
+ * The author we hold under this name, punctuation, spacing and case aside,
+ * or null. Every importer looks here before adding an author, so the same
+ * name never gets a second row (Open Library often files one person under
+ * several author ids, and the second id is only ever met by name).
+ */
+export async function findAuthorByName(db: Db, name: string): Promise<{ id: string; open_library_id: string | null } | null> {
+  const key = authorNameKey(name);
+  const words = name.split(/[^\p{L}]+/u).filter(Boolean);
+  if (!key || !words.length) return null;
+  const { data } = await db
+    .from("authors")
+    .select("id, name, open_library_id")
+    .ilike("name", `%${words.join("%")}%`)
+    .order("created_at")
+    .limit(20);
+  const found = (data ?? []).find((a) => authorNameKey(a.name) === key);
+  return found ? { id: found.id, open_library_id: found.open_library_id } : null;
+}
+
 type HeldWork = { id: string; title: string; open_library_id: string | null; authors: string[] };
 
 const heldSelect = "id, title, open_library_id, work_contributors ( position, authors ( name ) )";
@@ -179,18 +202,26 @@ export async function importOpenLibraryWork(olid: string, listing?: Listing): Pr
     throw error;
   }
 
-  // Authors: reuse by Open Library id, then by exact name; otherwise create.
-  for (const [position, author] of book.authors.entries()) {
+  // Authors: reuse by Open Library id, then by name; otherwise create. Open
+  // Library sometimes lists one person twice on a book under two ids: once is enough.
+  const named = new Set<string>();
+  const credited = book.authors.filter((a) => {
+    const key = authorNameKey(a.name);
+    if (named.has(key)) return false;
+    named.add(key);
+    return true;
+  });
+  for (const [position, author] of credited.entries()) {
     let authorId: string | null = null;
     if (author.olid) {
       const byOl = await db.from("authors").select("id").eq("open_library_id", author.olid).maybeSingle();
       authorId = byOl.data?.id ?? null;
     }
     if (!authorId) {
-      const byName = await db.from("authors").select("id, open_library_id").ilike("name", author.name.replace(/[%_\\]/g, "")).limit(1).maybeSingle();
-      if (byName.data) {
-        authorId = byName.data.id;
-        if (!byName.data.open_library_id && author.olid) {
+      const byName = await findAuthorByName(db, author.name);
+      if (byName) {
+        authorId = byName.id;
+        if (!byName.open_library_id && author.olid) {
           await db.from("authors").update({ open_library_id: author.olid }).eq("id", authorId);
         }
       }

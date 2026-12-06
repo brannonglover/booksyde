@@ -3,7 +3,7 @@ import "server-only";
 import { bylineNames, createBooksydeClient, getGoogleBookByIsbn, titleKey } from "@booksyde/shared";
 import type { ListEntry } from "./bestsellers";
 import { pickCover } from "./covers";
-import { findCatalogueMatch, userAgent } from "./open-library-import";
+import { findAuthorByName, findCatalogueMatch, userAgent } from "./open-library-import";
 import { supabaseUrl } from "./supabase/env";
 
 /*
@@ -66,7 +66,7 @@ export async function importBestseller(entry: ListEntry): Promise<string | null>
 
   // Google's spelling of the authors when it has them (the list's byline can include a "with" co-writer).
   for (const [position, name] of (same?.authors.length ? same.authors : names).entries()) {
-    const { data: found } = await db.from("authors").select("id").ilike("name", name.replace(/[%_\\]/g, "")).limit(1).maybeSingle();
+    const found = await findAuthorByName(db, name);
     let authorId = found?.id ?? null;
     if (!authorId) {
       const created = await db.from("authors").insert({ name }).select("id").single();

@@ -165,6 +165,67 @@ export default function SearchScreen() {
   const tagName = (slug: string) => drawers.find((d) => d.slug === slug)?.name ?? slug;
   const toggleTag = (slug: string) => setTags((t) => (t.includes(slug) ? t.filter((x) => x !== slug) : [...t, slug]));
 
+  // Readers and authors go first when they're what the search found: no books,
+  // or a handle typed with its @. Otherwise they follow the books.
+  const peopleCount = results ? results.authors.length + results.readers.length : 0;
+  const peopleFirst = !!results && peopleCount > 0 && (results.books.length === 0 || term.startsWith('@'));
+  const people =
+    results && peopleCount ? (
+      <>
+        {results.readers.length ? (
+          <View style={{ gap: spacing[3] }}>
+            <AsideHeading>READERS</AsideHeading>
+            {results.readers.map((r) => (
+              <ReaderPlate key={r.id} reader={r} />
+            ))}
+          </View>
+        ) : null}
+        {results.authors.length ? (
+          <View style={{ gap: spacing[3] }}>
+            <AsideHeading>AUTHORS</AsideHeading>
+            {results.authors.map((a) => (
+              <Pressable
+                key={a.id}
+                onPress={() => router.push({ pathname: '/author/[id]', params: { id: a.id } })}
+                accessibilityRole="link"
+                style={({ pressed }) => [styles.authorRow, pressed && { opacity: 0.7 }]}
+              >
+                <View style={[styles.authorBadge, { borderColor: palette.gilt, backgroundColor: theme.backgroundElement }]}>
+                  <Text style={[styles.authorInitials, { color: theme.text }]}>
+                    {a.name
+                      .split(/\s+/)
+                      .map((p) => p[0])
+                      .slice(0, 2)
+                      .join('')}
+                  </Text>
+                  {/* The portrait sits over the initials, so a photo that fails to load still leaves them. */}
+                  {a.photo_url ? (
+                    <Image
+                      source={{ uri: a.photo_url }}
+                      style={StyleSheet.absoluteFill}
+                      contentFit="cover"
+                      contentPosition="top"
+                      transition={150}
+                      cachePolicy="memory-disk"
+                      accessible={false}
+                    />
+                  ) : null}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.authorName, { color: theme.text }]}>{a.name}</Text>
+                  <Text style={{ color: theme.textSecondary, fontSize: 13 }}>
+                    {[lifeYears(a.birth_date, a.death_date), `${a.works} ${a.works === 1 ? 'book' : 'books'} on file`]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Text>
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+      </>
+    ) : null;
+
   return (
     <ThemedView style={styles.container}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
@@ -225,7 +286,13 @@ export default function SearchScreen() {
               <View style={[styles.summary, { borderBottomColor: theme.border }]}>
                 <Text style={[styles.summaryText, { color: theme.textSecondary }]}>
                   {results
-                    ? `${results.books.length ? `${results.books.length} ${results.books.length === 1 ? 'CARD' : 'CARDS'}` : 'NO CARDS'} FILED UNDER `
+                    ? `${[
+                        results.books.length ? `${results.books.length} ${results.books.length === 1 ? 'CARD' : 'CARDS'}` : 'NO CARDS',
+                        results.readers.length ? `${results.readers.length} ${results.readers.length === 1 ? 'READER' : 'READERS'}` : null,
+                        results.authors.length ? `${results.authors.length} ${results.authors.length === 1 ? 'AUTHOR' : 'AUTHORS'}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(', ')} FILED UNDER `
                     : 'LEAFING THROUGH THE DRAWERS… '}
                   <Text style={{ color: theme.text }}>
                     {[term ? `“${term.toUpperCase()}”` : null, ...tags.map((t) => tagName(t).toUpperCase())]
@@ -276,63 +343,16 @@ export default function SearchScreen() {
                 />
               ) : (
                 <>
+                  {peopleFirst ? people : null}
                   {/* One card a row on a phone; two or three across on iPad, as on the web. */}
-                  <Grid columns={bookColumns} gap={spacing[4]}>
-                    {results.books.map((book) => (
-                      <CatalogueCard key={book.id} book={book} onLongPress={() => quick.open(book)} />
-                    ))}
-                  </Grid>
-                  {results.authors.length ? (
-                    <View style={{ gap: spacing[3] }}>
-                      <AsideHeading>AUTHORS</AsideHeading>
-                      {results.authors.map((a) => (
-                        <Pressable
-                          key={a.id}
-                          onPress={() => router.push({ pathname: '/author/[id]', params: { id: a.id } })}
-                          accessibilityRole="link"
-                          style={({ pressed }) => [styles.authorRow, pressed && { opacity: 0.7 }]}
-                        >
-                          <View style={[styles.authorBadge, { borderColor: palette.gilt, backgroundColor: theme.backgroundElement }]}>
-                            <Text style={[styles.authorInitials, { color: theme.text }]}>
-                              {a.name
-                                .split(/\s+/)
-                                .map((p) => p[0])
-                                .slice(0, 2)
-                                .join('')}
-                            </Text>
-                            {/* The portrait sits over the initials, so a photo that fails to load still leaves them. */}
-                            {a.photo_url ? (
-                              <Image
-                                source={{ uri: a.photo_url }}
-                                style={StyleSheet.absoluteFill}
-                                contentFit="cover"
-                                contentPosition="top"
-                                transition={150}
-                                cachePolicy="memory-disk"
-                                accessible={false}
-                              />
-                            ) : null}
-                          </View>
-                          <View style={{ flex: 1 }}>
-                            <Text style={[styles.authorName, { color: theme.text }]}>{a.name}</Text>
-                            <Text style={{ color: theme.textSecondary, fontSize: 13 }}>
-                              {[lifeYears(a.birth_date, a.death_date), `${a.works} ${a.works === 1 ? 'book' : 'books'} on file`]
-                                .filter(Boolean)
-                                .join(' · ')}
-                            </Text>
-                          </View>
-                        </Pressable>
+                  {results.books.length ? (
+                    <Grid columns={bookColumns} gap={spacing[4]}>
+                      {results.books.map((book) => (
+                        <CatalogueCard key={book.id} book={book} onLongPress={() => quick.open(book)} />
                       ))}
-                    </View>
+                    </Grid>
                   ) : null}
-                  {results.readers.length ? (
-                    <View style={{ gap: spacing[3] }}>
-                      <AsideHeading>READERS</AsideHeading>
-                      {results.readers.map((r) => (
-                        <ReaderPlate key={r.id} reader={r} />
-                      ))}
-                    </View>
-                  ) : null}
+                  {peopleFirst ? null : people}
                 </>
               )}
 

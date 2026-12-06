@@ -2,7 +2,7 @@ import "server-only";
 
 import { createBooksydeClient, type GoogleBooksMatch, openLibraryTags } from "@booksyde/shared";
 import { inspectCover, pickCover } from "./covers";
-import { findCatalogueMatch, userAgent } from "./open-library-import";
+import { findAuthorByName, findCatalogueMatch, userAgent } from "./open-library-import";
 import { supabaseUrl } from "./supabase/env";
 
 /*
@@ -53,7 +53,7 @@ export async function importGoogleBooksVolume(volume: GoogleBooksMatch): Promise
   if (error) throw error;
 
   for (const [position, name] of volume.authors.slice(0, 3).entries()) {
-    const { data: found } = await db.from("authors").select("id").ilike("name", name.replace(/[%_\\]/g, "")).limit(1).maybeSingle();
+    const found = await findAuthorByName(db, name);
     let authorId = found?.id ?? null;
     if (!authorId) {
       const created = await db.from("authors").insert({ name }).select("id").single();
