@@ -15,6 +15,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
+import { inkOnDark } from '@/constants/inks';
 import { BottomTabInset, DisplayFonts, DisplayMaxScale, MaxContentWidth } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
@@ -208,7 +209,7 @@ function PersonRow({ person, sinceLabel, children }: { person: FollowPerson; sin
   const ink = person.theme_color ?? palette.green;
   const name = person.display_name || person.username;
   return (
-    <View style={[styles.plate, { borderColor: ink, backgroundColor: dark ? '#5E4C3B' : '#FBF5E8' }]}>
+    <View style={[styles.plate, { borderColor: dark ? inkOnDark(ink) : ink, backgroundColor: dark ? '#5E4C3B' : '#FBF5E8' }]}>
       <Link href={{ pathname: '/u/[username]', params: { username: person.username } }} push asChild>
         <Pressable style={styles.person}>
           <Avatar name={name} src={person.avatar_url} ink={ink} size={42} style={styles.badge} />

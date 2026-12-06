@@ -22,6 +22,7 @@ import { SeriesLine } from "@/components/series-line";
 import { ShelfBook } from "@/components/shelf-book";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { AnalyticsEvent, track } from "@/lib/analytics";
+import { DEFAULT_INK, inkBorder, inkVars } from "@/lib/inks";
 import { getBrowseDrawers, getDrawers, parseSearch, searchEverything, searchWiderStacks } from "@/lib/catalog";
 import { RequestSlip } from "./request-slip";
 import { SearchBox } from "./search-box";
@@ -425,14 +426,14 @@ function ReaderList({ readers }: { readers: Reader[] }) {
       <AsideHeading>Readers</AsideHeading>
       <ul className="flex flex-col gap-3">
         {readers.map((r) => {
-          const ink = r.theme_color ?? "var(--bk-green)";
+          const ink = r.theme_color ?? DEFAULT_INK;
           const name = r.display_name || r.username;
           return (
             <li key={r.id}>
               <Link
                 href={`/u/${r.username}`}
-                className="flex items-center gap-3 rounded-sm border-[3px] border-double bg-[#FBF5E8] p-3 text-ink hover:-translate-y-0.5 transition dark:bg-[#5E4C3B] dark:text-paper"
-                style={{ borderColor: ink }}
+                className={`flex items-center gap-3 rounded-sm border-[3px] border-double bg-[#FBF5E8] p-3 text-ink hover:-translate-y-0.5 transition dark:bg-[#5E4C3B] dark:text-paper ${inkBorder}`}
+                style={inkVars(ink)}
               >
                 <Avatar name={name} src={r.avatar_url} ink={ink} className="size-10 rounded-full border-2 border-gilt text-xl" />
                 <span className="min-w-0">

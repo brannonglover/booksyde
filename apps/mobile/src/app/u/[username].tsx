@@ -27,6 +27,7 @@ import { Avatar } from '@/components/avatar';
 import { BookCover } from '@/components/book-cover';
 import { ShelfStatusSheet } from '@/components/shelf-status-sheet';
 import { Stars } from '@/components/stars';
+import { inkOnDark } from '@/constants/inks';
 import { BottomTabInset, DisplayFonts, MaxContentWidth, DisplayMaxScale } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useQuickShelf } from '@/hooks/use-quick-shelf';
@@ -252,8 +253,8 @@ function Bookplate({
   ];
   return (
     <View style={[styles.plateOuter, { backgroundColor: dark ? '#5E4C3B' : '#FBF5E8' }]}>
-      <View style={[styles.plateInner, { borderColor: ink }]}>
-        <Text style={[styles.plateLabel, { color: ink }]}>READER</Text>
+      <View style={[styles.plateInner, { borderColor: dark ? inkOnDark(ink) : ink }]}>
+        <Text style={[styles.plateLabel, { color: dark ? inkOnDark(ink) : ink }]}>READER</Text>
         <Avatar name={name} src={profile.avatar_url} ink={ink} size={72} style={styles.monogram} />
         <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.name, { color: text }]}>{name}</Text>
         <Text style={{ color: theme.textSecondary, fontSize: 13 }}>

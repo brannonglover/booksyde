@@ -6,7 +6,7 @@ import { useActionState, useEffect, useState } from "react";
 import { Field, FormError, SubmitButton } from "@/app/(auth)/fields";
 import { createClient } from "@/lib/supabase/client";
 import { Avatar } from "@/components/avatar";
-import { inks } from "@/lib/inks";
+import { inkBorder, inks, inkText, inkVars } from "@/lib/inks";
 import { type ProfileFormState, saveProfile } from "./actions";
 import { AvatarPicker } from "./avatar-picker";
 
@@ -149,9 +149,9 @@ export function ProfileForm({ profile }: { profile: Profile }) {
       {/* Live preview of the bookplate */}
       <aside className="hidden lg:block">
         <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-muted">Preview</p>
-        <div className="sticky top-8 rounded-sm bg-[#FBF5E8] p-1.5 text-ink shadow-[0_20px_40px_-24px_rgba(31,27,22,0.6)] dark:bg-[#5E4C3B] dark:text-paper">
-          <div className="rounded-sm border-[3px] border-double px-5 pb-6 pt-5 text-center" style={{ borderColor: ink }}>
-            <p className="text-[0.6rem] font-bold uppercase tracking-[0.45em]" style={{ color: ink }}>
+        <div className="sticky top-8 rounded-sm bg-[#FBF5E8] p-1.5 text-ink shadow-[0_20px_40px_-24px_rgba(31,27,22,0.6)] dark:bg-[#5E4C3B] dark:text-paper" style={inkVars(ink)}>
+          <div className={`rounded-sm border-[3px] border-double px-5 pb-6 pt-5 text-center ${inkBorder}`}>
+            <p className={`text-[0.6rem] font-bold uppercase tracking-[0.45em] ${inkText}`}>
               Reader
             </p>
             <Avatar

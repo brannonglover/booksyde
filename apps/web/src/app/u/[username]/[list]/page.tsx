@@ -14,6 +14,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
 import { Ornament, SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { DEFAULT_INK, inkBorder, inkVars } from "@/lib/inks";
 import { createClient } from "@/lib/supabase/server";
 import { FollowRequestActions } from "./follow-request-actions";
 
@@ -155,13 +156,13 @@ function PeopleList({
   return (
     <ul className="flex flex-col gap-3">
       {people.map((p) => {
-        const ink = p.theme_color ?? "var(--bk-green)";
+        const ink = p.theme_color ?? DEFAULT_INK;
         const name = p.display_name || p.username;
         return (
           <li
             key={p.id}
-            className="flex items-center gap-3 rounded-sm border-[3px] border-double bg-[#FBF5E8] p-3 text-ink dark:bg-[#5E4C3B] dark:text-paper"
-            style={{ borderColor: ink }}
+            className={`flex items-center gap-3 rounded-sm border-[3px] border-double bg-[#FBF5E8] p-3 text-ink dark:bg-[#5E4C3B] dark:text-paper ${inkBorder}`}
+            style={inkVars(ink)}
           >
             <Link href={`/u/${p.username}`} className="group flex min-w-0 flex-1 items-center gap-3">
               <Avatar name={name} src={p.avatar_url} ink={ink} className="size-11 rounded-full border-2 border-gilt text-xl" />

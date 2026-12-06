@@ -9,7 +9,7 @@ import { Avatar } from '@/components/avatar';
 import { AvatarPicker } from '@/components/avatar-picker';
 import { InkPicker } from '@/components/ink-picker';
 import { Loading } from '@/components/page-chrome';
-import { inks } from '@/constants/inks';
+import { inkOnDark, inks } from '@/constants/inks';
 import { DisplayFonts, DisplayMaxScale } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -165,8 +165,8 @@ function ProfileForm({ profile }: { profile: Profile }) {
 
         {/* Live preview of the bookplate */}
         <View style={[styles.plateOuter, { backgroundColor: dark ? '#5E4C3B' : '#FBF5E8' }]}>
-          <View style={[styles.plateInner, { borderColor: ink }]}>
-            <Text style={[styles.plateLabel, { color: ink }]}>READER</Text>
+          <View style={[styles.plateInner, { borderColor: dark ? inkOnDark(ink) : ink }]}>
+            <Text style={[styles.plateLabel, { color: dark ? inkOnDark(ink) : ink }]}>READER</Text>
             <Avatar name={shown} src={avatar} ink={ink} size={56} style={styles.monogram} />
             <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.plateName, { color: dark ? palette.paper : palette.ink }]}>{shown}</Text>
             <Text style={{ color: theme.textSecondary, fontSize: 12 }}>

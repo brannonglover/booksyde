@@ -18,6 +18,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { ArrangeableShelf } from "@/components/arrangeable-shelf";
 import { Avatar } from "@/components/avatar";
+import { inkBorder, inkText, inkVars } from "@/lib/inks";
 import { BookCover } from "@/components/book-cover";
 import { FollowButton } from "@/components/follow-button";
 import { ReviewBody } from "@/components/review-body";
@@ -184,15 +185,15 @@ function Bookplate({
       : []),
   ];
   return (
-    <div className="relative mx-auto max-w-2xl rounded-sm bg-[#FBF5E8] p-2 text-ink shadow-[0_24px_50px_-28px_rgba(31,27,22,0.6)] dark:bg-[#5E4C3B] dark:text-paper">
-      <div className="relative rounded-sm border-[3px] border-double px-6 pb-8 pt-7 text-center sm:px-12" style={{ borderColor: ink }}>
+    <div className="relative mx-auto max-w-2xl rounded-sm bg-[#FBF5E8] p-2 text-ink shadow-[0_24px_50px_-28px_rgba(31,27,22,0.6)] dark:bg-[#5E4C3B] dark:text-paper" style={inkVars(ink)}>
+      <div className={`relative rounded-sm border-[3px] border-double px-6 pb-8 pt-7 text-center sm:px-12 ${inkBorder}`}>
         {/* Corner flourishes */}
         {["left-2 top-1", "right-2 top-1 scale-x-[-1]", "bottom-1 left-2 scale-y-[-1]", "bottom-1 right-2 scale-[-1]"].map((pos) => (
-          <span key={pos} aria-hidden className={`absolute text-xl ${pos}`} style={{ color: ink }}>
+          <span key={pos} aria-hidden className={`absolute text-xl ${pos} ${inkText}`}>
             ❧
           </span>
         ))}
-        <p className="text-xs font-bold uppercase tracking-[0.5em]" style={{ color: ink }}>
+        <p className={`text-xs font-bold uppercase tracking-[0.5em] ${inkText}`}>
           Reader
         </p>
         <Avatar
