@@ -498,7 +498,7 @@ function ReaderPlate({ reader }: { reader: Found['readers'][number] }) {
   const name = reader.display_name || reader.username;
   return (
     <Link href={{ pathname: '/u/[username]', params: { username: reader.username } }} asChild>
-      <Pressable style={StyleSheet.flatten([styles.plate, { borderColor: ink, backgroundColor: dark ? '#2F2822' : '#FBF5E8' }])}>
+      <Pressable style={StyleSheet.flatten([styles.plate, { borderColor: ink, backgroundColor: dark ? '#5E4C3B' : '#FBF5E8' }])}>
         <Avatar name={name} src={reader.avatar_url} ink={ink} size={40} style={styles.plateBadge} />
         <View style={{ flex: 1 }}>
           <Text style={[styles.authorName, { color: dark ? palette.paper : palette.ink }]}>{name}</Text>

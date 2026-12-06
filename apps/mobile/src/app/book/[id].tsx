@@ -713,7 +713,7 @@ function CatalogueCard({
 }) {
   const dark = useColorScheme() === 'dark';
   const ink = dark ? palette.paper : palette.ink;
-  const stamp = dark ? '#E6957C' : palette.oxblood;
+  const stamp = dark ? '#EFA58C' : palette.oxblood;
   return (
     <View style={[styles.libraryCard, { backgroundColor: dark ? '#3A3124' : '#F6EBD3', borderColor: dark ? '#5A4C35' : '#D8C7A3' }]}>
       <View style={[styles.libraryHeader, { borderBottomColor: stamp }]}>

@@ -251,7 +251,7 @@ function Bookplate({
     ...(stats ? ([[stats.read, stats.read === 1 ? 'BOOK READ' : 'BOOKS READ'], [stats.pages, 'PAGES']] as [number, string][]) : []),
   ];
   return (
-    <View style={[styles.plateOuter, { backgroundColor: dark ? '#2F2822' : '#FBF5E8' }]}>
+    <View style={[styles.plateOuter, { backgroundColor: dark ? '#5E4C3B' : '#FBF5E8' }]}>
       <View style={[styles.plateInner, { borderColor: ink }]}>
         <Text style={[styles.plateLabel, { color: ink }]}>READER</Text>
         <Avatar name={name} src={profile.avatar_url} ink={ink} size={72} style={styles.monogram} />

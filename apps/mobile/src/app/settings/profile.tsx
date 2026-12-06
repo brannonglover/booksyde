@@ -164,7 +164,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
         <Text style={{ color: theme.textSecondary, fontSize: 16, lineHeight: 23 }}>This is how other readers see you on Booksyde.</Text>
 
         {/* Live preview of the bookplate */}
-        <View style={[styles.plateOuter, { backgroundColor: dark ? '#2F2822' : '#FBF5E8' }]}>
+        <View style={[styles.plateOuter, { backgroundColor: dark ? '#5E4C3B' : '#FBF5E8' }]}>
           <View style={[styles.plateInner, { borderColor: ink }]}>
             <Text style={[styles.plateLabel, { color: ink }]}>READER</Text>
             <Avatar name={shown} src={avatar} ink={ink} size={56} style={styles.monogram} />

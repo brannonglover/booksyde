@@ -123,14 +123,14 @@ body::after {
   :root:not([data-theme="light"]) .index-card {
     background-color: var(--bk-surface-raised);
     color: var(--bk-text);
-    --bk-text-muted: #bdaf9c;
+    --bk-text-muted: #cbbda9;
     --rule: rgba(238, 229, 212, 0.1);
   }
 }
 :root[data-theme="dark"] .index-card {
   background-color: var(--bk-surface-raised);
   color: var(--bk-text);
-  --bk-text-muted: #bdaf9c;
+  --bk-text-muted: #cbbda9;
   --rule: rgba(238, 229, 212, 0.1);
 }
 

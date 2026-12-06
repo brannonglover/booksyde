@@ -208,7 +208,7 @@ function PersonRow({ person, sinceLabel, children }: { person: FollowPerson; sin
   const ink = person.theme_color ?? palette.green;
   const name = person.display_name || person.username;
   return (
-    <View style={[styles.plate, { borderColor: ink, backgroundColor: dark ? '#2F2822' : '#FBF5E8' }]}>
+    <View style={[styles.plate, { borderColor: ink, backgroundColor: dark ? '#5E4C3B' : '#FBF5E8' }]}>
       <Link href={{ pathname: '/u/[username]', params: { username: person.username } }} push asChild>
         <Pressable style={styles.person}>
           <Avatar name={name} src={person.avatar_url} ink={ink} size={42} style={styles.badge} />

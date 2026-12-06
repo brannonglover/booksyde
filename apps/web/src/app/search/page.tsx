@@ -431,7 +431,7 @@ function ReaderList({ readers }: { readers: Reader[] }) {
             <li key={r.id}>
               <Link
                 href={`/u/${r.username}`}
-                className="flex items-center gap-3 rounded-sm border-[3px] border-double bg-[#FBF5E8] p-3 text-ink hover:-translate-y-0.5 transition dark:bg-[#2F2822] dark:text-paper"
+                className="flex items-center gap-3 rounded-sm border-[3px] border-double bg-[#FBF5E8] p-3 text-ink hover:-translate-y-0.5 transition dark:bg-[#5E4C3B] dark:text-paper"
                 style={{ borderColor: ink }}
               >
                 <Avatar name={name} src={r.avatar_url} ink={ink} className="size-10 rounded-full border-2 border-gilt text-xl" />

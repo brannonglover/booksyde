@@ -522,7 +522,7 @@ function CatalogueCard({
   ];
   return (
     <div className="relative overflow-hidden rounded-md border border-[#D8C7A3] bg-[#F6EBD3] p-6 text-ink shadow-[0_18px_40px_-24px_rgba(31,27,22,0.6)] sm:p-8 dark:border-[#5A4C35] dark:bg-[#3A3124] dark:text-paper">
-      <div className="flex items-baseline justify-between border-b-2 border-oxblood/40 pb-3 dark:border-[#E6957C]/40">
+      <div className="flex items-baseline justify-between border-b-2 border-oxblood/40 pb-3 dark:border-[#EFA58C]/40">
         <p className="text-xs font-bold uppercase tracking-[0.3em]">Booksyde Card Catalogue</p>
         <p className="font-mono text-xs opacity-70">No. {book.id.slice(-4).toUpperCase()}</p>
       </div>
@@ -542,7 +542,7 @@ function CatalogueCard({
         {/* Ink stamp */}
         <div
           aria-hidden
-          className="mx-auto w-fit rotate-[-10deg] rounded-md border-[3px] border-oxblood/70 px-3 py-2 text-center font-mono text-xs font-bold uppercase leading-tight tracking-widest text-oxblood/85 dark:border-[#E6957C]/70 dark:text-[#E6957C]/85"
+          className="mx-auto w-fit rotate-[-10deg] rounded-md border-[3px] border-oxblood/70 px-3 py-2 text-center font-mono text-xs font-bold uppercase leading-tight tracking-widest text-oxblood/85 dark:border-[#EFA58C]/70 dark:text-[#EFA58C]/85"
         >
           On the shelves of
           <br />

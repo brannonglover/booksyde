@@ -64,7 +64,7 @@ export function FeatureBento() {
       <Tile className="bg-[#F2E6CC] text-ink lg:col-span-3 dark:bg-[#4A3D27] dark:text-paper">
         <div className="relative flex items-baseline gap-3">
           <span className="font-display text-8xl leading-none">3.5</span>
-          <span className="text-2xl text-gilt dark:text-[#E0B872]" aria-label="3.5 out of 5 stars">
+          <span className="text-2xl text-gilt dark:text-[#E6C084]" aria-label="3.5 out of 5 stars">
             ★★★<span className="relative inline-block">
               <span className="opacity-25">★</span>
               <span className="absolute inset-0 w-1/2 overflow-hidden">★</span>

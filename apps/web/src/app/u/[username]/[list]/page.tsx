@@ -160,7 +160,7 @@ function PeopleList({
         return (
           <li
             key={p.id}
-            className="flex items-center gap-3 rounded-sm border-[3px] border-double bg-[#FBF5E8] p-3 text-ink dark:bg-[#2F2822] dark:text-paper"
+            className="flex items-center gap-3 rounded-sm border-[3px] border-double bg-[#FBF5E8] p-3 text-ink dark:bg-[#5E4C3B] dark:text-paper"
             style={{ borderColor: ink }}
           >
             <Link href={`/u/${p.username}`} className="group flex min-w-0 flex-1 items-center gap-3">
