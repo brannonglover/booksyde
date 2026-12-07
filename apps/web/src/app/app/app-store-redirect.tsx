@@ -22,21 +22,50 @@ function appStoreLink(params: URLSearchParams) {
   return url.toString();
 }
 
-/** Records the visit, then hands over to the App Store; a button in case the hand-over is blocked. */
+/** Sign-up on the website, keeping the ad's utm_* tags so PostHog still credits the ad. */
+function signUpLink(params: URLSearchParams) {
+  const utm = new URLSearchParams([...params].filter(([key]) => key.startsWith("utm_")));
+  return `/sign-up${utm.size ? `?${utm}` : ""}`;
+}
+
+/**
+ * True on an iPhone, iPad or iPod, where the App Store can install the app. iPadOS
+ * Safari says it is a Mac, so a "Mac" with a touch screen counts too.
+ */
+function canInstallApp() {
+  const ua = navigator.userAgent;
+  return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+}
+
+/**
+ * Records the visit, then sends an iPhone or iPad to the App Store and anything else
+ * (Android, desktop) to sign-up on the website, since the app is iPhone-only so far.
+ * Both links are on the page too, for when the hand-over is blocked.
+ */
 export function AppStoreRedirect() {
-  const button = useRef<HTMLAnchorElement>(null);
+  const storeButton = useRef<HTMLAnchorElement>(null);
+  const webButton = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const link = appStoreLink(params);
-    // The button carries the campaign too, for when the redirect is blocked.
-    if (button.current) button.current.href = link;
+    const store = appStoreLink(params);
+    const web = signUpLink(params);
+    // The buttons carry the campaign too, for when the redirect is blocked.
+    if (storeButton.current) storeButton.current.href = store;
+    if (webButton.current) webButton.current.href = web;
+
+    if (!canInstallApp()) {
+      // The /app pageview has already recorded the ad; sign-up's own pageview carries the tags on.
+      window.location.replace(web);
+      return;
+    }
+
     if (posthog.__loaded) {
       // $pageview already carries the utm_* tags; this one says they were sent on to the store.
       posthog.capture(
         AnalyticsEvent.AppStoreClicked,
         {
-          campaign: new URL(link).searchParams.get("ct"),
+          campaign: new URL(store).searchParams.get("ct"),
           location: "app_page",
           // Spelled out so the dashboard's per-ad table can group this event like the pageview.
           ...Object.fromEntries([...params].filter(([key]) => key.startsWith("utm_"))),
@@ -45,17 +74,22 @@ export function AppStoreRedirect() {
       );
     }
     // A moment for PostHog to send, then off to the App Store.
-    const timer = setTimeout(() => window.location.replace(link), 400);
+    const timer = setTimeout(() => window.location.replace(store), 400);
     return () => clearTimeout(timer);
   }, []);
 
   return (
     <>
-      <h1 className="font-display text-4xl">Opening the App Store…</h1>
-      <p className="text-muted">Booksyde is free on iPhone.</p>
-      <a ref={button} href={APP_STORE_URL} className="rounded-full bg-primary px-6 py-3 font-semibold text-primary-text hover:opacity-90">
-        Get Booksyde on the App Store
-      </a>
+      <h1 className="font-display text-4xl">Taking you to Booksyde…</h1>
+      <p className="text-muted">Booksyde is free on iPhone and on the web.</p>
+      <div className="flex flex-wrap justify-center gap-3">
+        <a ref={storeButton} href={APP_STORE_URL} className="rounded-full bg-primary px-6 py-3 font-semibold text-primary-text hover:opacity-90">
+          Get the iPhone app
+        </a>
+        <a ref={webButton} href="/sign-up" className="rounded-full border border-border px-6 py-3 font-semibold hover:bg-surface">
+          Use it on the web
+        </a>
+      </div>
     </>
   );
 }

@@ -7,7 +7,9 @@ import { AppStoreRedirect } from "./app-store-redirect";
  * straight App Store link tells PostHog nothing (Apple drops UTM tags), so ads
  * point here instead: PostHog records the visit with its utm_* tags, then the
  * page sends the reader on to the App Store, carrying the campaign as Apple's
- * `ct` token so App Store Connect counts downloads per campaign too.
+ * `ct` token so App Store Connect counts downloads per campaign too. The app is
+ * iPhone-only for now, so Android and desktop visitors go to sign-up on the
+ * website instead, with the same utm_* tags.
  *
  *   https://www.booksyde.co/app?utm_source=facebook&utm_medium=paid&utm_campaign=launch&utm_content={{ad.id}}
  */
