@@ -9,6 +9,8 @@ export const AnalyticsEvent = {
   /** When a new account gets its first session. */
   SignedUp: "signed_up",
   JoinFreeClicked: "join_free_clicked",
+  /** The first tap into the sign-up form (name or email), once per visit to the form. */
+  SignUpStarted: "sign_up_started",
   DiscoverClicked: "discover_clicked",
   ClubsClicked: "clubs_clicked",
   MoodChipClicked: "mood_chip_clicked",

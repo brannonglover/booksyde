@@ -104,7 +104,7 @@ const charts: { name: string; description: string; query: unknown }[] = [
   {
     name: "Paid ads → sign up",
     description:
-      "Visitors from paid ads (utm_medium=paid): how many click Join, open the sign-up page, ask for an emailed code, and finish within 7 days.",
+      "Visitors from paid ads (utm_medium=paid): how many click Join, open the sign-up page, start the form, ask for an emailed code, and finish within 7 days.",
     query: {
       kind: "InsightVizNode",
       source: {
@@ -121,6 +121,7 @@ const charts: { name: string; description: string; query: unknown }[] = [
           event("$pageview", "Opened sign-up", {
             properties: [{ key: "$pathname", value: ["/sign-up"], operator: "exact", type: "event" }],
           }),
+          event("sign_up_started", "Started the form"),
           // The first submit on /sign-up is "Email me a code" (autocapture records form submits).
           event("$autocapture", "Asked for a code", {
             properties: [
@@ -140,7 +141,7 @@ const charts: { name: string; description: string; query: unknown }[] = [
     description:
       "The same steps for each ad (utm_content, the ad's ID in Ads Manager), counting people, not clicks. A visitor counts toward the first ad they came from.",
     query: sql(`SELECT a.ad AS ad, count() AS visitors, countIf(e.joined > 0) AS clicked_join, countIf(e.sign_up_page > 0) AS opened_sign_up,
-  countIf(e.submitted > 0) AS asked_for_code, countIf(e.signed_up > 0) AS signed_up
+  countIf(e.started > 0) AS started_form, countIf(e.submitted > 0) AS asked_for_code, countIf(e.signed_up > 0) AS signed_up
 FROM (
   SELECT person_id, argMin(properties.utm_content, timestamp) AS ad
   FROM events
@@ -151,6 +152,7 @@ LEFT JOIN (
   SELECT person_id,
     countIf(event = 'join_free_clicked') AS joined,
     countIf(event = '$pageview' AND properties.$pathname = '/sign-up') AS sign_up_page,
+    countIf(event = 'sign_up_started') AS started,
     countIf(event = '$autocapture' AND properties.$event_type = 'submit' AND properties.$pathname = '/sign-up') AS submitted,
     countIf(event = 'signed_up') AS signed_up
   FROM events

@@ -2,11 +2,13 @@
 
 import { suggestUsername } from "@booksyde/shared";
 import { useSearchParams } from "next/navigation";
-import { useActionState, useEffect, useState, useSyncExternalStore } from "react";
+import posthog from "posthog-js";
+import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { type AuthFormState, sendEmailCode } from "../actions";
 import { AppleButton } from "../apple-button";
 import { EmailCodeStep } from "../email-code";
 import { Field, FormError, SubmitButton } from "../fields";
+import { AnalyticsEvent } from "@/lib/analytics";
 import { readGuestShelf } from "@/lib/guest-shelf";
 import { setDraft } from "./draft-profile";
 
@@ -32,6 +34,14 @@ function SignUpSteps({ next, onStartOver }: { next: string; onStartOver: () => v
     () => 0,
   );
 
+  // The first tap into a field: tells "opened the page and left" from "started, then gave up".
+  const started = useRef(false);
+  function onFieldFocus(e: React.FocusEvent<HTMLFormElement>) {
+    if (started.current || !(e.target instanceof HTMLInputElement) || e.target.type === "hidden") return;
+    started.current = true;
+    if (posthog.__loaded) posthog.capture(AnalyticsEvent.SignUpStarted, { field: e.target.name });
+  }
+
   // Keep the profile preview in step with the form.
   useEffect(() => setDraft({ displayName, username: suggestUsername(displayName) }), [displayName]);
 
@@ -56,7 +66,7 @@ function SignUpSteps({ next, onStartOver }: { next: string; onStartOver: () => v
         </p>
       ) : null}
       <AppleButton next={next} />
-      <form action={send} className="flex flex-col gap-5" noValidate>
+      <form action={send} onFocus={onFieldFocus} className="flex flex-col gap-5" noValidate>
         <input type="hidden" name="flow" value="signup" />
         <input type="hidden" name="next" value={next} />
         <FormError message={sent.error} />
