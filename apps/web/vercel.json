@@ -6,6 +6,7 @@
     { "path": "/api/cron/authors", "schedule": "0 8 * * *" },
     { "path": "/api/cron/covers", "schedule": "0 9 * * *" },
     { "path": "/api/cron/moods", "schedule": "0 10 * * *" },
-    { "path": "/api/cron/monthly-picks", "schedule": "0 15 25-28 * *" }
+    { "path": "/api/cron/monthly-picks", "schedule": "0 15 25-28 * *" },
+    { "path": "/api/cron/welcome", "schedule": "0 16 * * *" }
   ]
 }

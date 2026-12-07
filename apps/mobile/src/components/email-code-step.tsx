@@ -8,6 +8,7 @@ import { DisplayFonts, DisplayMaxScale } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { captureAuth } from '@/lib/analytics';
 import { supabase } from '@/lib/supabase';
+import { webUrl } from '@/lib/web-url';
 
 /*
  * Step two of joining or signing in by email: type the code we just sent. Signing up and
@@ -49,6 +50,10 @@ export function EmailCodeStep({
     setBusy(false);
     if (authError || !data.session) return setCodeError(authError ? authErrorMessage(authError) : 'That code didn’t work. Try again?');
     if (data.user) captureAuth(data.user, flow, heardAbout ? { heard_about: heardAbout } : {});
+    // A new reader: ask the website to send the welcome letter (fire and forget; a daily sweep catches misses).
+    if (flow === 'signup' && data.user && Date.now() - new Date(data.user.created_at).getTime() < 60 * 60_000) {
+      fetch(`${webUrl}/api/welcome`, { method: 'POST', headers: { Authorization: `Bearer ${data.session.access_token}` } }).catch(() => {});
+    }
     onSignedIn();
   };
 

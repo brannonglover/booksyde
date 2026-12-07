@@ -1,9 +1,10 @@
 import { freeUsernameFor } from "@booksyde/shared";
-import { type NextRequest, NextResponse } from "next/server";
+import { after, type NextRequest, NextResponse } from "next/server";
 import { AnalyticsEvent } from "@/lib/analytics";
 import { captureServerEvent } from "@/lib/analytics-server";
 import { FLASH_COOKIE, type FlashKind } from "@/lib/flash";
 import { createClient } from "@/lib/supabase/server";
+import { welcomeQuietly } from "@/lib/welcome";
 
 /**
  * Where email links land (sign-in links, confirmations, password resets).
@@ -33,6 +34,10 @@ export async function GET(request: NextRequest) {
       // A member who reused the sign-up form gets a flow=signup link too; only a fresh account is a sign-up.
       const isNewSignup = isSignup && !!data.user && Date.now() - new Date(data.user.created_at).getTime() < 60 * 60_000;
       if (isNewOAuth && data.user) await nameFromProvider(supabase, data.user);
+      if ((isNewSignup || isNewOAuth) && data.user) {
+        const userId = data.user.id;
+        after(() => welcomeQuietly(userId));
+      }
       // Password-reset links land here too; those aren't counted as sign-ins.
       if (data.user && next !== "/update-password") {
         captureServerEvent(

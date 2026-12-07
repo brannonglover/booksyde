@@ -273,14 +273,14 @@ isOneToOne: false
                   ]
                 },"email_preferences": {
                   Row: {
-                    "monthly_picks": boolean,"monthly_picks_issue": string | null,"unsubscribe_token": string,"updated_at": string,"user_id": string
+                    "monthly_picks": boolean,"monthly_picks_issue": string | null,"unsubscribe_token": string,"updated_at": string,"user_id": string,"welcomed_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "monthly_picks"?: boolean,"monthly_picks_issue"?: string | null,"unsubscribe_token"?: string,"updated_at"?: string,"user_id": string
+                    "monthly_picks"?: boolean,"monthly_picks_issue"?: string | null,"unsubscribe_token"?: string,"updated_at"?: string,"user_id": string,"welcomed_at"?: string | null
                   }
                   Update: {
-                    "monthly_picks"?: boolean,"monthly_picks_issue"?: string | null,"unsubscribe_token"?: string,"updated_at"?: string,"user_id"?: string
+                    "monthly_picks"?: boolean,"monthly_picks_issue"?: string | null,"unsubscribe_token"?: string,"updated_at"?: string,"user_id"?: string,"welcomed_at"?: string | null
                   }
                   Relationships: [
                     {
