@@ -114,6 +114,15 @@ async function entities(ids: string[]) {
   return Object.values(body.entities);
 }
 
+/** Credits that name no one person. */
+const PLACEHOLDER_NAME = /^(various|anonymous|anon\.?|unknown|n\/?a|staff|editors?|et al\.?|collective)\b/i;
+
+/** Whether a name says enough to find its owner by name alone: two words or more, and not a stand-in. */
+export function trustedByName(name: string) {
+  const words = name.replace(/\([^)]*\)/g, " ").trim().split(/\s+/).filter((w) => /\p{L}/u.test(w));
+  return words.length >= 2 && !PLACEHOLDER_NAME.test(name.trim());
+}
+
 /** The Wikidata item for an author, or null if there's none we can be sure of. */
 async function findAuthor(name: string, openLibraryId: string | null): Promise<Entity | null> {
   if (openLibraryId) {
@@ -131,6 +140,9 @@ async function findAuthor(name: string, openLibraryId: string | null): Promise<E
       return item && itemIds(item, "P31").includes(HUMAN) ? item : null;
     }
   }
+
+  // By name alone only for a full name: "Various", "Anonymous" or "Atticus" matches whoever Wikidata knows by it.
+  if (!trustedByName(name)) return null;
 
   const found = await get<{ search: { id: string }[] }>(WIKIDATA, {
     action: "wbsearchentities",
@@ -206,6 +218,9 @@ const BOILERPLATE = [
   /\bown work\b/gi,
   /\b(original )?uploader( was)?\b/gi,
   /\bat [a-z]{2,3}\.wikipedia\b/gi,
+  /\bat English Wikipedia\b/gi,
+  /\bsee the ticket in the permission field\b/gi,
+  /\bUser:/g,
 ];
 
 /**
@@ -216,6 +231,8 @@ const BOILERPLATE = [
  */
 export function photographer(text: string) {
   const cleaned = text
+    // Some fields come double-escaped ("Cheese&amp;amp;Macaroni").
+    .replace(/&amp;/g, "&")
     // Notes in brackets: "(see File:…)", "(cropped by …)", "(talk)".
     .replace(/\([^)]*\)?|\[[^\]]*\]?/g, " ")
     // File names, with or without "File:".
@@ -224,6 +241,9 @@ export function photographer(text: string) {
     .split(/\b(derivative work|cropped|edited|retouched)( by)?\s*:?/i)[0];
   const name = BOILERPLATE.reduce((t, re) => t.replace(re, " "), cleaned)
     .replace(/\s+/g, " ")
+    .replace(/\s+\./g, ".")
+    // "Unknown author Unknown author": a name said twice.
+    .replace(/^(.+?)[\s.,;]+\1\.?$/, "$1")
     .replace(/^[\s\-–—:;,.]+|[\s\-–—:;,]+$/g, "")
     .trim();
   return /\p{L}/u.test(name) ? name.slice(0, 80) : "";
@@ -258,6 +278,8 @@ async function commonsPortrait(file: string): Promise<Portrait | null> {
 
 /** A freely licensed portrait of the author from Wikimedia Commons, or null if there's none we can be sure is them. */
 export async function findAuthorPortrait(name: string, openLibraryId: string | null): Promise<Portrait | null> {
+  // "Various" is no one, whatever Wikidata files under its Open Library record.
+  if (PLACEHOLDER_NAME.test(name.trim())) return null;
   const author = await findAuthor(name, openLibraryId);
   if (!author) return null;
   const file = (values(author, "P18")[0] as string | undefined) ?? (await wikipediaImage(author));
