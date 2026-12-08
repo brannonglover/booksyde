@@ -88,9 +88,12 @@ export default function Home() {
               </span>
             </h1>
             <Ornament className="mt-7" />
+            {/* Says the name in plain words: the wordmark draws its "oo" as glasses, and Google's
+                sign-in review checks that the home page names the app and says what it's for. */}
             <p className="mt-6 max-w-md text-lg text-muted">
-              Keep track of what you read, find books that suit your mood, and trade recommendations with friends who
-              read like you do.
+              <strong className="font-semibold text-text">Booksyde</strong> is a free reading tracker for the web and
+              iPhone. Keep track of what you read, find books that suit your mood, and trade recommendations with
+              friends who read like you do.
             </p>
             <form
               action="/search"

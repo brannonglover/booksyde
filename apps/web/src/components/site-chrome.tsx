@@ -146,7 +146,7 @@ export function SiteFooter() {
         <div className="flex flex-col gap-1">
           <Wordmark className="self-start text-2xl text-text" />
           <span className="italic">
-            Set in Instrument Serif &amp; Plus Jakarta Sans. Made for readers.
+            &copy; Booksyde. Set in Instrument Serif &amp; Plus Jakarta Sans. Made for readers.
             <span className="hidden thanksgiving:inline"> {thanksgiving.greeting}</span>
             <span className="hidden christmas:inline">
               {" "}

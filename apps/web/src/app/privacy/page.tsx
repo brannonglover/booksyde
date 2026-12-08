@@ -12,13 +12,16 @@ import { SUPPORT_EMAIL } from "@/lib/site";
  * - Supabase: accounts, profiles, reading activity, posts, and profile photos
  *   (the public "avatars" bucket).
  * - Supabase auth cookies on the website; theme and analytics id in localStorage.
- * - PostHog: website only, page views and clicks; signed-in readers are linked
- *   by username and email. Honours ?notrack. The apps send no analytics.
+ * - Sign-in: email codes, passwords, Sign in with Apple and Sign in with Google
+ *   (name, email and photo only; Google's Limited Use wording is required for its review).
+ * - PostHog: website page views, clicks and session recordings (typed text hidden),
+ *   and the app's screens and actions; signed-in readers are linked by id and email.
+ *   Honours ?notrack. Also the optional "how did you find Booksyde?" answer.
  * - Resend: the monthly "next read" email.
  * - Claude (Anthropic): reads book details to suggest starting moods. No reader data.
  */
 
-const LAST_UPDATED = "November 29, 2026";
+const LAST_UPDATED = "December 8, 2026";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
@@ -63,8 +66,9 @@ export default function PrivacyPage() {
         <Section title="What we collect">
           <ul className="space-y-2">
             <li>
-              <strong>Your account.</strong> Your email address and password (stored scrambled, so not even we can read
-              it), to sign you in.
+              <strong>Your account.</strong> Your email address, to sign you in, and your password if you set one
+              (stored scrambled, so not even we can read it). If you join with Apple or Google, we get the details
+              described under <em>Signing in with Apple or Google</em> below.
             </li>
             <li>
               <strong>Your profile.</strong> Your name, username, bio and colour, and a profile photo if you add one.
@@ -82,9 +86,52 @@ export default function PrivacyPage() {
               from it into your account.
             </li>
             <li>
-              <strong>How the website is used.</strong> On booksyde.co we count page views, searches and clicks so we
-              can see what’s working. If you’re signed in, those are linked to your username and email. The apps don’t
-              send any of this.
+              <strong>How Booksyde is used.</strong> On booksyde.co we count page views, searches and clicks, and
+              record some visits (where you scrolled and clicked, with anything you type hidden) so we can see where
+              people get stuck. In the app we count which screens you open and what you do, like shelving a book or
+              searching, along with your app version and the kind of phone. If you’re signed in, this is linked to your
+              account and email.
+            </li>
+            <li>
+              <strong>How you found us.</strong> If you answer the optional “How did you find Booksyde?” question when
+              you join, we keep your answer to see which places bring readers in.
+            </li>
+          </ul>
+        </Section>
+
+        <Section title="Signing in with Apple or Google">
+          <p>
+            You can join and sign in with an emailed code, a password, Sign in with Apple, or Sign in with Google.
+          </p>
+          <ul className="space-y-2">
+            <li>
+              <strong>From Google</strong> we receive only your name, email address and profile photo, which Google
+              shares when you choose to sign in. We don’t ask for, and can’t see, your Gmail, contacts, calendar, files
+              or anything else in your Google account.
+            </li>
+            <li>
+              <strong>From Apple</strong> we receive your name (the first time only) and either your email address or
+              a private relay address that forwards to it, if you choose Hide My Email.
+            </li>
+            <li>
+              We use these details only to create and sign in to your account, fill in your profile’s name and photo
+              (which you can change), and email you about your account. We don’t sell them, use them for ads, or share
+              them with anyone except the services below that run Booksyde.
+            </li>
+            <li>
+              Booksyde’s use and transfer of information received from Google APIs adheres to the{" "}
+              <a
+                href="https://developers.google.com/terms/api-services-user-data-policy"
+                className="text-accent underline underline-offset-4"
+              >
+                Google API Services User Data Policy
+              </a>
+              , including the Limited Use requirements.
+            </li>
+            <li>
+              Deleting your Booksyde account deletes these details too. You can also remove Booksyde’s access from your
+              Google account (myaccount.google.com → Security → Your connections to third-party apps) or your Apple
+              account (Settings → your name → Sign in with Apple).
             </li>
           </ul>
         </Section>
@@ -127,7 +174,8 @@ export default function PrivacyPage() {
           <p>These companies handle data for us, only to provide their service:</p>
           <ul className="space-y-2">
             <li>
-              <strong>Supabase</strong> stores your account, profile, reading and photos.
+              <strong>Supabase</strong> stores your account, profile, reading and photos, and handles signing in
+              (including with Apple and Google).
             </li>
             <li>
               <strong>Vercel</strong> hosts the website.
@@ -136,7 +184,8 @@ export default function PrivacyPage() {
               <strong>Resend</strong> sends our emails.
             </li>
             <li>
-              <strong>PostHog</strong> counts how the website is used.
+              <strong>PostHog</strong> counts how the website and the app are used, and stores the website visit
+              recordings.
             </li>
             <li>
               <strong>Anthropic</strong> helps suggest a book’s starting moods from its description. It only sees
@@ -152,8 +201,8 @@ export default function PrivacyPage() {
         <Section title="Cookies">
           <p>
             The website uses cookies to keep you signed in. It also keeps a few things in your browser’s storage: your
-            light or dark theme, and an identifier our analytics uses to count visits. To switch analytics off in your
-            browser, visit{" "}
+            light or dark theme, and an identifier our analytics uses to count visits. To switch analytics and visit
+            recording off in your browser, visit{" "}
             <Link href="/?notrack" className="text-accent underline underline-offset-4">
               booksyde.co/?notrack
             </Link>{" "}
