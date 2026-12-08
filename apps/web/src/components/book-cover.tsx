@@ -1,5 +1,8 @@
+"use client";
+
 import { coverUrl, mixHex, palette } from "@booksyde/theme";
 import Image from "next/image";
+import { useState } from "react";
 
 type BookCoverProps = {
   title: string;
@@ -27,13 +30,25 @@ export function BookCover({
   className = "",
 }: BookCoverProps) {
   const url = src ?? (coverId ? coverUrl(coverId) : null);
+  // The image can fail even when the link is good: Next gives an outside host only 7 seconds,
+  // and Open Library sometimes takes longer. Then fall back to the typeset cover, not a broken image.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const showImage = url !== null && url !== failedUrl;
   const byline = author ? `${title} by ${author}` : title;
   return (
     <div
       className={`relative aspect-[2/3] overflow-hidden rounded-[3px] bg-surface shadow-[0_1px_2px_rgba(31,27,22,0.12),0_12px_28px_-14px_rgba(31,27,22,0.45)] ring-1 ring-black/5 ${className}`}
     >
-      {url ? (
-        <Image src={url} alt={`Cover of ${byline}`} fill sizes={sizes} priority={priority} className="object-cover" />
+      {showImage ? (
+        <Image
+          src={url}
+          alt={`Cover of ${byline}`}
+          fill
+          sizes={sizes}
+          priority={priority}
+          className="object-cover"
+          onError={() => setFailedUrl(url)}
+        />
       ) : (
         <div
           className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center text-paper @container"
