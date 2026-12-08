@@ -13,8 +13,8 @@ import { welcomeQuietly } from "@/lib/welcome";
  *
  * Sign-up confirmations carry `flow=signup` so we can say "Email confirmed"
  * with a toast (see components/flash-toast.tsx) on the page they land on.
- * Sign in with Apple comes back with `flow=oauth`: new or returning, we only
- * know from when the account was made.
+ * Sign in with Apple or Google comes back with `flow=oauth` (and `provider`): new
+ * or returning, we only know from when the account was made.
  */
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
         captureServerEvent(
           data.user.id,
           isNewSignup || isNewOAuth ? AnalyticsEvent.SignedUp : AnalyticsEvent.SignedIn,
-          { method: isOAuth ? "apple" : isSignup ? "email_confirmation" : "email_link" },
+          { method: isOAuth ? (searchParams.get("provider") === "google" ? "google" : "apple") : isSignup ? "email_confirmation" : "email_link" },
           { email: data.user.email },
         );
       }
@@ -69,7 +69,7 @@ export async function GET(request: NextRequest) {
 }
 
 /**
- * A new Apple account arrives with only a full name (and only the first time), so the
+ * A new Apple or Google account arrives with only a full name (Apple: only the first time), so the
  * signup trigger made a "reader_…" profile; give it the reader's name and a username from it.
  */
 async function nameFromProvider(supabase: Awaited<ReturnType<typeof createClient>>, user: User) {
@@ -85,7 +85,7 @@ async function nameFromProvider(supabase: Awaited<ReturnType<typeof createClient
       .eq("id", user.id);
   } catch (e) {
     // The account works either way; they can name themselves in settings.
-    console.error("[auth] naming a new Apple account failed:", e);
+    console.error("[auth] naming a new Apple or Google account failed:", e);
   }
 }
 

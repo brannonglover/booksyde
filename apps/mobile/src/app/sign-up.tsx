@@ -15,8 +15,10 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 
 import { AuthHeading, FormError, FormField, PrimaryButton } from '@/components/auth-form';
 import { EmailCodeStep } from '@/components/email-code-step';
+import { SocialSignIn } from '@/components/social-sign-in';
 import { DisplayFonts, MaxContentWidth, DisplayMaxScale } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { AnalyticsEvent, capture } from '@/lib/analytics';
 import { useGuestShelf } from '@/lib/guest-shelf';
 import { supabase } from '@/lib/supabase';
 import { webUrl } from '@/lib/web-url';
@@ -68,6 +70,7 @@ export default function SignUpScreen() {
     const problem = await sendCode(parsed.data.displayName, parsed.data.email);
     setBusy(false);
     if (problem) return setError(problem);
+    capture(AnalyticsEvent.SignUpCodeSent, heardAbout ? { heard_about: heardAbout } : {});
     setDisplayName(parsed.data.displayName);
     setSentTo(parsed.data.email);
   };
@@ -133,6 +136,30 @@ export default function SignUpScreen() {
             📚 The {savedBooks === 1 ? 'book' : `${savedBooks} books`} you saved will be on your shelf when you join.
           </Text>
         ) : null}
+        <View style={{ gap: spacing[2] }}>
+          <Text style={[styles.label, { color: theme.textSecondary }]}>HOW DID YOU FIND BOOKSYDE? (OPTIONAL)</Text>
+          <View style={styles.chips} accessibilityRole="radiogroup">
+            {HEARD_ABOUT_OPTIONS.map(({ value, label }) => {
+              const on = heardAbout === value;
+              return (
+                <Pressable
+                  key={value}
+                  onPress={() => setHeardAbout(on ? null : value)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  style={({ pressed }) => [
+                    styles.chip,
+                    { borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.primary : theme.backgroundElement, opacity: pressed ? 0.85 : 1 },
+                  ]}
+                >
+                  <Text style={{ color: on ? theme.primaryText : theme.text, fontSize: 14, fontWeight: on ? '700' : '500' }}>{label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+        {/* Below the question, so an Apple or Google sign-up still carries the answer. */}
+        <SocialSignIn form="signup" heardAbout={heardAbout} onSignedIn={done} />
         <FormError message={error} />
         <FormField
           label="Your name"
@@ -156,28 +183,6 @@ export default function SignUpScreen() {
           error={errors.email}
           hint="We’ll email you a code to type in. No password needed."
         />
-        <View style={{ gap: spacing[2] }}>
-          <Text style={[styles.label, { color: theme.textSecondary }]}>HOW DID YOU FIND BOOKSYDE? (OPTIONAL)</Text>
-          <View style={styles.chips} accessibilityRole="radiogroup">
-            {HEARD_ABOUT_OPTIONS.map(({ value, label }) => {
-              const on = heardAbout === value;
-              return (
-                <Pressable
-                  key={value}
-                  onPress={() => setHeardAbout(on ? null : value)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: on }}
-                  style={({ pressed }) => [
-                    styles.chip,
-                    { borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.primary : theme.backgroundElement, opacity: pressed ? 0.85 : 1 },
-                  ]}
-                >
-                  <Text style={{ color: on ? theme.primaryText : theme.text, fontSize: 14, fontWeight: on ? '700' : '500' }}>{label}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
         <PrimaryButton label="Email me a code" busy={busy} onPress={submit} />
         <Text style={{ color: theme.textSecondary, textAlign: 'center', fontSize: 12 }}>
           Free forever. No ads, no selling your reading history.

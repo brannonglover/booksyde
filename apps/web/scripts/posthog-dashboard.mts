@@ -193,13 +193,15 @@ ORDER BY visitors DESC`),
   },
   {
     name: "App install → sign up → first book shelved",
-    description: "Of the people who install the app, how many join and then shelve a book within 14 days.",
+    description: "Of the people who install the app, how many ask for a sign-up code, enter it, and then shelve a book within 14 days.",
     query: {
       kind: "InsightVizNode",
       source: {
         kind: "FunnelsQuery",
         series: [
           event("Application Installed", "Installed"),
+          // Supabase makes the account here, so this step explains new users who never signed in.
+          event("sign_up_code_sent", "Asked for a code", { properties: [APP] }),
           event("signed_up", "Signed up", { properties: [APP] }),
           event("book_shelved", "Shelved a book", { properties: [APP] }),
         ],

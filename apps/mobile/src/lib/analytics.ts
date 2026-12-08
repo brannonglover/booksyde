@@ -46,21 +46,24 @@ export function captureScreen(route: string, path: string) {
  * Records a sign-in, or a sign-up for an account made just now (the same rule as the
  * website's verifyEmailCode). Identifies the reader first, so the event, and the
  * browsing before it, land on their profile.
+ *
+ * With Apple or Google either form can make an account, so `isNew` comes from the
+ * caller (social-sign-in.tsx) instead of from which form they used.
  */
 export function captureAuth(
   user: { id: string; email?: string; created_at: string },
   flow: 'signup' | 'signin',
-  extra: { heard_about?: string } = {},
+  extra: { heard_about?: string; method?: 'email_code' | 'apple' | 'google'; isNew?: boolean } = {},
 ) {
   if (!posthog) return;
-  const isNew = flow === 'signup' && Date.now() - new Date(user.created_at).getTime() < 60 * 60_000;
+  const isNew = extra.isNew ?? (flow === 'signup' && Date.now() - new Date(user.created_at).getTime() < 60 * 60_000);
   posthog.identify(user.id, {
     $set: user.email ? { email: user.email } : {},
     // The first answer sticks: a reader who reinstalls and answers again keeps their original one.
     $set_once: isNew && extra.heard_about ? { heard_about: extra.heard_about, signed_up_on: Platform.OS } : {},
   });
   capture(isNew ? AnalyticsEvent.SignedUp : AnalyticsEvent.SignedIn, {
-    method: 'email_code',
+    method: extra.method ?? 'email_code',
     form: flow === 'signup' ? 'sign_up' : 'sign_in',
     ...(isNew && extra.heard_about ? { heard_about: extra.heard_about } : {}),
   });

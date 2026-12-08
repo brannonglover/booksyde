@@ -6,6 +6,7 @@ import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSh
 
 import { AuthHeading, FormError, FormField, PrimaryButton, SecondaryButton } from '@/components/auth-form';
 import { EmailCodeStep } from '@/components/email-code-step';
+import { SocialSignIn } from '@/components/social-sign-in';
 import { MaxContentWidth } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { supabase } from '@/lib/supabase';
@@ -88,6 +89,7 @@ export default function SignInScreen() {
           accent="right where you left it"
           body="Sign in to pick up your shelves and your notes in the margins."
         />
+        <SocialSignIn form="signin" onSignedIn={done} />
         <FormError message={error} />
         <FormField
           label="Email"

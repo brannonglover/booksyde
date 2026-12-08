@@ -41,6 +41,8 @@ module.exports = {
       // turns to any orientation and can share the screen in Split View, so every
       // screen has to lay out at any width.
       supportsTablet: true,
+      // Sign in with Apple (src/components/social-sign-in.tsx).
+      usesAppleSignIn: true,
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
       },
@@ -75,6 +77,7 @@ module.exports = {
       ],
       "expo-font",
       "expo-web-browser",
+      "expo-apple-authentication",
       // PostHog reads the device language (src/lib/analytics.ts).
       "expo-localization",
       [

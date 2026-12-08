@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import posthog from "posthog-js";
 import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { type AuthFormState, sendEmailCode } from "../actions";
-import { AppleButton } from "../apple-button";
+import { SocialButtons } from "../social-buttons";
 import { EmailCodeStep } from "../email-code";
 import { Field, FormError, SubmitButton } from "../fields";
 import { AnalyticsEvent } from "@/lib/analytics";
@@ -65,7 +65,7 @@ function SignUpSteps({ next, onStartOver }: { next: string; onStartOver: () => v
           📚 The {savedBooks === 1 ? "book" : `${savedBooks} books`} you saved will be on your shelf when you join.
         </p>
       ) : null}
-      <AppleButton next={next} />
+      <SocialButtons next={next} />
       <form action={send} onFocus={onFieldFocus} className="flex flex-col gap-5" noValidate>
         <input type="hidden" name="flow" value="signup" />
         <input type="hidden" name="next" value={next} />

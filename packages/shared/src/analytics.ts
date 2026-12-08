@@ -11,6 +11,12 @@ export const AnalyticsEvent = {
   JoinFreeClicked: "join_free_clicked",
   /** The first tap into the sign-up form (name or email), once per visit to the form. */
   SignUpStarted: "sign_up_started",
+  /**
+   * App: the sign-up form emailed a code. Supabase makes the account at this point, so
+   * a new user in Supabase without a signed_up event asked for a code and never entered it.
+   * (The website's form submit is caught by autocapture instead.)
+   */
+  SignUpCodeSent: "sign_up_code_sent",
   DiscoverClicked: "discover_clicked",
   ClubsClicked: "clubs_clicked",
   MoodChipClicked: "mood_chip_clicked",
