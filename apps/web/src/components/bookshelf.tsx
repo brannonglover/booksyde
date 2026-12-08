@@ -12,49 +12,33 @@ export type ShelfBook = {
   ratings_count?: number | null;
 };
 
-const PER_PLANK = 6;
-
-/** Covers standing on wooden planks, six to a plank, with titles and ratings beneath. */
+/** Covers standing on wooden planks (three to a plank on phones, six on wider screens), each title right under its book. */
 export function Bookshelf({ books }: { books: ShelfBook[] }) {
-  const planks: ShelfBook[][] = [];
-  for (let i = 0; i < books.length; i += PER_PLANK) planks.push(books.slice(i, i + PER_PLANK));
-
   return (
-    <div className="flex flex-col gap-10">
-      {planks.map((plank, p) => (
-        <div key={p}>
-          <div className="grid grid-cols-3 items-end gap-4 px-3 sm:grid-cols-6 sm:gap-6">
-            {plank.map((w, i) => (
-              <ShelfMenuBook
-                key={w.id}
-                workId={w.id}
-                title={w.title}
-                className={`transition duration-300 hover:-translate-y-2 ${i % 3 === 1 ? "sm:-rotate-2" : i % 3 === 2 ? "sm:rotate-1" : ""}`}
-              >
-                <BookCover
-                  title={w.title}
-                  author=""
-                  src={w.cover_url}
-                  color={w.cover_color}
-                  sizes="(min-width: 640px) 160px, 30vw"
-                />
-              </ShelfMenuBook>
-            ))}
-          </div>
-          <div
-            aria-hidden
-            className="h-3 rounded-sm bg-[#8A6A4A] shadow-[0_8px_14px_-6px_rgba(31,27,22,0.6)] dark:bg-[#6E543B]"
-          />
-          <div className="mt-4 grid grid-cols-3 gap-4 px-3 sm:grid-cols-6 sm:gap-6">
-            {plank.map((w) => (
-              <Link key={w.id} href={`/books/${w.id}`} className="text-center hover:text-accent">
-                <span className="block font-display text-lg leading-tight">{w.title}</span>
-                {w.ratings_count === 0 ? null : (
-                  <span className="text-xs text-muted">★ {formatRating(Number(w.avg_rating))}</span>
-                )}
-              </Link>
-            ))}
-          </div>
+    // No column gap: each slot carries its own stretch of plank, so a row of slots makes one unbroken shelf.
+    <div className="grid grid-cols-3 gap-y-10 sm:grid-cols-6">
+      {books.map((w, i) => (
+        <div key={w.id} className="flex flex-col">
+          <ShelfMenuBook
+            workId={w.id}
+            title={w.title}
+            className={`mx-2 transition duration-300 hover:-translate-y-2 sm:mx-3 ${i % 3 === 1 ? "sm:-rotate-2" : i % 3 === 2 ? "sm:rotate-1" : ""}`}
+          >
+            <BookCover
+              title={w.title}
+              author=""
+              src={w.cover_url}
+              color={w.cover_color}
+              sizes="(min-width: 640px) 160px, 30vw"
+            />
+          </ShelfMenuBook>
+          <div aria-hidden className="h-3 bg-[#8A6A4A] shadow-[0_8px_14px_-6px_rgba(31,27,22,0.6)] dark:bg-[#6E543B]" />
+          <Link href={`/books/${w.id}`} className="mt-4 px-2 text-center hover:text-accent">
+            <span className="block font-display text-lg leading-tight">{w.title}</span>
+            {w.ratings_count === 0 ? null : (
+              <span className="text-xs text-muted">★ {formatRating(Number(w.avg_rating))}</span>
+            )}
+          </Link>
         </div>
       ))}
     </div>
