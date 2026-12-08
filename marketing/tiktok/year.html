@@ -1,0 +1,122 @@
+<!doctype html>
+<!--
+  Three tall (1080×1920) TikTok photo-post slides: the year in books (December 2026). The URL hash picks one.
+  Everything important sits inside TikTok's safe area: clear of the top ~180px (tabs),
+  the right ~150px (like/comment buttons) and the bottom ~420px (caption).
+  Render from the repo root:
+    swiftc -O marketing/facebook/render.swift -o /tmp/render
+    /tmp/render "marketing/tiktok/year.html#1" marketing/tiktok/year/slide-1.png 1080 1920
+    /tmp/render "marketing/tiktok/year.html#2" marketing/tiktok/year/slide-2.png 1080 1920
+    /tmp/render "marketing/tiktok/year.html#3" marketing/tiktok/year/slide-3.png 1080 1920
+  Phones and the cut-out card are the real simulator captures in ../app-store/captures/. The notes list on slide 1 is drawn.
+  Caption is in year-post.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Caveat:wght@600&display=block" rel="stylesheet">
+<style>
+  :root { --green: #2D4A3E; --paper: #FAF6EE; --vellum: #F3ECDF; --ink: #1F1B16; --gold: #E0B872; --gilt: #B8893A;
+          --oxblood: #8B3A2B; --blush: #F4E0DF; --aubergine: #5B3A5E; --ink-blue: #2F4A66; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+  .slide { display: none; position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+  .slide.on { display: block; }
+  .dark  { color: var(--paper); background: radial-gradient(900px 800px at 30% 18%, rgba(224,184,114,.17), transparent 70%), var(--green); }
+  .light { color: var(--ink); background: radial-gradient(900px 800px at 30% 18%, rgba(184,137,58,.15), transparent 70%), var(--paper); }
+
+  .copy { position: absolute; left: 80px; right: 160px; top: 230px; }
+  .step { font-size: 26px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; color: var(--gold); }
+  .light .step { color: var(--oxblood); }
+  h2 { margin-top: 24px; font-family: "Instrument Serif", serif; font-weight: 400; font-size: 116px; line-height: .97; letter-spacing: -1px; }
+  h2 em { color: var(--gold); }
+  .light h2 em { color: var(--oxblood); }
+  .sub { margin-top: 30px; font-size: 38px; line-height: 1.35; font-weight: 500; opacity: .88; }
+
+  .brand { display: inline-flex; align-items: center; gap: 16px; font-family: "Instrument Serif", serif; font-size: 52px; }
+  .brand svg { width: 82px; height: 39px; }
+
+  .phone { position: absolute; padding: 14px; border-radius: 80px; background: #101010; box-shadow: 0 50px 110px rgba(0,0,0,.4); }
+  .phone img { display: block; width: 100%; border-radius: 67px; }
+
+  /* Slide 1: a messy notes-app list. */
+  .notes { position: absolute; left: 90px; width: 780px; background: #FFFDF6; border-radius: 40px; padding: 50px 56px 56px;
+           box-shadow: 0 40px 90px rgba(31,27,22,.2), 0 0 0 2px #EADFCB; }
+  .notes .head { display: flex; justify-content: space-between; font-size: 30px; font-weight: 700; color: #C9A227; }
+  .notes h3 { margin-top: 20px; font-size: 54px; font-weight: 800; letter-spacing: -1px; }
+  .notes li { list-style: none; margin-top: 22px; font-size: 40px; font-weight: 500; color: #3B342C; display: flex; gap: 18px; }
+  .notes li::before { content: "•"; color: #B9AE9C; }
+  .notes s { text-decoration-thickness: 4px; text-decoration-color: var(--oxblood); color: #9A8F80; }
+  .scrawl { position: absolute; font-family: "Caveat", cursive; font-size: 64px; color: var(--oxblood); white-space: nowrap; }
+
+  .cut { position: absolute; background: var(--vellum); border-radius: 34px; padding: 28px 32px; box-shadow: 0 34px 80px rgba(10,20,15,.45); }
+  .cut .win { position: relative; overflow: hidden; }
+  .cut .win img { position: absolute; display: block; }
+
+  .chip { position: absolute; white-space: nowrap; padding: 24px 40px; border-radius: 999px; font-size: 42px; font-weight: 600; box-shadow: 0 16px 34px rgba(10,20,15,.28); }
+  .c-paper { background: var(--paper); color: var(--ink); } .c-gold { background: var(--gold); color: var(--ink); }
+  .c-ox { background: var(--oxblood); color: var(--paper); } .c-blush { background: var(--blush); color: var(--ink); }
+
+  .badge { display: inline-flex; align-items: center; gap: 20px; padding: 22px 44px 22px 34px; border-radius: 24px; background: var(--ink); color: #fff;
+           box-shadow: 0 0 0 2px rgba(250,246,238,.25); }
+  .badge svg { width: 60px; height: 60px; }
+  .badge small { display: block; font-size: 22px; font-weight: 600; opacity: .8; }
+  .badge b { display: block; font-size: 42px; font-weight: 700; letter-spacing: -.5px; line-height: 1.05; }
+</style>
+</head>
+<body>
+  <!-- 1. The hook. -->
+  <section class="slide light" id="s1">
+    <div class="copy">
+      <div class="step">Dec 31, every year</div>
+      <h2>Me trying to remember <em>what I read</em> this year:</h2>
+    </div>
+    <div class="notes" style="top: 820px; transform: rotate(-2.5deg)">
+      <div class="head"><span>‹ Notes</span><span>Done</span></div>
+      <h3>books i read 2026??</h3>
+      <ul>
+        <li>the cozy coffee shop one</li>
+        <li><s>that dragon series</s> (only book 1?)</li>
+        <li>the circus one!!</li>
+        <li>??? my sister lent it to me</li>
+        <li>maybe 9? 14??</li>
+      </ul>
+    </div>
+    <div class="scrawl" style="left: 520px; top: 1470px; transform: rotate(-6deg)">it’s chaos 😭</div>
+  </section>
+
+  <!-- 2. The app keeps count. -->
+  <section class="slide dark" id="s2">
+    <div class="copy">
+      <div class="step">So I built an app</div>
+      <h2>Now it <em>counts for me.</em></h2>
+      <p class="sub">Every book I finish, every page I read.</p>
+    </div>
+    <div class="phone" style="width: 500px; left: 400px; top: 760px; transform: rotate(4deg)"><img src="../app-store/captures/4.png" alt=""></div>
+    <!-- 4.png (1320 wide): "YOUR SHELVES / 21 books / 11 finished in 2026 · 4,266 pages" is x 45–735, y 245–512. Shown at 0.95. -->
+    <div class="cut" style="left: 60px; top: 900px; transform: rotate(-3deg)">
+      <div class="win" style="width: 656px; height: 254px"><img src="../app-store/captures/4.png" alt="" style="width: 1254px; left: -43px; top: -233px"></div>
+    </div>
+  </section>
+
+  <!-- 3. The rest, and where to get it. -->
+  <section class="slide dark" id="s3" style="background: radial-gradient(900px 800px at 30% 18%, rgba(224,184,114,.2), transparent 70%), var(--oxblood)">
+    <div class="copy">
+      <div class="brand"><svg viewBox="12 34 76 36"><g fill="none" stroke="#E0B872" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg>Booksyde</div>
+      <h2 style="margin-top: 40px">It does the<br><em>fun stuff</em> too.</h2>
+    </div>
+    <div class="phone" style="width: 440px; left: 470px; top: 700px; transform: rotate(4deg)"><img src="../app-store/captures/3.png" alt=""></div>
+    <span class="chip c-paper" style="left: 70px; top: 790px; transform: rotate(-3deg)">☕ Books by mood</span>
+    <span class="chip c-gold" style="left: 100px; top: 950px; transform: rotate(2deg)">💬 Spoiler-free clubs</span>
+    <span class="chip c-blush" style="left: 60px; top: 1110px; transform: rotate(-2deg)">📥 Goodreads import</span>
+    <div style="position: absolute; left: 80px; top: 1330px">
+      <div class="badge"><svg viewBox="0 0 24 24" fill="#fff"><path d="M16.37 12.6c-.02-2.3 1.88-3.41 1.97-3.46-1.07-1.57-2.74-1.78-3.33-1.8-1.42-.14-2.77.84-3.49.84-.72 0-1.83-.82-3.01-.8-1.55.02-2.98.9-3.78 2.29-1.61 2.8-.41 6.94 1.16 9.21.77 1.11 1.68 2.36 2.88 2.31 1.16-.05 1.59-.75 2.99-.75 1.39 0 1.79.75 3.01.72 1.24-.02 2.03-1.13 2.79-2.25.88-1.29 1.24-2.54 1.26-2.6-.03-.01-2.42-.93-2.45-3.71zM14.08 5.85c.64-.77 1.07-1.85.95-2.92-.92.04-2.03.61-2.69 1.38-.59.68-1.1 1.77-.97 2.82 1.03.08 2.07-.52 2.71-1.28z"/></svg><div><small>Free on the</small><b>App Store</b></div></div>
+    </div>
+  </section>
+
+  <script>
+    const n = (location.hash || "#1").slice(1);
+    document.getElementById("s" + n).classList.add("on");
+  </script>
+</body>
+</html>
