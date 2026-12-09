@@ -1,6 +1,7 @@
 import {
   addClubRead,
   type CatalogBook,
+  clubInvitePath,
   type ClubDetail,
   type ClubMember,
   type ClubPost,
@@ -11,6 +12,7 @@ import {
   finishReading,
   formatRating,
   getClubBySlug,
+  getClubInviteToken,
   getClubPosts,
   getMembersProgress,
   joinClub,
@@ -24,7 +26,7 @@ import type { ReadingStatus } from '@booksyde/types';
 import { mixHex, palette, radii, spacing } from '@booksyde/theme';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { BookCover } from '@/components/book-cover';
@@ -33,8 +35,10 @@ import { DEFAULT_INK } from '@/constants/inks';
 import { DisplayFonts, MaxContentWidth, DisplayMaxScale } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
+import { AnalyticsEvent, capture as captureEvent } from '@/lib/analytics';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
+import { webUrl } from '@/lib/web-url';
 
 /*
  * A club: its name and colour, the book it's reading now, where each reader
@@ -152,6 +156,8 @@ function ClubView({ data, viewerId, onChange }: { data: Data; viewerId: string |
             </Text>
             <MembershipButton clubId={club.id} role={role} signedIn={viewerId !== null} onChange={onChange} />
             {role === 'owner' ? <Text style={{ color: theme.textSecondary, fontStyle: 'italic' }}>You started this club.</Text> : null}
+            {/* Nobody can find a private club, so its owner and moderators bring readers in by link. */}
+            {isAdmin && club.is_private ? <InviteButton clubId={club.id} clubName={club.name} slug={club.slug} /> : null}
           </View>
         </View>
 
@@ -287,6 +293,56 @@ function MembershipButton({
   return (
     <View style={{ alignItems: 'center', gap: spacing[1] }}>
       <Pill label={member ? 'Member ✓ · Leave' : 'Join the club'} kind={member ? 'outline' : 'primary'} busy={busy} onPress={toggle} />
+      {failed ? <Text style={{ color: theme.accent }}>That didn’t work. Try again?</Text> : null}
+    </View>
+  );
+}
+
+/**
+ * Owners and moderators of a private club share a secret link (to the website,
+ * which works for friends with or without the app). Anyone signed in who opens
+ * it can join. Resetting it makes links already sent stop working.
+ */
+function InviteButton({ clubId, clubName, slug }: { clubId: string; clubName: string; slug: string }) {
+  const theme = useTheme();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function share(reset = false) {
+    setFailed(false);
+    setBusy(true);
+    try {
+      const token = await getClubInviteToken(supabase!, clubId, { reset });
+      if (reset) captureEvent(AnalyticsEvent.ClubInviteReset, { slug });
+      const url = `${webUrl}${clubInvitePath(token)}`;
+      setBusy(false);
+      const result = await Share.share(
+        // iOS shows the url as a link preview; Android only sends the message, so it carries the url too.
+        Platform.OS === 'ios'
+          ? { message: `Join ${clubName}, my book club on Booksyde`, url }
+          : { message: `Join ${clubName}, my book club on Booksyde: ${url}` },
+        { subject: `Join ${clubName} on Booksyde` },
+      );
+      if (result.action === Share.sharedAction) {
+        captureEvent(AnalyticsEvent.ClubInviteShared, { method: 'share', slug, activity_type: result.activityType ?? null });
+      }
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function reset() {
+    if (await confirm('Make a new invite link?', 'New link', 'The old link will stop working. Nobody who already joined is removed.')) {
+      await share(true);
+    }
+  }
+
+  return (
+    <View style={{ alignItems: 'center', gap: spacing[1] }}>
+      <Pill label="Invite friends" kind="outline" busy={busy} onPress={() => share()} />
+      <Pill label="Reset invite link" kind="quiet" small disabled={busy} onPress={reset} />
       {failed ? <Text style={{ color: theme.accent }}>That didn’t work. Try again?</Text> : null}
     </View>
   );

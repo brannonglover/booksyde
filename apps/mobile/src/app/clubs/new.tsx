@@ -107,7 +107,7 @@ export default function NewClubScreen() {
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={{ color: theme.text, fontWeight: '700', fontSize: 16 }}>Make it private</Text>
             <Text style={{ color: theme.textSecondary, fontSize: 14, lineHeight: 20 }}>
-              Good for a buddy read. Only members can see a private club, and nobody can join it by themselves.
+              Good for a buddy read. Only members can see a private club. You’ll get a link to invite your friends.
             </Text>
           </View>
           <Switch value={isPrivate} onValueChange={setIsPrivate} trackColor={{ true: theme.primary }} accessibilityLabel="Make it private" />
