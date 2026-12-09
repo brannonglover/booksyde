@@ -41,6 +41,12 @@ export const AnalyticsEvent = {
   ClubCreated: "club_created",
   /** An owner deleting their club. */
   ClubDeleted: "club_deleted",
+  /** An owner or moderator copied or shared a club's invite link (`method`: "copy" or "share"). */
+  ClubInviteShared: "club_invite_shared",
+  /** An owner or moderator reset a club's invite link, so old ones stop working. */
+  ClubInviteReset: "club_invite_reset",
+  /** A reader joined a club through an invite link. */
+  ClubJoinedFromInvite: "club_joined_from_invite",
   /** Per batch of a Goodreads import (a big library arrives in several). */
   GoodreadsBatchImported: "goodreads_batch_imported",
   /** A story in "This week in books" (a chart move or a new release). */

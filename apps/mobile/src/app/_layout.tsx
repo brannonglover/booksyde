@@ -78,6 +78,7 @@ export default function RootLayout() {
         <Stack.Screen name="follows/[username]" options={{ title: '' }} />
         <Stack.Screen name="shelf/[status]" options={{ title: '' }} />
         <Stack.Screen name="clubs/[slug]" options={{ title: '' }} />
+        <Stack.Screen name="clubs/invite/[token]" options={{ title: '' }} />
         <Stack.Screen name="clubs/new" options={{ presentation: 'modal', title: 'Start a club', ...closeable }} />
         <Stack.Screen name="settings/profile" options={{ presentation: 'modal', title: 'Edit your bookplate', ...closeable }} />
         <Stack.Screen name="settings/email" options={{ presentation: 'modal', title: 'Email settings', ...closeable }} />

@@ -1,6 +1,6 @@
 "use server";
 
-import { clubInputSchema, createClub, fieldErrors } from "@booksyde/shared";
+import { clubInputSchema, clubInvitePath, createClub, fieldErrors, joinClubWithInvite } from "@booksyde/shared";
 import { redirect } from "next/navigation";
 import { AnalyticsEvent } from "@/lib/analytics";
 import { captureServerEvent } from "@/lib/analytics-server";
@@ -33,5 +33,25 @@ export async function startClub(_prev: ClubFormState, form: FormData): Promise<C
   // `idea`: the Clubs page starter it began from, if any (see lib/club-starters.ts).
   const idea = String(form.get("idea") ?? "") || null;
   captureServerEvent(auth.user.id, AnalyticsEvent.ClubCreated, { is_private: parsed.data.is_private, slug, idea });
+  redirect(`/clubs/${slug}`);
+}
+
+export type InviteJoinState = { error?: string };
+
+/** Join the club an invite link belongs to, then go to it. */
+export async function joinWithInvite(_prev: InviteJoinState, form: FormData): Promise<InviteJoinState> {
+  const token = String(form.get("token") ?? "");
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) redirect(`/sign-in?next=${encodeURIComponent(clubInvitePath(token))}`);
+
+  let slug: string | null;
+  try {
+    slug = await joinClubWithInvite(supabase, token);
+  } catch {
+    return { error: "We couldn’t add you to the club. Please try again." };
+  }
+  if (!slug) return { error: "This invite link doesn’t work anymore. Ask for a new one." };
+  captureServerEvent(auth.user.id, AnalyticsEvent.ClubJoinedFromInvite, { slug });
   redirect(`/clubs/${slug}`);
 }

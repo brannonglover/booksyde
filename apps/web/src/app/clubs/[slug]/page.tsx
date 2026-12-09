@@ -21,6 +21,7 @@ import { DEFAULT_INK } from "@/lib/inks";
 import { createClient } from "@/lib/supabase/server";
 import { DeleteClubButton } from "./delete-club-button";
 import { DeletePostButton, PostComposer } from "./discussion-client";
+import { InvitePanel } from "./invite-panel";
 import { MembershipButton } from "./membership-button";
 import { ProgressForm } from "./progress-form";
 import { ReadPicker, RemoveReadButton } from "./read-picker";
@@ -157,6 +158,12 @@ async function ClubView({ params, searchParams }: { params: Params; searchParams
             <MembershipButton clubId={club.id} role={role} signedIn={viewerId !== null} />
             {role === "owner" ? <span className="text-sm italic text-muted">You started this club.</span> : null}
           </div>
+          {/* Nobody can find a private club, so its owner and moderators bring readers in by link. */}
+          {isAdmin && club.is_private ? (
+            <div className="mt-5 flex w-full justify-center sm:justify-start">
+              <InvitePanel clubId={club.id} slug={club.slug} />
+            </div>
+          ) : null}
         </div>
       </section>
 
