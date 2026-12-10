@@ -39,6 +39,8 @@ export const AnalyticsEvent = {
   StartClubClicked: "start_club_clicked",
   /** Once a new club exists. */
   ClubCreated: "club_created",
+  /** An owner deleting their club. */
+  ClubDeleted: "club_deleted",
   /** Per batch of a Goodreads import (a big library arrives in several). */
   GoodreadsBatchImported: "goodreads_batch_imported",
   /** A story in "This week in books" (a chart move or a new release). */

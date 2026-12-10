@@ -19,6 +19,7 @@ import { BookCover } from "@/components/book-cover";
 import { Ornament, SectionHeading, SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { DEFAULT_INK } from "@/lib/inks";
 import { createClient } from "@/lib/supabase/server";
+import { DeleteClubButton } from "./delete-club-button";
 import { DeletePostButton, PostComposer } from "./discussion-client";
 import { MembershipButton } from "./membership-button";
 import { ProgressForm } from "./progress-form";
@@ -230,6 +231,13 @@ async function ClubView({ params, searchParams }: { params: Params; searchParams
                     </li>
                   ))}
                 </ul>
+              </section>
+            ) : null}
+
+            {role === "owner" ? (
+              <section className="flex flex-col gap-3 border-t border-border pt-6">
+                <p className="text-sm text-muted">Done with this club? Deleting it removes it for every member.</p>
+                <DeleteClubButton clubId={club.id} clubName={club.name} members={club.members.length} />
               </section>
             ) : null}
           </aside>

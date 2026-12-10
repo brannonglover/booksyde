@@ -230,6 +230,16 @@ export async function leaveClub(client: BooksydeClient, clubId: string) {
   if (error) throw error;
 }
 
+/**
+ * Delete a club for good, with its members, reads and posts (owners only; RLS
+ * enforces it). Throws if nothing was deleted, since RLS refuses silently.
+ */
+export async function deleteClub(client: BooksydeClient, clubId: string) {
+  const { data, error } = await client.from("clubs").delete().eq("id", clubId).select("id");
+  if (error) throw error;
+  if (!data?.length) throw new Error("Club not deleted: not found, or not yours");
+}
+
 /** Put a book on the club's reading list (owners and moderators only). */
 export async function addClubRead(client: BooksydeClient, input: ClubReadInput) {
   const parsed = clubReadInputSchema.parse(input);
