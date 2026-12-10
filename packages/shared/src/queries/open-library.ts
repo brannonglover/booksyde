@@ -160,7 +160,9 @@ export async function searchOpenLibrary(
   init?: RequestInit,
   { skipForgotten = false }: { skipForgotten?: boolean } = {},
 ) {
-  const q = query.trim();
+  // Open Library finds nothing for a query with "&" in it ("never & always helena greer"),
+  // though "and" finds "For Never & Always" by Helena Greer.
+  const q = query.replace(/&/g, " and ").replace(/\s+/g, " ").trim();
   if (q.length < 2) return [];
   const isbn = normalizeIsbn(q);
   if (isbn.length === 10 || isbn.length === 13) return search({ isbn, limit: String(limit) }, init);
