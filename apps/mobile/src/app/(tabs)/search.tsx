@@ -163,7 +163,8 @@ export default function SearchScreen() {
   }, [term, stacksWanted]);
   const stacksNow = stacksWanted && stacks?.term === term ? stacks : null;
   const tagName = (slug: string) => drawers.find((d) => d.slug === slug)?.name ?? slug;
-  const toggleTag = (slug: string) => setTags((t) => (t.includes(slug) ? t.filter((x) => x !== slug) : [...t, slug]));
+  // One chip at a time: tapping a chip swaps it in; tapping the chosen one clears it.
+  const toggleTag = (slug: string) => setTags((t) => (t.includes(slug) ? t.filter((x) => x !== slug) : [slug]));
 
   // Readers and authors go first when they're what the search found: no books,
   // or a handle typed with its @. Otherwise they follow the books.
@@ -563,7 +564,7 @@ function EmptyDrawer({
         {error
           ? 'We couldn’t reach the catalogue. Check your connection and try again.'
           : `${term ? `We couldn’t find “${term}” ${stacksChecked ? 'here or on Open Library' : 'on Booksyde'}. ` : ''}${
-              hasTags ? 'Try removing a filter or two, or browse by mood and genre.' : 'Try a shorter word, an author’s surname, or the ISBN on the back.'
+              hasTags ? 'Try another mood or genre, or clear the filter.' : 'Try a shorter word, an author’s surname, or the ISBN on the back.'
             }`}
       </Text>
       <Pressable onPress={onClear} style={[styles.emptyButton, { borderColor: theme.border }]}>

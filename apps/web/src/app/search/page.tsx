@@ -229,7 +229,7 @@ async function WiderStacks({ q, onFile, headline }: { q: string; onFile: BookLik
 
 type Drawer = Awaited<ReturnType<typeof getDrawers>>[number];
 
-/** Mood and genre chips that add to (or remove from) the current search. */
+/** Mood and genre chips: one at a time. Tapping a chip swaps it in; tapping the chosen one clears it. */
 function Narrow({ q, tags, drawers }: { q: string; tags: string[]; drawers: Drawer[] }) {
   const options = drawers.filter((d) => (d.kind === "mood" || d.kind === "genre") && (d.works > 0 || tags.includes(d.slug)));
   return (
@@ -238,7 +238,7 @@ function Narrow({ q, tags, drawers }: { q: string; tags: string[]; drawers: Draw
       {options.map((d) => {
         const on = tags.includes(d.slug);
         const ink = genreColor(d.slug);
-        const next = on ? tags.filter((t) => t !== d.slug) : [...tags, d.slug];
+        const next = on ? tags.filter((t) => t !== d.slug) : [d.slug];
         return (
           <Link
             key={d.slug}
@@ -284,13 +284,13 @@ function NoCards({ q, tags, stacksChecked = false }: { q: string; tags: string[]
       <p className="mx-auto mt-2 max-w-sm text-muted">
         {q ? <>We couldn&rsquo;t find &ldquo;{q}&rdquo; {stacksChecked ? "here or on Open Library" : "on Booksyde"}. </> : null}
         {tags.length
-          ? "Try removing a filter or two, or browse by mood and genre."
+          ? "Try another mood or genre, or clear the filter."
           : "Try a shorter word, an author’s surname, or the ISBN on the back."}
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-3 text-sm font-semibold">
         {tags.length && q ? (
           <Link href={hrefFor(q, [])} className="rounded-full bg-primary px-4 py-2 text-primary-text hover:opacity-90">
-            Search &ldquo;{q}&rdquo; without filters
+            Search &ldquo;{q}&rdquo; without the filter
           </Link>
         ) : null}
         <Link href="/search" className="rounded-full border border-border px-4 py-2 hover:bg-surface">
