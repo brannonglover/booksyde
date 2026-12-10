@@ -30,6 +30,8 @@ export async function startClub(_prev: ClubFormState, form: FormData): Promise<C
   } catch {
     return { error: "We couldn’t start your club. Please try again." };
   }
-  captureServerEvent(auth.user.id, AnalyticsEvent.ClubCreated, { is_private: parsed.data.is_private, slug });
+  // `idea`: the Clubs page starter it began from, if any (see lib/club-starters.ts).
+  const idea = String(form.get("idea") ?? "") || null;
+  captureServerEvent(auth.user.id, AnalyticsEvent.ClubCreated, { is_private: parsed.data.is_private, slug, idea });
   redirect(`/clubs/${slug}`);
 }

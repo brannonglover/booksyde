@@ -3,12 +3,15 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { clubStarter } from "@/lib/club-starters";
 import { createClient } from "@/lib/supabase/server";
 import { ClubForm } from "./club-form";
 
 export const metadata: Metadata = { title: "Start a club", robots: { index: false } };
 
-export default function NewClubPage() {
+type SearchParams = Promise<{ idea?: string | string[] }>;
+
+export default function NewClubPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="flex flex-1 flex-col">
       <SiteHeader />
@@ -23,7 +26,7 @@ export default function NewClubPage() {
           </p>
         </header>
         <Suspense fallback={<div className="h-[28rem] animate-pulse rounded-2xl bg-border/40" />}>
-          <SignedInForm />
+          <SignedInForm searchParams={searchParams} />
         </Suspense>
       </main>
       <SiteFooter />
@@ -31,11 +34,16 @@ export default function NewClubPage() {
   );
 }
 
-async function SignedInForm() {
+async function SignedInForm({ searchParams }: { searchParams: SearchParams }) {
   // Reads the session cookie, so it can only run at request time.
   await connection();
+  const { idea } = await searchParams;
+  // A starter idea from the Clubs page fills the form in; an unknown one is ignored.
+  const starter = clubStarter(typeof idea === "string" ? idea : undefined);
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) redirect("/sign-in?next=/clubs/new");
-  return <ClubForm />;
+  // Keep the idea through sign-in, so the form is still filled in afterwards.
+  const here = starter ? `/clubs/new?idea=${starter.id}` : "/clubs/new";
+  if (!auth.user) redirect(`/sign-in?next=${encodeURIComponent(here)}`);
+  return <ClubForm starter={starter} />;
 }

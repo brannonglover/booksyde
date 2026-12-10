@@ -35,6 +35,8 @@ export const AnalyticsEvent = {
   /** Following an author, to hear about their new books and news. */
   AuthorFollowed: "author_followed",
   AuthorUnfollowed: "author_unfollowed",
+  /** A "start a club" button or starter idea on the Clubs page (`location`, and `idea` for a starter). */
+  StartClubClicked: "start_club_clicked",
   /** Once a new club exists. */
   ClubCreated: "club_created",
   /** Per batch of a Goodreads import (a big library arrives in several). */

@@ -4,20 +4,22 @@ import { clubSlug } from "@booksyde/shared";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { Field, FormError, SubmitButton } from "@/app/(auth)/fields";
+import type { ClubStarter } from "@/lib/club-starters";
 import { DEFAULT_INK, inks } from "@/lib/inks";
 import { type ClubFormState, startClub } from "../actions";
 
-export function ClubForm() {
+export function ClubForm({ starter }: { starter?: ClubStarter }) {
   const [state, action] = useActionState<ClubFormState, FormData>(startClub, {});
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [ink, setInk] = useState<string>(DEFAULT_INK);
-  const [isPrivate, setIsPrivate] = useState(false);
+  const [name, setName] = useState(starter?.name ?? "");
+  const [description, setDescription] = useState(starter?.description ?? "");
+  const [ink, setInk] = useState<string>(starter?.ink ?? DEFAULT_INK);
+  const [isPrivate, setIsPrivate] = useState(starter?.isPrivate ?? false);
 
   return (
     <div className="grid gap-12 lg:grid-cols-[1fr_20rem]">
       <form action={action} className="flex flex-col gap-6" noValidate>
         <FormError message={state.error} />
+        {starter ? <input type="hidden" name="idea" value={starter.id} /> : null}
         <Field
           label="Club name"
           name="name"

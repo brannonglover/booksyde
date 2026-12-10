@@ -5,6 +5,8 @@ import { connection } from "next/server";
 import { cache, Suspense } from "react";
 import { ClubCard } from "@/components/club-card";
 import { Ornament, SectionHeading, SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { AnalyticsEvent, track } from "@/lib/analytics";
+import { clubStarters } from "@/lib/club-starters";
 import { hasSupabaseEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
@@ -31,6 +33,7 @@ export default function ClubsPage() {
           </p>
           <Link
             href="/clubs/new"
+            {...track(AnalyticsEvent.StartClubClicked, { location: "clubs_header" })}
             className="mt-8 inline-block rounded-full bg-primary px-7 py-3 font-semibold text-primary-text shadow-[0_10px_24px_-14px_rgba(31,27,22,0.7)] hover:opacity-90"
           >
             Start a club
@@ -87,6 +90,9 @@ async function PublicClubs() {
   const mineIds = new Set(mine.map((c) => c.id));
   const open = clubs.filter((c) => !mineIds.has(c.id));
 
+  // Nothing to join and nothing of their own: make starting the first club the obvious next step.
+  if (!open.length && !mineIds.size) return <FirstClub />;
+
   return (
     <section className="flex flex-col gap-8">
       <SectionHeading numeral={mineIds.size ? "II" : "I"}>Open clubs</SectionHeading>
@@ -100,13 +106,75 @@ async function PublicClubs() {
         </ClubGrid>
       ) : (
         <p className="rounded-2xl border border-dashed border-border px-6 py-8 text-center text-muted">
-          {mineIds.size ? "No other open clubs right now. " : "No open clubs yet. "}
-          <Link href="/clubs/new" className="font-semibold text-accent hover:underline">
+          No other open clubs right now.{" "}
+          <Link
+            href="/clubs/new"
+            {...track(AnalyticsEvent.StartClubClicked, { location: "clubs_empty_note" })}
+            className="font-semibold text-accent hover:underline"
+          >
             Start one
           </Link>{" "}
           and others can join.
         </p>
       )}
+    </section>
+  );
+}
+
+const steps = [
+  { title: "Pick a book", body: "Choose what you’re reading together, with dates if you like a schedule." },
+  { title: "Read at your pace", body: "Everyone logs the page they’re on, so you can see who’s ahead." },
+  { title: "Talk without spoilers", body: "Tag a post with the page it gives away. Readers behind you won’t see it yet." },
+];
+
+/** When there are no clubs at all: what a club is, and three ideas that open the form filled in. */
+function FirstClub() {
+  return (
+    <section className="flex flex-col gap-12">
+      <div className="rounded-3xl border border-dashed border-border px-6 py-10 text-center sm:px-10">
+        <p className="font-display text-3xl leading-tight sm:text-4xl">
+          No clubs yet. <em className="text-accent">Yours could be the first.</em>
+        </p>
+        <p className="mx-auto mt-3 max-w-xl text-muted">
+          Readers who come by will see it here and can join in. It takes a minute, and you can pick the book after.
+        </p>
+        <ol className="mx-auto mt-10 grid max-w-4xl gap-6 text-left sm:grid-cols-3">
+          {steps.map((step, i) => (
+            <li key={step.title} className="flex gap-4">
+              <span className="font-display text-3xl leading-none text-highlight">{i + 1}</span>
+              <span>
+                <span className="block font-semibold">{step.title}</span>
+                <span className="text-sm text-muted">{step.body}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div className="flex flex-col gap-8">
+        <SectionHeading numeral="I">Start with an idea</SectionHeading>
+        <ClubGrid>
+          {clubStarters.map((idea) => (
+            <li key={idea.id}>
+              <Link
+                href={`/clubs/new?idea=${idea.id}`}
+                {...track(AnalyticsEvent.StartClubClicked, { location: "clubs_starter", idea: idea.id })}
+                className="group flex h-full overflow-hidden rounded-2xl border border-border bg-surface transition hover:-translate-y-0.5 hover:shadow-[0_18px_30px_-22px_rgba(31,27,22,0.6)]"
+              >
+                <span aria-hidden className="w-2.5 shrink-0" style={{ background: idea.ink }} />
+                <span className="flex min-w-0 flex-1 flex-col p-5">
+                  <span className="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
+                    {idea.isPrivate ? "🔒 Private" : "Open to all"}
+                  </span>
+                  <span className="mt-2 font-display text-3xl leading-none group-hover:text-accent">{idea.label}</span>
+                  <span className="mt-2 text-sm text-muted">{idea.pitch}</span>
+                  <span className="mt-auto pt-5 text-sm font-semibold text-accent">Start this club →</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ClubGrid>
+      </div>
     </section>
   );
 }
