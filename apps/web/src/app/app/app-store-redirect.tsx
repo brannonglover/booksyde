@@ -3,6 +3,7 @@
 import posthog from "posthog-js";
 import { useEffect, useRef } from "react";
 import { AnalyticsEvent } from "@/lib/analytics";
+import { MetaEvent, trackMeta } from "@/lib/meta";
 import { APP_STORE_URL } from "@/lib/site";
 
 /**
@@ -73,7 +74,9 @@ export function AppStoreRedirect() {
         { send_instantly: true, transport: "sendBeacon" },
       );
     }
-    // A moment for PostHog to send, then off to the App Store.
+    // Ads optimized for this event find people who go on to the App Store, not just clickers.
+    trackMeta(MetaEvent.AppStoreClick, { campaign: new URL(store).searchParams.get("ct") });
+    // A moment for PostHog and the Pixel to send, then off to the App Store.
     const timer = setTimeout(() => window.location.replace(store), 400);
     return () => clearTimeout(timer);
   }, []);

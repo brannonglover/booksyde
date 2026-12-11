@@ -10,6 +10,7 @@ import { EmailCodeStep } from "../email-code";
 import { Field, FormError, SubmitButton } from "../fields";
 import { AnalyticsEvent } from "@/lib/analytics";
 import { readGuestShelf } from "@/lib/guest-shelf";
+import { MetaEvent, trackMeta } from "@/lib/meta";
 import { setDraft } from "./draft-profile";
 
 /*
@@ -40,6 +41,7 @@ function SignUpSteps({ next, onStartOver }: { next: string; onStartOver: () => v
     if (started.current || !(e.target instanceof HTMLInputElement) || e.target.type === "hidden") return;
     started.current = true;
     if (posthog.__loaded) posthog.capture(AnalyticsEvent.SignUpStarted, { field: e.target.name });
+    trackMeta(MetaEvent.Lead);
   }
 
   // Keep the profile preview in step with the form.

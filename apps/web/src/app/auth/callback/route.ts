@@ -3,6 +3,7 @@ import { after, type NextRequest, NextResponse } from "next/server";
 import { AnalyticsEvent } from "@/lib/analytics";
 import { captureServerEvent } from "@/lib/analytics-server";
 import { FLASH_COOKIE, type FlashKind } from "@/lib/flash";
+import { sendMetaSignUp } from "@/lib/meta-server";
 import { createClient } from "@/lib/supabase/server";
 import { welcomeQuietly } from "@/lib/welcome";
 
@@ -37,6 +38,8 @@ export async function GET(request: NextRequest) {
       if ((isNewSignup || isNewOAuth) && data.user) {
         const userId = data.user.id;
         after(() => welcomeQuietly(userId));
+        const method = isOAuth ? (searchParams.get("provider") === "google" ? "google" : "apple") : "email_confirmation";
+        await sendMetaSignUp({ userId, email: data.user.email, method });
       }
       // Password-reset links land here too; those aren't counted as sign-ins.
       if (data.user && next !== "/update-password") {

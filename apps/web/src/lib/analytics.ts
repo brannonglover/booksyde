@@ -24,6 +24,24 @@ export const ANALYTICS_HOSTS = ["www.booksyde.co", "booksyde.co"];
 export const NO_TRACK_PARAM = "notrack";
 export const NO_TRACK_STORAGE_KEY = "booksyde:notrack";
 
+/**
+ * Browser only: true on the live site, in a browser that hasn't opted out with
+ * `?notrack`. Also reads the switch from the URL and remembers it. Used by
+ * PostHog (instrumentation-client.ts) and the Meta Pixel (components/meta-pixel.tsx).
+ */
+export function trackingAllowed() {
+  if (!ANALYTICS_HOSTS.includes(window.location.hostname)) return false;
+  const choice = new URLSearchParams(window.location.search).get(NO_TRACK_PARAM);
+  try {
+    if (choice === "off") localStorage.removeItem(NO_TRACK_STORAGE_KEY);
+    else if (choice !== null) localStorage.setItem(NO_TRACK_STORAGE_KEY, "1");
+    return localStorage.getItem(NO_TRACK_STORAGE_KEY) === null;
+  } catch {
+    // Storage blocked: the switch can't stick, but still honour it on this page.
+    return choice === null || choice === "off";
+  }
+}
+
 // Event names live in @booksyde/shared so the app sends the same ones.
 export { AnalyticsEvent, type AnalyticsEventName } from "@booksyde/shared";
 

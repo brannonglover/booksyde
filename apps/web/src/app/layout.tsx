@@ -4,6 +4,7 @@ import { toCssVariables } from "@booksyde/theme";
 import { TrackClicks } from "@/components/analytics";
 import { FlashToast } from "@/components/flash-toast";
 import { GuestShelfSync } from "@/components/guest-shelf-sync";
+import { MetaPixel } from "@/components/meta-pixel";
 import { APP_STORE_ID, isProduction, siteUrl } from "@/lib/site";
 import { seasonInitScript, themeInitScript } from "@/lib/theme-script";
 import "./globals.css";
@@ -45,6 +46,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <FlashToast />
         <GuestShelfSync />
         <TrackClicks />
+        <MetaPixel />
       </body>
     </html>
   );

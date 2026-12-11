@@ -17,11 +17,14 @@ import { SUPPORT_EMAIL } from "@/lib/site";
  * - PostHog: website page views, clicks and session recordings (typed text hidden),
  *   and the app's screens and actions; signed-in readers are linked by id and email.
  *   Honours ?notrack. Also the optional "how did you find Booksyde?" answer.
+ * - Meta Pixel + Conversions API: only for visitors who arrived from our Facebook/Instagram
+ *   ads (lib/meta.ts): page views, App Store hand-off, sign-up start, and a new account
+ *   (hashed email and id). Honours ?notrack.
  * - Resend: the monthly "next read" email.
  * - Claude (Anthropic): reads book details to suggest starting moods. No reader data.
  */
 
-const LAST_UPDATED = "December 8, 2026";
+const LAST_UPDATED = "December 11, 2026";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
@@ -115,8 +118,8 @@ export default function PrivacyPage() {
             </li>
             <li>
               We use these details only to create and sign in to your account, fill in your profile’s name and photo
-              (which you can change), and email you about your account. We don’t sell them, use them for ads, or share
-              them with anyone except the services below that run Booksyde.
+              (which you can change), and email you about your account. We don’t sell them or use them for ads, and
+              share them only with the services below that run Booksyde.
             </li>
             <li>
               Booksyde’s use and transfer of information received from Google APIs adheres to the{" "}
@@ -146,8 +149,10 @@ export default function PrivacyPage() {
         <Section title="How we use it">
           <p>
             To run Booksyde: keep your shelves, show your profile and posts to the readers you’ve chosen, suggest books
-            from what you’ve read, and send the emails you’ve asked for. We don’t show ads, we don’t sell or rent your
-            information, and we don’t track you across other companies’ apps or websites.
+            from what you’ve read, and send the emails you’ve asked for. We don’t show ads, and we don’t sell or rent your
+            information. We advertise Booksyde on Facebook and Instagram; if you came to us from one of those ads, we
+            let Meta know when you visit pages and if you join, as described below. Otherwise we don’t share what you do
+            here with other companies’ apps or websites.
           </p>
         </Section>
 
@@ -188,6 +193,12 @@ export default function PrivacyPage() {
               recordings.
             </li>
             <li>
+              <strong>Meta</strong> (Facebook and Instagram), only if you arrived from one of our ads there: we tell it
+              which pages you visit, and if you join, that a new account was made, with a scrambled (hashed) copy of
+              your email so it can match you to the ad. This tells our ads who to reach. Nothing about your reading or
+              shelves is sent, and visitors who didn’t come from our ads never load Meta’s code.
+            </li>
+            <li>
               <strong>Anthropic</strong> helps suggest a book’s starting moods from its description. It only sees
               details about books, never anything about you.
             </li>
@@ -201,7 +212,8 @@ export default function PrivacyPage() {
         <Section title="Cookies">
           <p>
             The website uses cookies to keep you signed in. It also keeps a few things in your browser’s storage: your
-            light or dark theme, and an identifier our analytics uses to count visits. To switch analytics and visit
+            light or dark theme, and an identifier our analytics uses to count visits. If you came from one of our
+            Facebook or Instagram ads, Meta’s code also sets its own cookies. To switch analytics, Meta’s code and visit
             recording off in your browser, visit{" "}
             <Link href="/?notrack" className="text-accent underline underline-offset-4">
               booksyde.co/?notrack
