@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Instrument_Serif, Plus_Jakarta_Sans } from "next/font/google";
+import { Suspense } from "react";
 import { toCssVariables } from "@booksyde/theme";
 import { TrackClicks } from "@/components/analytics";
 import { FlashToast } from "@/components/flash-toast";
@@ -46,7 +47,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <FlashToast />
         <GuestShelfSync />
         <TrackClicks />
-        <MetaPixel />
+        {/* It reads the URL (usePathname), which the build only allows inside a Suspense boundary. */}
+        <Suspense fallback={null}>
+          <MetaPixel />
+        </Suspense>
       </body>
     </html>
   );
