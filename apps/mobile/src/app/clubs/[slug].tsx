@@ -24,9 +24,22 @@ import {
 } from '@booksyde/shared';
 import type { ReadingStatus } from '@booksyde/types';
 import { mixHex, palette, radii, spacing } from '@booksyde/theme';
-import { Link, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Link, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  AppState,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { BookCover } from '@/components/book-cover';
@@ -94,6 +107,33 @@ export default function ClubScreen() {
     [String(slug), viewerId, sessionLoading],
   );
 
+  // Pull to refresh: the spinner shows until the reload it started lands.
+  const [pulling, setPulling] = useState(false);
+  if (pulling && !loading) setPulling(false);
+  const onRefresh = useCallback(() => {
+    setPulling(true);
+    reload();
+  }, [reload]);
+
+  // Back on this screen, or back in the app: catch up on what was posted meanwhile.
+  const seen = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (seen.current) reload();
+      seen.current = true;
+    }, [reload]),
+  );
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') reload();
+    });
+    return () => sub.remove();
+  }, [reload]);
+
+  // While a member has the club open, new posts arrive on their own.
+  const isMember = Boolean(data && data.club.members.some((m) => m.userId === viewerId));
+  useLivePosts(isMember ? data!.club.id : null, reload);
+
   if (!supabase || error || data === null) {
     return (
       <View style={[styles.center, { backgroundColor: theme.background }]}>
@@ -113,10 +153,50 @@ export default function ClubScreen() {
       </View>
     );
   }
-  return <ClubView data={data} viewerId={viewerId} onChange={reload} />;
+  return <ClubView data={data} viewerId={viewerId} onChange={reload} refreshing={pulling && loading} onRefresh={onRefresh} />;
 }
 
-function ClubView({ data, viewerId, onChange }: { data: Data; viewerId: string | null; onChange: () => void }) {
+/**
+ * Call `onPost` when someone posts in (or edits a post in) the club, through
+ * Supabase Realtime. Row-level security still applies, so only members hear
+ * about posts. Bursts are folded into one call. Deletes aren't sent (Realtime
+ * can't filter them by club); they show on the next refresh.
+ */
+function useLivePosts(clubId: string | null, onPost: () => void) {
+  useEffect(() => {
+    if (!clubId || !supabase) return;
+    const client = supabase;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const nudge = () => {
+      clearTimeout(timer);
+      timer = setTimeout(onPost, 400);
+    };
+    const filter = `club_id=eq.${clubId}`;
+    const channel = client
+      .channel(`club-posts:${clubId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'club_posts', filter }, nudge)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'club_posts', filter }, nudge)
+      .subscribe();
+    return () => {
+      clearTimeout(timer);
+      void client.removeChannel(channel);
+    };
+  }, [clubId, onPost]);
+}
+
+function ClubView({
+  data,
+  viewerId,
+  onChange,
+  refreshing,
+  onRefresh,
+}: {
+  data: Data;
+  viewerId: string | null;
+  onChange: () => void;
+  refreshing: boolean;
+  onRefresh: () => void;
+}) {
   const theme = useTheme();
   const { club, progress, posts } = data;
   const role = club.members.find((m) => m.userId === viewerId)?.role ?? null;
@@ -132,7 +212,11 @@ function ClubView({ data, viewerId, onChange }: { data: Data; viewerId: string |
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: theme.background }} keyboardVerticalOffset={96}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: spacing[8] }}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: spacing[8] }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.textSecondary} />}
+      >
         {/* The club's own colour, washed into the page behind its name */}
         <View style={[styles.hero, { backgroundColor: mixHex(theme.background, ink, 0.14), borderBottomColor: theme.border }]}>
           <View style={styles.heroInner}>
