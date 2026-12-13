@@ -1,8 +1,21 @@
 import { coverUrl, mixHex, palette } from '@booksyde/theme';
 import { Image } from 'expo-image';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { DisplayFonts } from '@/constants/theme';
+import { webUrl } from '@/lib/web-url';
+
+/**
+ * Covers come through the website's /api/cover, which keeps a copy on Vercel's
+ * network: Open Library takes 1–2 seconds per cover, the copy a fraction of that.
+ * Small covers ask Open Library for its medium size (180px wide, plenty for 60pt
+ * on a 3x screen) rather than the large one.
+ */
+function cachedCover(url: string, width: number): string {
+  const sized = width <= 60 ? url.replace(/^(https:\/\/covers\.openlibrary\.org\/b\/[a-z]+\/[^/]+)-L\.jpg$/, '$1-M.jpg') : url;
+  return `${webUrl}/api/cover?url=${encodeURIComponent(sized)}`;
+}
 
 type BookCoverProps = {
   title: string;
@@ -18,12 +31,16 @@ type BookCoverProps = {
 
 /** A book cover in a clean frame: real cover art when we have it, a simple typeset cover when we don't. */
 export function BookCover({ title, author, width, src, coverId, color }: BookCoverProps) {
-  const url = src ?? (coverId ? coverUrl(coverId, 'M') : null);
+  const original = src ?? (coverId ? coverUrl(coverId, width <= 60 ? 'M' : 'L') : null);
+  const url = original ? cachedCover(original, width) : null;
+  // A cover that won't load shows the typeset cover rather than an empty frame.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   return (
     <View style={[styles.frame, { width }]}>
-      {url ? (
+      {url && url !== failedUrl ? (
         <Image
           source={url}
+          onError={() => setFailedUrl(url)}
           style={styles.image}
           contentFit="cover"
           transition={200}
