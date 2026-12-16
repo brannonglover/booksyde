@@ -11,6 +11,7 @@ import { MoodVote } from "@/components/mood-vote";
 import { Bookshelf } from "@/components/bookshelf";
 import { ReviewBody } from "@/components/review-body";
 import { ShelfButton } from "@/components/shelf-button";
+import { YourReview } from "@/components/your-review";
 import { Ornament, SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { ShelfBook } from "@/components/shelf-book";
 import { Stars } from "@/components/stars";
@@ -195,6 +196,7 @@ async function BookDetail({ params }: { params: Params }) {
 
               <div className="mt-8 w-full max-w-xs">
                 <ShelfButton workId={book.id} />
+                <YourReview workId={book.id} />
               </div>
             </div>
           </div>

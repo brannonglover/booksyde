@@ -91,6 +91,8 @@ export function ShelfButton({ workId }: { workId: string }) {
         else captureEvent(AnalyticsEvent.BookUnshelved, { previous_status: status, work_id: workId });
       }
       setStatus(next);
+      // Lets the rating card below appear as soon as the book is marked read.
+      window.dispatchEvent(new CustomEvent<ShelfChangedDetail>(SHELF_CHANGED_EVENT, { detail: { workId, status: next } }));
     } catch (e) {
       setNote(e instanceof Error && /signed in/i.test(e.message) ? "signed-out" : "error");
     } finally {
