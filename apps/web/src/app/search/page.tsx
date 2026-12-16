@@ -24,6 +24,8 @@ import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { AnalyticsEvent, track } from "@/lib/analytics";
 import { DEFAULT_INK, inkBorder, inkVars } from "@/lib/inks";
 import { getBrowseDrawers, getDrawers, parseSearch, searchEverything, searchWiderStacks } from "@/lib/catalog";
+import { createClient } from "@/lib/supabase/server";
+import { MoreWays } from "./more-ways";
 import { RequestSlip } from "./request-slip";
 import { SearchBox } from "./search-box";
 
@@ -97,7 +99,7 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
 
   const drawers = await getDrawers();
 
-  const { books, authors, readers } = await searchEverything(q, tags);
+  const [{ books, authors, readers }, signedIn] = await Promise.all([searchEverything(q, tags), isSignedIn()]);
   const tagName = (slug: string) => drawers.find((d) => d.slug === slug)?.name ?? slug;
   const filedUnder = [q ? `“${q}”` : null, ...tags.map(tagName)].filter(Boolean).join(" + ");
   const nothing = books.length === 0 && authors.length === 0 && readers.length === 0;
@@ -161,8 +163,16 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
           />
         </Suspense>
       ) : null}
+
+      {q && tags.length === 0 ? <MoreWays q={q} signedIn={signedIn} headline={books.length === 0} /> : null}
     </div>
   );
+}
+
+async function isSignedIn() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  return Boolean(data.user);
 }
 
 function authorNames(book: CatalogBook) {
@@ -285,7 +295,9 @@ function NoCards({ q, tags, stacksChecked = false }: { q: string; tags: string[]
         {q ? <>We couldn&rsquo;t find &ldquo;{q}&rdquo; {stacksChecked ? "here or on Open Library" : "on Booksyde"}. </> : null}
         {tags.length
           ? "Try another mood or genre, or clear the filter."
-          : "Try a shorter word, an author’s surname, or the ISBN on the back."}
+          : stacksChecked
+            ? "Try a shorter word or an author’s surname, or ask the librarian below."
+            : "Try a shorter word, an author’s surname, or the ISBN on the back."}
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-3 text-sm font-semibold">
         {tags.length && q ? (
