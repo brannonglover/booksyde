@@ -244,6 +244,27 @@ export async function upsertReview(client: BooksydeClient, input: ReviewInput) {
   return data;
 }
 
+/** The signed-in reader's own review of a work (stars and/or note); null if none, or signed out. */
+export async function getMyReview(client: BooksydeClient, workId: string) {
+  const { data: auth } = await client.auth.getUser();
+  if (!auth.user) return null;
+  const { data, error } = await client
+    .from("reviews")
+    .select("id, rating, body, has_spoilers")
+    .eq("user_id", auth.user.id)
+    .eq("work_id", workId)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+/** Remove the signed-in reader's review of a work: their stars and their note. */
+export async function deleteMyReview(client: BooksydeClient, workId: string) {
+  const userId = await requireUserId(client);
+  const { error } = await client.from("reviews").delete().eq("user_id", userId).eq("work_id", workId);
+  if (error) throw error;
+}
+
 export async function getWorkReviews(client: BooksydeClient, workId: string, limit = 20) {
   const { data, error } = await client
     .from("reviews")

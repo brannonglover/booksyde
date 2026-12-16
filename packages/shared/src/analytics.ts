@@ -28,6 +28,9 @@ export const AnalyticsEvent = {
   /** A book put on a shelf, or moved between shelves (want to read → reading → read). */
   BookShelved: "book_shelved",
   BookUnshelved: "book_unshelved",
+  /** A reader's stars and/or note on a book (`rating`, `has_note`, `first` for a new review). */
+  BookReviewed: "book_reviewed",
+  BookReviewRemoved: "book_review_removed",
   /** A visitor's books, shelved before they joined, moved onto their new account. */
   GuestShelfSaved: "guest_shelf_saved",
   /** Following a reader (a request, for a private profile). */
