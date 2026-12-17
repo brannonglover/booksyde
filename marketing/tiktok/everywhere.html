@@ -1,0 +1,129 @@
+<!doctype html>
+<!--
+  Three tall (1080×1920) TikTok photo-post slides: Booksyde on the web and on iPhone (December 2026). The URL hash picks one.
+  Everything important sits inside TikTok's safe area: clear of the top ~180px (tabs),
+  the right ~150px (like/comment buttons) and the bottom ~420px (caption).
+  Render from the repo root:
+    swiftc -O marketing/facebook/render.swift -o /tmp/render
+    /tmp/render "marketing/tiktok/everywhere.html#1" marketing/tiktok/everywhere/slide-1.png 1080 1920
+    /tmp/render "marketing/tiktok/everywhere.html#2" marketing/tiktok/everywhere/slide-2.png 1080 1920
+    /tmp/render "marketing/tiktok/everywhere.html#3" marketing/tiktok/everywhere/slide-3.png 1080 1920
+  Website screens are the live-site captures in ../facebook/website/captures/ (search-cozy*, 2026-12-08, holiday theme);
+  app screens are the simulator captures in ../app-store/captures/.
+  Caption is in everywhere-post.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Caveat:wght@600&display=block" rel="stylesheet">
+<style>
+  :root { --walnut: #2B2622; --green: #2D4A3E; --paper: #FAF6EE; --ink: #1F1B16; --gold: #E0B872;
+          --oxblood: #8B3A2B; --coral: #EC7B6E; --mint: #B7D4C0; --blush: #F4E0DF; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+  .slide { display: none; position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+  .slide.on { display: block; }
+  .light  { color: var(--ink); background: radial-gradient(900px 800px at 30% 18%, rgba(184,137,58,.15), transparent 70%), var(--paper); }
+  .walnut { color: var(--paper); background: radial-gradient(900px 800px at 30% 18%, rgba(236,123,110,.13), transparent 70%), var(--walnut); }
+  .green  { color: var(--paper); background: radial-gradient(900px 800px at 30% 18%, rgba(224,184,114,.18), transparent 70%), var(--green); }
+
+  .copy { position: absolute; left: 80px; right: 160px; top: 230px; }
+  .step { font-size: 26px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; color: var(--gold); }
+  .light .step { color: var(--oxblood); } .walnut .step { color: var(--coral); }
+  h2 { margin-top: 24px; font-family: "Instrument Serif", serif; font-weight: 400; font-size: 116px; line-height: .97; letter-spacing: -1px; }
+  h2 em { color: var(--gold); }
+  .light h2 em { color: var(--oxblood); } .walnut h2 em { color: var(--coral); }
+  .sub { margin-top: 30px; font-size: 38px; line-height: 1.35; font-weight: 500; opacity: .88; }
+
+  .brand { display: inline-flex; align-items: center; gap: 16px; font-family: "Instrument Serif", serif; font-size: 52px; }
+  .brand svg { width: 82px; height: 39px; }
+
+  .browser { position: absolute; border-radius: 26px; overflow: hidden; background: #3A332D;
+             box-shadow: 0 44px 100px rgba(31,27,22,.4), 0 0 0 1.5px rgba(255,255,255,.08); }
+  .bar { height: 58px; display: flex; align-items: center; gap: 12px; padding: 0 24px; background: #3A332D; }
+  .bar i { width: 16px; height: 16px; border-radius: 50%; }
+  .bar i:nth-child(1) { background: #E06C5F; } .bar i:nth-child(2) { background: #E0B872; } .bar i:nth-child(3) { background: #8DBF8F; }
+  .url { margin-left: 20px; flex: 1; height: 38px; border-radius: 10px; background: #2B2622; display: flex; align-items: center; justify-content: center;
+         gap: 10px; font-size: 22px; font-weight: 600; color: rgba(250,246,238,.85); }
+  .url svg { width: 15px; height: 16px; }
+  .shot { position: relative; overflow: hidden; } .shot img { position: absolute; display: block; }
+
+  .phone { position: absolute; padding: 14px; border-radius: 80px; background: #101010; box-shadow: 0 50px 110px rgba(0,0,0,.4); }
+  .phone img { display: block; width: 100%; border-radius: 67px; }
+  .phone .crop { aspect-ratio: 1170 / 2532; overflow: hidden; border-radius: 67px; }
+  .phone .crop img { border-radius: 0; }
+
+  .scrawl { position: absolute; font-family: "Caveat", cursive; font-size: 64px; color: var(--oxblood); white-space: nowrap; }
+  .chip { position: absolute; white-space: nowrap; padding: 24px 40px; border-radius: 999px; font-size: 42px; font-weight: 600; box-shadow: 0 16px 34px rgba(10,20,15,.28); }
+  .c-paper { background: var(--paper); color: var(--ink); } .c-gold { background: var(--gold); color: var(--ink); }
+  .c-mint { background: var(--mint); color: var(--ink); } .c-blush { background: var(--blush); color: var(--ink); }
+  .c-coral { background: var(--coral); color: var(--ink); }
+
+  .badge { display: inline-flex; align-items: center; gap: 20px; padding: 22px 44px 22px 34px; border-radius: 24px; background: #000; color: #fff;
+           box-shadow: 0 0 0 2px rgba(250,246,238,.25); }
+  .badge svg { width: 60px; height: 60px; }
+  .badge small { display: block; font-size: 22px; font-weight: 600; opacity: .8; }
+  .badge b { display: block; font-size: 42px; font-weight: 700; letter-spacing: -.5px; line-height: 1.05; }
+  .webpill { display: inline-flex; align-items: center; padding: 26px 44px; border-radius: 999px; background: var(--mint); color: var(--ink);
+             font-size: 42px; font-weight: 800; letter-spacing: -.3px; }
+  .or { font-family: "Instrument Serif", serif; font-style: italic; font-size: 48px; opacity: .75; }
+</style>
+</head>
+<body>
+  <template id="logo"><svg viewBox="12 34 76 36"><g fill="none" stroke="#E0B872" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg></template>
+  <template id="lock"><svg viewBox="0 0 12 14" fill="rgba(250,246,238,.7)"><path d="M2 6V4a4 4 0 1 1 8 0v2h1v8H1V6h1zm2 0h4V4a2 2 0 1 0-4 0v2z"/></svg></template>
+  <template id="apple"><svg viewBox="0 0 24 24" fill="#fff"><path d="M16.37 12.6c-.02-2.3 1.88-3.41 1.97-3.46-1.07-1.57-2.74-1.78-3.33-1.8-1.42-.14-2.77.84-3.49.84-.72 0-1.83-.82-3.01-.8-1.55.02-2.98.9-3.78 2.29-1.61 2.8-.41 6.94 1.16 9.21.77 1.11 1.68 2.36 2.88 2.31 1.16-.05 1.59-.75 2.99-.75 1.39 0 1.79.75 3.01.72 1.24-.02 2.03-1.13 2.79-2.25.88-1.29 1.24-2.54 1.26-2.6-.03-.01-2.42-.93-2.45-3.71zM14.08 5.85c.64-.77 1.07-1.85.95-2.92-.92.04-2.03.61-2.69 1.38-.59.68-1.1 1.77-.97 2.82 1.03.08 2.07-.52 2.71-1.28z"/></svg></template>
+
+  <!-- 1. The hook: laptop at lunch, phone in bed. -->
+  <section class="slide light" id="s1">
+    <div class="copy">
+      <div class="step">Lunch break → bedtime</div>
+      <h2>Find it on my laptop. <em>Read it in bed.</em></h2>
+    </div>
+    <!-- search-cozy.png (2880×2800): "40 books for Cozy", the chips and the first two rows of books are x 320–2528, y 1040–2280. Shown at 0.33. -->
+    <div class="browser" style="width: 800px; left: 50px; top: 630px; transform: rotate(-3deg)">
+      <div class="bar"><i></i><i></i><i></i><div class="url"><i data-use="lock"></i>booksyde.co</div></div>
+      <div class="shot" style="height: 470px"><img src="../facebook/website/captures/search-cozy.png" alt="" style="width: 950px; left: -82px; top: -322px"></div>
+    </div>
+    <div class="phone" style="width: 390px; left: 540px; top: 880px; transform: rotate(5deg)"><img src="../app-store/captures/4.png" alt=""></div>
+    <div class="scrawl" style="left: 90px; top: 1250px; transform: rotate(-5deg)">same shelves ✨</div>
+  </section>
+
+  <!-- 2. The website, for everyone without an iPhone. -->
+  <section class="slide walnut" id="s2">
+    <div class="copy">
+      <div class="step">Not on iPhone?</div>
+      <h2>It works in <em>any browser.</em></h2>
+      <p class="sub">Android, laptop, the work computer 👀<br>Just go to booksyde.co</p>
+    </div>
+    <div class="phone" style="width: 460px; left: 440px; top: 760px; transform: rotate(4deg)">
+      <div class="crop"><img src="../facebook/website/captures/search-cozy-mobile.png" alt=""></div>
+    </div>
+    <span class="chip c-coral" style="left: 70px; top: 900px; transform: rotate(-3deg)">☕ Cozy</span>
+    <span class="chip c-gold" style="left: 110px; top: 1050px; transform: rotate(2deg)">🌧️ Rainy day</span>
+    <span class="chip c-paper" style="left: 60px; top: 1200px; transform: rotate(-2deg)">🔪 Can’t sleep</span>
+  </section>
+
+  <!-- 3. The app, the same account, and where to get both. -->
+  <section class="slide green" id="s3">
+    <div class="copy">
+      <div class="brand"><i data-use="logo"></i>Booksyde</div>
+      <h2 style="margin-top: 40px">One account.<br><em>Every screen.</em></h2>
+    </div>
+    <div class="phone" style="width: 420px; left: 500px; top: 700px; transform: rotate(4deg)"><img src="../app-store/captures/5.png" alt=""></div>
+    <span class="chip c-paper" style="left: 70px; top: 760px; transform: rotate(-3deg)">📖 Your shelves</span>
+    <span class="chip c-gold" style="left: 100px; top: 910px; transform: rotate(2deg)">⭐ Half-stars</span>
+    <span class="chip c-blush" style="left: 60px; top: 1060px; transform: rotate(-2deg)">💬 Spoiler-free clubs</span>
+    <div style="position: absolute; left: 80px; top: 1260px; display: flex; flex-direction: column; align-items: flex-start; gap: 22px">
+      <div class="badge"><i data-use="apple"></i><div><small>Free on the</small><b>App Store</b></div></div>
+      <div style="display: flex; align-items: center; gap: 22px"><span class="or">or</span><span class="webpill">booksyde.co</span></div>
+    </div>
+  </section>
+
+  <script>
+    for (const el of document.querySelectorAll("[data-use]")) el.replaceWith(document.getElementById(el.dataset.use).content.cloneNode(true));
+    const n = (location.hash || "#1").slice(1);
+    document.getElementById("s" + n).classList.add("on");
+  </script>
+</body>
+</html>

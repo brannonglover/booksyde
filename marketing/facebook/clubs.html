@@ -1,0 +1,148 @@
+<!doctype html>
+<!--
+  Facebook post images: holiday book clubs, read together without spoilers (December 2026). The URL hash picks one:
+    #1  1080×1350 portrait (main image)
+    #2  1080×1080 square (set your page, we hide the rest)
+    #3  1080×1080 square (how to start one)
+  Render from the repo root with WebKit (no Chrome needed):
+    swiftc -O marketing/facebook/render.swift -o /tmp/render
+    /tmp/render "marketing/facebook/clubs.html#1" marketing/facebook/clubs/clubs-1-portrait.png 1080 1350
+    /tmp/render "marketing/facebook/clubs.html#2" marketing/facebook/clubs/clubs-2-page.png 1080 1080
+    /tmp/render "marketing/facebook/clubs.html#3" marketing/facebook/clubs/clubs-3-start.png 1080 1080
+  The phone and the cut-out cards are the app's club screen in ../app-store/captures/5.png (demo readers).
+  Copy is in clubs-post.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Caveat:wght@600&display=block" rel="stylesheet">
+<style>
+  :root { --green: #2D4A3E; --paper: #FAF6EE; --vellum: #F3ECDF; --ink: #1F1B16; --gold: #E0B872; --oxblood: #8B3A2B; --mint: #B7D4C0; --blush: #F4E0DF; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; overflow: hidden; font-family: "Plus Jakarta Sans", system-ui, sans-serif; background: var(--green); }
+  .post { display: none; position: relative; width: 1080px; overflow: hidden; }
+  .post.on { display: block; }
+  #p1 { height: 1350px; } #p2, #p3 { height: 1080px; }
+  .green { color: var(--paper); background: radial-gradient(820px 660px at 25% 18%, rgba(224,184,114,.17), transparent 70%),
+                                            radial-gradient(700px 600px at 90% 92%, rgba(0,0,0,.2), transparent 70%), var(--green); }
+  .light { color: var(--ink); background: radial-gradient(820px 660px at 25% 18%, rgba(184,137,58,.14), transparent 70%), var(--paper); }
+  .ox { color: var(--paper); background: radial-gradient(820px 660px at 25% 18%, rgba(224,184,114,.2), transparent 70%), var(--oxblood); }
+
+  .eyebrow { font-size: 22px; font-weight: 800; letter-spacing: 4px; text-transform: uppercase; color: var(--gold); }
+  .light .eyebrow { color: var(--oxblood); }
+  h1 { font-family: "Instrument Serif", serif; font-weight: 400; line-height: .96; letter-spacing: -1px; }
+  h1 em { color: var(--gold); }
+  .light h1 em { color: var(--oxblood); }
+  .sub { font-size: 31px; line-height: 1.4; font-weight: 500; opacity: .86; }
+  .brand { display: inline-flex; align-items: center; gap: 16px; font-family: "Instrument Serif", serif; font-size: 46px; }
+  .brand svg { width: 74px; height: 35px; }
+  .light .brand svg g { stroke: var(--oxblood); }
+
+  .phone { position: absolute; padding: 12px; border-radius: 62px; background: #101010; box-shadow: 0 40px 90px rgba(0,0,0,.42); }
+  .phone img { display: block; width: 100%; border-radius: 51px; }
+  .cut { position: absolute; background: var(--vellum); border-radius: 30px; padding: 24px 28px; box-shadow: 0 30px 70px rgba(10,20,15,.35); }
+  .cut .win { position: relative; overflow: hidden; }
+  .cut .win img { position: absolute; display: block; }
+  .tag { position: absolute; padding: 14px 26px; border-radius: 999px; background: var(--gold); color: var(--ink); font-size: 24px; font-weight: 800;
+         box-shadow: 0 14px 30px rgba(10,20,15,.3); white-space: nowrap; }
+  .tag.blush { background: var(--blush); } .tag.mint { background: var(--mint); }
+  .scrawl { position: absolute; font-family: "Caveat", cursive; font-size: 54px; color: var(--oxblood); white-space: nowrap; }
+
+  .badge { display: inline-flex; align-items: center; gap: 16px; padding: 14px 32px 14px 24px; border-radius: 20px; background: #000; color: #fff;
+           box-shadow: 0 0 0 2px rgba(250,246,238,.25); }
+  .badge svg { width: 44px; height: 44px; }
+  .badge small { display: block; font-size: 17px; font-weight: 600; opacity: .8; }
+  .badge b { display: block; font-size: 32px; font-weight: 700; letter-spacing: -.5px; line-height: 1.05; }
+  .webpill { display: inline-flex; align-items: center; padding: 20px 34px; border-radius: 999px; background: var(--mint); color: var(--ink);
+             font-size: 31px; font-weight: 800; letter-spacing: -.3px; }
+  .or { font-family: "Instrument Serif", serif; font-style: italic; font-size: 34px; opacity: .75; }
+
+  ol.steps { list-style: none; display: grid; gap: 26px; }
+  ol.steps li { display: flex; gap: 26px; align-items: center; padding: 26px 32px; border-radius: 26px; background: rgba(250,246,238,.1);
+                box-shadow: inset 0 0 0 1.5px rgba(250,246,238,.16); }
+  ol.steps .n { flex: none; width: 66px; height: 66px; border-radius: 50%; background: var(--gold); color: var(--ink); display: grid; place-items: center;
+                font-family: "Instrument Serif", serif; font-size: 44px; }
+  ol.steps b { display: block; font-size: 34px; font-weight: 700; letter-spacing: -.3px; }
+  ol.steps span.d { display: block; margin-top: 4px; font-size: 24px; font-weight: 500; opacity: .78; }
+</style>
+</head>
+<body>
+  <template id="logo"><svg viewBox="12 34 76 36"><g fill="none" stroke="#E0B872" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg></template>
+  <template id="apple"><svg viewBox="0 0 24 24" fill="#fff"><path d="M16.37 12.6c-.02-2.3 1.88-3.41 1.97-3.46-1.07-1.57-2.74-1.78-3.33-1.8-1.42-.14-2.77.84-3.49.84-.72 0-1.83-.82-3.01-.8-1.55.02-2.98.9-3.78 2.29-1.61 2.8-.41 6.94 1.16 9.21.77 1.11 1.68 2.36 2.88 2.31 1.16-.05 1.59-.75 2.99-.75 1.39 0 1.79.75 3.01.72 1.24-.02 2.03-1.13 2.79-2.25.88-1.29 1.24-2.54 1.26-2.6-.03-.01-2.42-.93-2.45-3.71zM14.08 5.85c.64-.77 1.07-1.85.95-2.92-.92.04-2.03.61-2.69 1.38-.59.68-1.1 1.77-.97 2.82 1.03.08 2.07-.52 2.71-1.28z"/></svg></template>
+
+  <!-- 1. Portrait: read together, spoil nothing. -->
+  <section class="post green" id="p1">
+    <div style="position: absolute; left: 80px; right: 80px; top: 90px">
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <div class="eyebrow">Holiday book clubs</div>
+        <div class="brand"><i data-use="logo"></i>Booksyde</div>
+      </div>
+      <h1 style="margin-top: 44px; font-size: 118px">Read it together.<br><em>Spoil nothing.</em></h1>
+      <p class="sub" style="margin-top: 30px; max-width: 900px">Talk about the book as you go. Anything past your page stays hidden until you get there.</p>
+    </div>
+
+    <div class="phone" style="width: 380px; right: 56px; top: 590px; transform: rotate(-3deg)"><img src="../app-store/captures/5.png" alt=""></div>
+
+    <!-- 5.png (1320 wide): Priya's locked post is x 40–1280, y 1240–1530. Shown at 0.55. -->
+    <div class="cut" style="left: 56px; top: 760px; transform: rotate(-2.5deg)">
+      <div class="win" style="width: 682px; height: 160px"><img src="../app-store/captures/5.png" alt="" style="width: 726px; left: -22px; top: -682px"></div>
+    </div>
+    <span class="tag" style="left: 100px; top: 980px; transform: rotate(-3deg)">🔒 Hidden until you reach p. 500</span>
+
+    <div style="position: absolute; left: 80px; bottom: 70px; display: flex; align-items: center; gap: 24px">
+      <div class="badge"><i data-use="apple"></i><div><small>Free on the</small><b>App Store</b></div></div>
+      <span class="or">or</span>
+      <span class="webpill">booksyde.co</span>
+    </div>
+  </section>
+
+  <!-- 2. Square: set your page, we hide the rest. -->
+  <section class="post light" id="p2">
+    <div style="position: absolute; left: 80px; right: 80px; top: 86px">
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <div class="eyebrow">Everyone at their own pace</div>
+        <div class="brand"><i data-use="logo"></i>Booksyde</div>
+      </div>
+      <h1 style="margin-top: 28px; font-size: 96px">Fast readers can <em>talk freely.</em></h1>
+    </div>
+
+    <!-- 5.png: the post box with "Spoilers up to p. 312" is x 30–1290, y 540–1160. Shown at 0.62. -->
+    <div class="cut" style="left: 70px; top: 400px; transform: rotate(-2deg); padding: 0; overflow: hidden">
+      <div class="win" style="width: 761px; height: 368px"><img src="../app-store/captures/5.png" alt="" style="width: 818px; left: -29px; top: -343px"></div>
+    </div>
+    <!-- 5.png: Juniper's visible post is x 40–1280, y 1990–2260. Shown at 0.55. -->
+    <div class="cut" style="left: 300px; top: 790px; transform: rotate(2deg)">
+      <div class="win" style="width: 682px; height: 150px"><img src="../app-store/captures/5.png" alt="" style="width: 726px; left: -22px; top: -1094px"></div>
+    </div>
+    <div class="scrawl" style="left: 640px; top: 340px; transform: rotate(-4deg)">no spoilers 🤫</div>
+  </section>
+
+  <!-- 3. Square: how to start one. -->
+  <section class="post ox" id="p3">
+    <div style="position: absolute; left: 80px; right: 80px; top: 86px">
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <div class="eyebrow">Start one this week</div>
+        <div class="brand"><i data-use="logo"></i>Booksyde</div>
+      </div>
+      <h1 style="margin-top: 28px; font-size: 92px">A book club for the<br><em>holiday break.</em></h1>
+    </div>
+    <ol class="steps" style="position: absolute; left: 80px; right: 80px; top: 380px">
+      <li><span class="n">1</span><div><b>Start a club</b><span class="d">In the app or at booksyde.co</span></div></li>
+      <li><span class="n">2</span><div><b>Send your people the link</b><span class="d">Family, friends, the group chat</span></div></li>
+      <li><span class="n">3</span><div><b>Pick a book and read along</b><span class="d">Everyone sets their page; spoilers stay hidden</span></div></li>
+    </ol>
+    <div style="position: absolute; left: 80px; bottom: 64px; display: flex; align-items: center; gap: 24px">
+      <div class="badge"><i data-use="apple"></i><div><small>Free on the</small><b>App Store</b></div></div>
+      <span class="or">or</span>
+      <span class="webpill">booksyde.co</span>
+    </div>
+  </section>
+
+  <script>
+    for (const el of document.querySelectorAll("[data-use]")) el.replaceWith(document.getElementById(el.dataset.use).content.cloneNode(true));
+    const n = (location.hash || "#1").slice(1);
+    document.getElementById("p" + n).classList.add("on");
+    document.body.style.height = document.getElementById("p" + n).style.height;
+  </script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!doctype html>
+<!--
+  Three tall (1080×1920) TikTok photo-post slides for a Gen Z audience: book clubs where spoilers stay hidden (December 2026).
+  The URL hash picks one. Everything important sits inside TikTok's safe area: clear of the top ~180px (tabs),
+  the right ~150px (like/comment buttons) and the bottom ~420px (caption).
+  Render from the repo root:
+    swiftc -O marketing/facebook/render.swift -o /tmp/render
+    /tmp/render "marketing/tiktok/spoilers.html#1" marketing/tiktok/spoilers/slide-1.png 1080 1920
+    /tmp/render "marketing/tiktok/spoilers.html#2" marketing/tiktok/spoilers/slide-2.png 1080 1920
+    /tmp/render "marketing/tiktok/spoilers.html#3" marketing/tiktok/spoilers/slide-3.png 1080 1920
+  The group chat on slide 1 is drawn (made-up names, no real spoiler). The phone and the locked post are the app's demo
+  club in ../app-store/captures/5.png. Caption is in spoilers-post.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Caveat:wght@600&display=block" rel="stylesheet">
+<style>
+  :root { --walnut: #2B2622; --green: #2D4A3E; --paper: #FAF6EE; --vellum: #F3ECDF; --ink: #1F1B16; --gold: #E0B872;
+          --oxblood: #8B3A2B; --coral: #EC7B6E; --mint: #B7D4C0; --blush: #F4E0DF; --lilac: #D9CDEB; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+  .slide { display: none; position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+  .slide.on { display: block; }
+  .blush { background: radial-gradient(900px 800px at 25% 15%, #FFF6EF, transparent 70%), linear-gradient(160deg, #F7E3DC, #EBD9EE); }
+  .green { color: var(--paper); background: radial-gradient(900px 800px at 30% 18%, rgba(224,184,114,.18), transparent 70%), var(--green); }
+  .lilac { background: radial-gradient(900px 800px at 30% 18%, #FFF8F0, transparent 70%), linear-gradient(170deg, #F3ECDF, #DCD0EC); }
+
+  /* TikTok-style text: each line in its own rounded box. */
+  .tt { position: absolute; left: 70px; right: 150px; display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+  .tt span { display: inline-block; padding: 10px 26px 14px; margin-top: -6px; border-radius: 22px; background: #fff; color: var(--ink);
+             font-size: 62px; font-weight: 800; letter-spacing: -1.5px; line-height: 1.12; box-shadow: 0 10px 26px rgba(31,27,22,.10); }
+  .tt.dark span { background: var(--ink); color: #fff; }
+  .tt.gold span { background: var(--gold); color: var(--ink); }
+
+  .scrawl { position: absolute; font-family: "Caveat", cursive; font-size: 70px; color: var(--oxblood); white-space: nowrap; }
+
+  /* Slide 1: group chat. */
+  .chat { position: absolute; left: 80px; width: 800px; padding: 34px 34px 40px; border-radius: 48px; background: #fff;
+          box-shadow: 0 40px 90px rgba(60,30,40,.18); }
+  .chat .head { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-bottom: 22px; border-bottom: 2px solid #EFE8EC; }
+  .chat .av { display: flex; } .chat .av i { width: 62px; height: 62px; border-radius: 50%; margin-left: -14px; border: 4px solid #fff;
+          display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 26px; color: #fff; }
+  .chat .av i:first-child { margin-left: 0; }
+  .chat .gname { font-size: 28px; font-weight: 700; color: #222; }
+  .msg { margin-top: 18px; display: flex; flex-direction: column; align-items: flex-start; }
+  .msg small { margin: 0 0 4px 22px; font-size: 21px; font-weight: 600; color: #8E8A90; }
+  .bub { max-width: 600px; padding: 18px 26px; border-radius: 34px; background: #E9E7EC; color: #111; font-size: 34px; font-weight: 500; line-height: 1.3; }
+  .msg.me { align-items: flex-end; } .msg.me .bub { background: #2F7BF6; color: #fff; }
+  .bar { display: inline-block; height: .78em; vertical-align: -0.05em; border-radius: 6px; background: #111; }
+  .react { margin: -10px 0 0 30px; padding: 4px 12px; border-radius: 999px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.15); font-size: 24px; }
+
+  .phone { position: absolute; padding: 14px; border-radius: 80px; background: #101010; box-shadow: 0 50px 110px rgba(0,0,0,.4); }
+  .phone img { display: block; width: 100%; border-radius: 67px; }
+  .cut { position: absolute; background: var(--vellum); border-radius: 34px; padding: 28px 30px; box-shadow: 0 34px 80px rgba(10,20,15,.45); }
+  .cut .win { position: relative; overflow: hidden; }
+  .cut .win img { position: absolute; display: block; }
+  .tag { position: absolute; padding: 18px 32px; border-radius: 999px; background: var(--gold); color: var(--ink); font-size: 34px; font-weight: 800;
+         box-shadow: 0 14px 30px rgba(10,20,15,.3); white-space: nowrap; }
+
+  .chip { position: absolute; white-space: nowrap; padding: 24px 40px; border-radius: 999px; font-size: 44px; font-weight: 700; box-shadow: 0 16px 34px rgba(31,27,22,.16); }
+  .c-ink { background: var(--ink); color: #fff; } .c-gold { background: var(--gold); color: var(--ink); }
+  .c-white { background: #fff; color: var(--ink); } .c-coral { background: var(--coral); color: var(--ink); }
+  .brand { display: inline-flex; align-items: center; gap: 16px; font-family: "Instrument Serif", serif; font-size: 56px; color: var(--ink); }
+  .brand svg { width: 86px; height: 41px; }
+  .badge { display: inline-flex; align-items: center; gap: 20px; padding: 22px 44px 22px 34px; border-radius: 24px; background: #000; color: #fff; }
+  .badge svg { width: 60px; height: 60px; }
+  .badge small { display: block; font-size: 22px; font-weight: 600; opacity: .8; }
+  .badge b { display: block; font-size: 42px; font-weight: 700; letter-spacing: -.5px; line-height: 1.05; }
+  .webpill { display: inline-flex; align-items: center; padding: 26px 44px; border-radius: 999px; background: var(--mint); color: var(--ink);
+             font-size: 42px; font-weight: 800; letter-spacing: -.3px; }
+  .or { font-family: "Instrument Serif", serif; font-style: italic; font-size: 48px; color: #5E554A; }
+</style>
+</head>
+<body>
+  <template id="logo"><svg viewBox="12 34 76 36"><g fill="none" stroke="#8B3A2B" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg></template>
+  <template id="apple"><svg viewBox="0 0 24 24" fill="#fff"><path d="M16.37 12.6c-.02-2.3 1.88-3.41 1.97-3.46-1.07-1.57-2.74-1.78-3.33-1.8-1.42-.14-2.77.84-3.49.84-.72 0-1.83-.82-3.01-.8-1.55.02-2.98.9-3.78 2.29-1.61 2.8-.41 6.94 1.16 9.21.77 1.11 1.68 2.36 2.88 2.31 1.16-.05 1.59-.75 2.99-.75 1.39 0 1.79.75 3.01.72 1.24-.02 2.03-1.13 2.79-2.25.88-1.29 1.24-2.54 1.26-2.6-.03-.01-2.42-.93-2.45-3.71zM14.08 5.85c.64-.77 1.07-1.85.95-2.92-.92.04-2.03.61-2.69 1.38-.59.68-1.1 1.77-.97 2.82 1.03.08 2.07-.52 2.71-1.28z"/></svg></template>
+
+  <!-- 1. The hook: the group chat spoils it. -->
+  <section class="slide blush" id="s1">
+    <div class="tt" style="top: 220px">
+      <span>pov: you’re on chapter 12</span>
+      <span>and the group chat</span>
+      <span>just finished the book</span>
+    </div>
+    <div class="chat" style="top: 640px; transform: rotate(-2deg)">
+      <div class="head">
+        <div class="av"><i style="background:#C2557A">M</i><i style="background:#3F7D6B">J</i><i style="background:#6A5ACD">P</i></div>
+        <div class="gname">book club 📚 ›</div>
+      </div>
+      <div class="msg"><small>maya</small><div class="bub">GUYS. chapter 30.</div></div>
+      <div class="msg"><small>maya</small><div class="bub">i can’t believe she <span class="bar" style="width: 130px"></span> <span class="bar" style="width: 64px"></span></div></div>
+      <div class="msg"><small>jules</small><div class="bub">NO BC THE WAY I SCREAMED 😭</div></div>
+      <div class="msg me"><div class="bub">i’m on chapter 12</div></div>
+      <div class="msg"><small>maya</small><div class="bub">oop 🫢</div></div>
+    </div>
+    <div class="scrawl" style="left: 470px; top: 1430px; transform: rotate(-6deg)">it’s giving betrayal 💀</div>
+  </section>
+
+  <!-- 2. The fix: spoilers stay hidden. -->
+  <section class="slide green" id="s2">
+    <div class="tt" style="top: 220px">
+      <span>so i made a book club app</span>
+      <span>where spoilers literally</span>
+      <span>can’t reach you</span>
+    </div>
+    <div class="phone" style="width: 470px; left: 440px; top: 700px; transform: rotate(4deg)"><img src="../app-store/captures/5.png" alt=""></div>
+    <!-- 5.png (1320 wide): Priya's locked post is x 40–1280, y 1240–1530. Shown at 0.55. -->
+    <div class="cut" style="left: 50px; top: 900px; transform: rotate(-3deg)">
+      <div class="win" style="width: 682px; height: 160px"><img src="../app-store/captures/5.png" alt="" style="width: 726px; left: -22px; top: -682px"></div>
+    </div>
+    <span class="tag" style="left: 90px; top: 1180px; transform: rotate(-4deg)">🔒 hidden till you get there</span>
+  </section>
+
+  <!-- 3. How it works, and where to get it. -->
+  <section class="slide lilac" id="s3">
+    <div class="tt dark" style="top: 220px">
+      <span>everyone reads at</span>
+      <span>their own pace 🫶</span>
+    </div>
+    <span class="chip c-white" style="left: 70px; top: 560px; transform: rotate(-3deg)">📖 set the page you’re on</span>
+    <span class="chip c-gold" style="left: 120px; top: 720px; transform: rotate(2deg)">💬 fast readers talk freely</span>
+    <span class="chip c-coral" style="left: 60px; top: 880px; transform: rotate(-2deg)">🙈 you see nothing past your page</span>
+    <span class="chip c-ink" style="left: 110px; top: 1040px; transform: rotate(2deg)">🎄 perfect for a winter break read</span>
+    <div style="position: absolute; left: 80px; top: 1230px; display: flex; flex-direction: column; align-items: flex-start; gap: 24px">
+      <div class="brand"><i data-use="logo"></i>Booksyde · it’s free</div>
+      <div style="display: flex; align-items: center; gap: 22px">
+        <div class="badge"><i data-use="apple"></i><div><small>Free on the</small><b>App Store</b></div></div>
+        <span class="or">or</span>
+        <span class="webpill">booksyde.co</span>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    for (const el of document.querySelectorAll("[data-use]")) el.replaceWith(document.getElementById(el.dataset.use).content.cloneNode(true));
+    const n = (location.hash || "#1").slice(1);
+    document.getElementById("s" + n).classList.add("on");
+  </script>
+</body>
+</html>

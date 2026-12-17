@@ -8,6 +8,26 @@ Upload-ready files for App Store Connect.
 | `iphone-6.9/01.png` … `05.png` | The same screenshots at the 6.9" size they're rendered at (scaled down to make the 6.3" set) | 1320 × 2868 PNG, no alpha |
 | `ipad-13/01.png` … `05.png` | iPad screenshots, in upload order | 2064 × 2752 PNG, no alpha |
 | `preview/booksyde-preview-iphone-6.9.mp4` | iPhone app preview video | 886 × 1920, 30 fps, H.264 High, 28 s, silent stereo AAC 48 kHz |
+| `creative/header-3840x1646.png` | Product page header (iOS 27+ creative asset) | 3840 × 1646 (21:9) PNG, no alpha |
+| `creative/search-3840x2560.png` | Search results creative asset (iOS 27+) | 3840 × 2560 (3:2) PNG, no alpha |
+
+## Header and search results images
+
+Layouts are in `creative-assets.html` (`#header`, `#search`; add `-guides`, as in
+`#header-guides`, to outline Apple's art safe area). The words sit inside the safe area,
+since that's the only part every device is sure to show. The phones are background art and
+may be cropped. Render them with macOS's WebKit (no Chrome needed). The script writes
+opaque PNGs, ready to upload:
+
+```bash
+cd marketing/app-store
+swift render.swift "creative-assets.html#header" 3840 1646 creative/header-3840x1646.png
+swift render.swift "creative-assets.html#search" 3840 2560 creative/search-3840x2560.png
+```
+
+Upload them in App Store Connect's Asset Library, and use the product page preview to
+check the crop on iPhone, iPad and Mac. Apple's specs:
+https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications/
 
 App Store Connect's iPhone slot is "iPhone with Dynamic Island (medium display)", which
 takes 1206 × 2622 or 1179 × 2556 screenshots and 886 × 1920 previews, so the preview

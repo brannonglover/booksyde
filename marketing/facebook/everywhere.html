@@ -1,0 +1,160 @@
+<!doctype html>
+<!--
+  Facebook post images: Booksyde on the web and on iPhone (December 2026). The URL hash picks one:
+    #1  1080×1350 portrait (main image: website and app side by side)
+    #2  1080×1080 square (the website, on a laptop and a phone's browser)
+    #3  1080×1080 square (the iPhone app)
+  Render from the repo root with WebKit (no Chrome needed):
+    swiftc -O marketing/facebook/render.swift -o /tmp/render
+    /tmp/render "marketing/facebook/everywhere.html#1" marketing/facebook/everywhere/everywhere-1-portrait.png 1080 1350
+    /tmp/render "marketing/facebook/everywhere.html#2" marketing/facebook/everywhere/everywhere-2-web.png 1080 1080
+    /tmp/render "marketing/facebook/everywhere.html#3" marketing/facebook/everywhere/everywhere-3-app.png 1080 1080
+  Website screens are the live-site captures in website/captures/ (hero 2026-12-04, search-cozy 2026-12-08; holiday theme);
+  app screens are the simulator captures in ../app-store/captures/.
+  Copy is in everywhere-post.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=block" rel="stylesheet">
+<style>
+  :root { --bg: #2B2622; --paper: #FAF6EE; --ink: #1F1B16; --gold: #E0B872; --coral: #EC7B6E; --mint: #B7D4C0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; overflow: hidden; font-family: "Plus Jakarta Sans", system-ui, sans-serif; background: var(--bg); }
+  .post { display: none; position: relative; width: 1080px; overflow: hidden; color: var(--paper);
+          background: radial-gradient(820px 660px at 25% 18%, rgba(224,184,114,.13), transparent 70%),
+                      radial-gradient(700px 600px at 88% 90%, rgba(236,123,110,.10), transparent 70%), var(--bg); }
+  .post.on { display: block; }
+  #p1 { height: 1350px; } #p2, #p3 { height: 1080px; }
+
+  .brand { display: inline-flex; align-items: center; gap: 16px; font-family: "Instrument Serif", serif; font-size: 46px; }
+  .brand svg { width: 74px; height: 35px; }
+  .eyebrow { font-size: 22px; font-weight: 800; letter-spacing: 4px; text-transform: uppercase; color: var(--gold); }
+  h1 { font-family: "Instrument Serif", serif; font-weight: 400; line-height: .97; letter-spacing: -1px; }
+  h1 em { color: var(--gold); }
+  .sub { font-size: 31px; line-height: 1.4; font-weight: 500; color: rgba(250,246,238,.84); }
+
+  .browser { position: absolute; border-radius: 22px; overflow: hidden; background: #3A332D;
+             box-shadow: 0 40px 90px rgba(0,0,0,.5), 0 0 0 1.5px rgba(255,255,255,.08); }
+  .bar { height: 50px; display: flex; align-items: center; gap: 10px; padding: 0 20px; background: #3A332D; }
+  .bar i { width: 14px; height: 14px; border-radius: 50%; }
+  .bar i:nth-child(1) { background: #E06C5F; } .bar i:nth-child(2) { background: #E0B872; } .bar i:nth-child(3) { background: #8DBF8F; }
+  .url { margin-left: 18px; flex: 1; height: 32px; border-radius: 9px; background: #2B2622; display: flex; align-items: center; justify-content: center;
+         gap: 8px; font-size: 18px; font-weight: 600; color: rgba(250,246,238,.85); }
+  .url svg { width: 13px; height: 13px; }
+  .shot { overflow: hidden; position: relative; } .shot img { display: block; width: 100%; }
+
+  .phone { position: absolute; padding: 11px; border-radius: 56px; background: #101010; box-shadow: 0 40px 90px rgba(0,0,0,.5); }
+  .phone img { display: block; width: 100%; border-radius: 46px; }
+
+  .tag { position: absolute; padding: 14px 26px; border-radius: 999px; background: var(--gold); color: var(--ink); font-size: 24px; font-weight: 800;
+         box-shadow: 0 14px 30px rgba(0,0,0,.35); white-space: nowrap; }
+  .tag.coral { background: var(--coral); }
+  .tag.mint { background: var(--mint); }
+
+  .cta { display: inline-flex; align-items: center; gap: 12px; padding: 20px 34px; border-radius: 999px; background: var(--mint); color: var(--ink);
+         font-size: 31px; font-weight: 800; letter-spacing: -.3px; box-shadow: 0 16px 36px rgba(0,0,0,.3); }
+  .note { font-size: 22px; font-weight: 600; color: rgba(250,246,238,.7); }
+  .badge { display: inline-flex; align-items: center; gap: 16px; padding: 14px 32px 14px 24px; border-radius: 20px; background: #000; color: #fff;
+           box-shadow: 0 0 0 2px rgba(250,246,238,.25); }
+  .badge svg { width: 44px; height: 44px; }
+  .badge small { display: block; font-size: 17px; font-weight: 600; opacity: .8; }
+  .badge b { display: block; font-size: 32px; font-weight: 700; letter-spacing: -.5px; line-height: 1.05; }
+  .or { font-family: "Instrument Serif", serif; font-style: italic; font-size: 34px; color: rgba(250,246,238,.7); }
+
+  ul.points { list-style: none; display: grid; gap: 22px; }
+  ul.points li { display: flex; gap: 16px; align-items: baseline; font-size: 29px; line-height: 1.3; font-weight: 600; }
+  ul.points li span { flex: none; width: 40px; }
+</style>
+</head>
+<body>
+  <template id="logo"><svg viewBox="12 34 76 36"><g fill="none" stroke="#E0B872" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg></template>
+  <template id="apple"><svg viewBox="0 0 24 24" fill="#fff"><path d="M16.37 12.6c-.02-2.3 1.88-3.41 1.97-3.46-1.07-1.57-2.74-1.78-3.33-1.8-1.42-.14-2.77.84-3.49.84-.72 0-1.83-.82-3.01-.8-1.55.02-2.98.9-3.78 2.29-1.61 2.8-.41 6.94 1.16 9.21.77 1.11 1.68 2.36 2.88 2.31 1.16-.05 1.59-.75 2.99-.75 1.39 0 1.79.75 3.01.72 1.24-.02 2.03-1.13 2.79-2.25.88-1.29 1.24-2.54 1.26-2.6-.03-.01-2.42-.93-2.45-3.71zM14.08 5.85c.64-.77 1.07-1.85.95-2.92-.92.04-2.03.61-2.69 1.38-.59.68-1.1 1.77-.97 2.82 1.03.08 2.07-.52 2.71-1.28z"/></svg></template>
+  <template id="lock"><svg viewBox="0 0 12 14" fill="rgba(250,246,238,.7)"><path d="M2 6V4a4 4 0 1 1 8 0v2h1v8H1V6h1zm2 0h4V4a2 2 0 1 0-4 0v2z"/></svg></template>
+
+  <!-- 1. Portrait: the website in a browser, the app's Shelves in front. -->
+  <section class="post" id="p1">
+    <div style="position: absolute; left: 80px; right: 80px; top: 90px">
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <div class="eyebrow">Web · iPhone</div>
+        <div class="brand"><i data-use="logo"></i>Booksyde</div>
+      </div>
+      <h1 style="margin-top: 44px; font-size: 116px">One reading life,<br><em>every screen.</em></h1>
+      <p class="sub" style="margin-top: 28px; max-width: 880px">Same account on your laptop and your phone. Your shelves and book clubs come with you.</p>
+    </div>
+
+    <div class="browser" style="width: 800px; left: 40px; top: 640px; transform: rotate(-2deg)">
+      <div class="bar"><i></i><i></i><i></i><div class="url"><i data-use="lock"></i>booksyde.co</div></div>
+      <div class="shot" style="height: 430px"><img src="website/captures/hero.png" alt=""></div>
+    </div>
+
+    <div class="phone" style="width: 310px; right: 46px; top: 600px; transform: rotate(4deg)"><img src="../app-store/captures/4.png" alt=""></div>
+    <span class="tag" style="left: 92px; top: 1078px; transform: rotate(-3deg)">↻ Same shelves on both</span>
+
+    <div style="position: absolute; left: 80px; bottom: 70px; display: flex; align-items: center; gap: 24px">
+      <span class="cta">booksyde.co</span>
+      <span class="or">or</span>
+      <div class="badge"><i data-use="apple"></i><div><small>Free on the</small><b>App Store</b></div></div>
+    </div>
+  </section>
+
+  <!-- 2. Square: the website, in a laptop browser and a phone browser. -->
+  <section class="post" id="p2">
+    <div style="position: absolute; left: 80px; right: 80px; top: 86px">
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <div class="eyebrow">On the web</div>
+        <div class="brand"><i data-use="logo"></i>Booksyde</div>
+      </div>
+      <h1 style="margin-top: 30px; font-size: 92px">Any browser.<br><em>Android too.</em></h1>
+    </div>
+
+    <!-- search-cozy.png (2880×2800, the site's search filtered to Cozy, captured 2026-12-08): "40 books for Cozy", the mood chips
+         and the first two rows of books are x 320–2528, y 1040–2280. Shown at 0.348. -->
+    <div class="browser" style="width: 780px; left: 50px; top: 400px; transform: rotate(-2deg)">
+      <div class="bar"><i></i><i></i><i></i><div class="url"><i data-use="lock"></i>booksyde.co/search</div></div>
+      <div class="shot" style="height: 430px"><img src="website/captures/search-cozy.png" alt="" style="position: absolute; width: 1003px; left: -86px; top: -342px"></div>
+    </div>
+
+    <!-- search-cozy-mobile.png (1170×5100, 390 wide at 3×): only the top, at the phone's 1170:2532 shape. -->
+    <div class="phone" style="width: 250px; right: 60px; top: 330px; transform: rotate(4deg)">
+      <div style="aspect-ratio: 1170 / 2532; overflow: hidden; border-radius: 42px"><img src="website/captures/search-cozy-mobile.png" alt="" style="border-radius: 0"></div>
+    </div>
+
+    <div style="position: absolute; left: 80px; bottom: 64px; display: flex; align-items: center; gap: 26px">
+      <span class="cta">booksyde.co →</span>
+      <span class="note">Free · no download needed</span>
+    </div>
+  </section>
+
+  <!-- 3. Square: the iPhone app, mood search and spoiler-safe club talk. -->
+  <section class="post" id="p3">
+    <div style="position: absolute; left: 80px; right: 80px; top: 86px">
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <div class="eyebrow">On iPhone</div>
+        <div class="brand"><i data-use="logo"></i>Booksyde</div>
+      </div>
+      <h1 style="margin-top: 30px; font-size: 92px">Your books,<br><em>in your pocket.</em></h1>
+    </div>
+
+    <ul class="points" style="position: absolute; left: 80px; top: 420px; width: 430px">
+      <li><span>☕</span>Find books by mood</li>
+      <li><span>🔒</span>Club chat hides what’s past your page</li>
+      <li><span>📖</span>Every page you read, counted</li>
+    </ul>
+
+    <div class="phone" style="width: 270px; left: 540px; top: 380px; transform: rotate(-4deg)"><img src="../app-store/captures/2.png" alt=""></div>
+    <div class="phone" style="width: 270px; left: 770px; top: 450px; transform: rotate(5deg)"><img src="../app-store/captures/5.png" alt=""></div>
+
+    <div style="position: absolute; left: 80px; bottom: 64px">
+      <div class="badge"><i data-use="apple"></i><div><small>Free on the</small><b>App Store</b></div></div>
+    </div>
+  </section>
+
+  <script>
+    for (const el of document.querySelectorAll("[data-use]")) el.replaceWith(document.getElementById(el.dataset.use).content.cloneNode(true));
+    const n = (location.hash || "#1").slice(1);
+    document.getElementById("p" + n).classList.add("on");
+    document.body.style.height = document.getElementById("p" + n).style.height;
+  </script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!doctype html>
+<!--
+  App Store creative assets (iOS 27+): product page header and search results.
+  The URL hash picks one: creative-assets.html#header (3840×1646, 21:9) or
+  creative-assets.html#search (3840×2560, 3:2). Add "-guides" to the hash
+  (#header-guides) to outline Apple's art safe area. Render with the commands in README.md.
+
+  Apple's art safe areas (keep the words inside; the phones are background art and may be cropped):
+    header 1646×661 at x 1097, y 493
+    search 2168×1030 at x 836, y 765
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@500;600;700&display=block" rel="stylesheet">
+<style>
+  :root { --green: #2D4A3E; --paper: #FAF6EE; --gold: #E0B872; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { overflow: hidden; font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+  .art { display: none; position: relative; overflow: hidden; color: var(--paper);
+         background:
+           radial-gradient(closest-side, rgba(224,184,114,.20), transparent) center / 70% 120% no-repeat,
+           radial-gradient(farthest-side at 50% 120%, rgba(10,25,18,.55), transparent),
+           var(--green); }
+  .art.on { display: block; }
+  #header { width: 3840px; height: 1646px; }
+  #search { width: 3840px; height: 2560px; }
+
+  /* The words, centred in the safe area. */
+  .words { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  #header .words { left: 1097px; top: 493px; width: 1646px; height: 661px; }
+  #search .words { left: 836px; top: 765px; width: 2168px; height: 1030px; }
+  .mark { display: flex; align-items: center; gap: .3em; font-family: "Instrument Serif", serif; color: var(--paper); }
+  .mark svg { width: 1.6em; height: .76em; }
+  h2 { font-family: "Instrument Serif", serif; font-weight: 400; line-height: .95; letter-spacing: -.01em; }
+  h2 em { color: var(--gold); }
+  .sub { font-weight: 500; opacity: .86; }
+  #header .mark { font-size: 76px; margin-bottom: 44px; }
+  #header h2 { font-size: 190px; }
+  #search .mark { font-size: 104px; margin-bottom: 64px; }
+  #search h2 { font-size: 268px; }
+  #search .sub { font-size: 70px; margin-top: 64px; }
+
+  /* App captures in slim phone bodies, fanned out to either side. */
+  .phone { position: absolute; padding: 1.7%; border-radius: 11%/5%; background: #101010;
+           box-shadow: 0 60px 140px rgba(5,15,10,.5), inset 0 0 0 5px #2a2a2a; }
+  .phone img { display: block; width: 100%; border-radius: 9.6%/4.4%; }
+
+  .guides .words { outline: 6px dashed #ff3b6b; }
+</style>
+</head>
+<body>
+  <section class="art" id="header">
+    <div class="phone" style="width:560px; left:-150px; top:470px; transform:rotate(-11deg)"><img src="captures/4.png" alt=""></div>
+    <div class="phone" style="width:640px; left:390px;  top:250px; transform:rotate(-5deg)"><img src="captures/2.png" alt=""></div>
+    <div class="phone" style="width:640px; right:390px; top:250px; transform:rotate(5deg)"><img src="captures/3.png" alt=""></div>
+    <div class="phone" style="width:560px; right:-150px; top:470px; transform:rotate(11deg)"><img src="captures/5.png" alt=""></div>
+    <div class="words">
+      <div class="mark"><svg viewBox="12 34 76 36"><g fill="none" stroke="#E0B872" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg>Booksyde</div>
+      <h2>Find books by<br>how they <em>feel</em>.</h2>
+    </div>
+  </section>
+
+  <section class="art" id="search">
+    <div class="phone" style="width:800px; left:-600px; top:900px; transform:rotate(-11deg)"><img src="captures/4.png" alt=""></div>
+    <div class="phone" style="width:920px; left:-90px;  top:560px; transform:rotate(-5deg)"><img src="captures/2.png" alt=""></div>
+    <div class="phone" style="width:920px; right:-90px; top:560px; transform:rotate(5deg)"><img src="captures/3.png" alt=""></div>
+    <div class="phone" style="width:800px; right:-600px; top:900px; transform:rotate(11deg)"><img src="captures/5.png" alt=""></div>
+    <div class="words">
+      <div class="mark"><svg viewBox="12 34 76 36"><g fill="none" stroke="#E0B872" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg>Booksyde</div>
+      <h2>Find books by<br>how they <em>feel</em>.</h2>
+      <p class="sub">Track what you read and read along with friends.</p>
+    </div>
+  </section>
+
+<script>
+  const [id, guides] = (location.hash.slice(1) || 'header').split('-');
+  const el = document.getElementById(id);
+  el.classList.add('on');
+  if (guides) el.classList.add('guides');
+  document.documentElement.style.width = document.body.style.width = el.style.width || getComputedStyle(el).width;
+</script>
+</body>
+</html>
