@@ -28,6 +28,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/avatar';
 import { BookCover } from '@/components/book-cover';
 import { CoverFan } from '@/components/cover-fan';
+import { MoreWays } from '@/components/more-ways';
 import { RequestSlip } from '@/components/request-slip';
 import { SeriesLine } from '@/components/series-line';
 import { ThemedView } from '@/components/themed-view';
@@ -369,6 +370,10 @@ export default function SearchScreen() {
                   }
                 />
               ) : null}
+
+              {results && stacksWanted && !results.error ? (
+                <MoreWays key={term} term={term} headline={results.books.length === 0} />
+              ) : null}
             </View>
           )}
         </View>
@@ -564,7 +569,9 @@ function EmptyDrawer({
         {error
           ? 'We couldn’t reach the catalogue. Check your connection and try again.'
           : `${term ? `We couldn’t find “${term}” ${stacksChecked ? 'here or on Open Library' : 'on Booksyde'}. ` : ''}${
-              hasTags ? 'Try another mood or genre, or clear the filter.' : 'Try a shorter word, an author’s surname, or the ISBN on the back.'
+              hasTags ? 'Try another mood or genre, or clear the filter.' : stacksChecked
+                ? 'Try a shorter word or an author’s surname, or ask the librarian below.'
+                : 'Try a shorter word, an author’s surname, or the ISBN on the back.'
             }`}
       </Text>
       <Pressable onPress={onClear} style={[styles.emptyButton, { borderColor: theme.border }]}>

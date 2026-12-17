@@ -147,6 +147,52 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"book_holds": {
+                  Row: {
+                    "author": string | null,"checked_at": string | null,"checks": number,"created_at": string,"filled_at": string | null,"id": string,"isbn13": string | null,"lapsed_at": string | null,"notified_at": string | null,"title": string,"user_id": string,"work_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author"?: string | null,"checked_at"?: string | null,"checks"?: number,"created_at"?: string,"filled_at"?: string | null,"id"?: string,"isbn13"?: string | null,"lapsed_at"?: string | null,"notified_at"?: string | null,"title": string,"user_id": string,"work_id"?: string | null
+                  }
+                  Update: {
+                    "author"?: string | null,"checked_at"?: string | null,"checks"?: number,"created_at"?: string,"filled_at"?: string | null,"id"?: string,"isbn13"?: string | null,"lapsed_at"?: string | null,"notified_at"?: string | null,"title"?: string,"user_id"?: string,"work_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "book_holds_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "book_holds_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"tip_asks": {
+                  Row: {
+                    "created_at": string,"description": string,"found": number,"id": number,"suggested": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"description": string,"found"?: number,"id"?: never,"suggested"?: number,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"description"?: string,"found"?: number,"id"?: never,"suggested"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tip_asks_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"club_members": {
                   Row: {
                     "club_id": string,"joined_at": string,"role": Database["public"]['Enums']["club_role"],"user_id": string
