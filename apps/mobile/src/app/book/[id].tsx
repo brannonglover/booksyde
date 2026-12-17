@@ -22,6 +22,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { Avatar } from '@/components/avatar';
 import { BookCover } from '@/components/book-cover';
 import { BookShelf } from '@/components/book-shelf';
+import { DropCapParagraph } from '@/components/drop-cap-paragraph';
 import { MoodVote } from '@/components/mood-vote';
 import { Stars } from '@/components/stars';
 import { BottomTabInset, DisplayFonts, Fonts, MaxContentWidth, DisplayMaxScale } from '@/constants/theme';
@@ -265,12 +266,15 @@ function BookDetail({ data, onReviewed }: { data: BookData; onReviewed?: () => v
 
       <View style={styles.content} onLayout={(e) => (contentY.current = e.nativeEvent.layout.y)}>
         {/* The blurb */}
-        {paragraphs.map((p, i) => (
-          <Text key={i} style={[styles.body, { color: theme.text }]}>
-            {i === 0 ? <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.dropCap, { color: theme.accent }]}>{p.charAt(0)}</Text> : null}
-            {i === 0 ? p.slice(1) : p}
-          </Text>
-        ))}
+        {paragraphs.map((p, i) =>
+          i === 0 ? (
+            <DropCapParagraph key={i} text={p} color={theme.text} capColor={theme.accent} fontSize={styles.body.fontSize} lineHeight={styles.body.lineHeight} />
+          ) : (
+            <Text key={i} style={[styles.body, { color: theme.text }]}>
+              {p}
+            </Text>
+          ),
+        )}
 
         {/* Chapter one: the vibe. Always shown, so readers can say how it felt even before anyone has. */}
         <>
@@ -725,7 +729,6 @@ const styles = StyleSheet.create({
   vibeColumn: { flex: 1, minWidth: 0 },
   content: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: spacing[4], paddingTop: spacing[6], gap: spacing[5] },
   body: { fontSize: 18, lineHeight: 29 },
-  dropCap: { fontFamily: DisplayFonts.regular, fontSize: 46, lineHeight: 29 },
   chapter: { alignItems: 'center', gap: spacing[2], marginTop: spacing[7] },
   chapterTitle: { fontFamily: DisplayFonts.regular, fontSize: 42, lineHeight: 46, textAlign: 'center' },
   bestEnjoyed: { backgroundColor: palette.green, borderRadius: radii.xl, paddingVertical: spacing[6], paddingHorizontal: spacing[5], gap: spacing[2] },
