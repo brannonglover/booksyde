@@ -6,24 +6,22 @@ import {
   getRatingDistribution,
   getShelfCounts,
   getWork,
-  getMyReadingStatus,
   getSeriesShelf,
   getWorkReviews,
   ratingVerdict,
-  READING_STATUS_LABELS,
   seriesEntry,
   seriesLabel,
-  setReadingStatus,
 } from '@booksyde/shared';
 import { genreColor, mixHex, palette, radii, spacing } from '@booksyde/theme';
 import { Image } from 'expo-image';
-import { Link, Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Link, Stack, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { BookCover } from '@/components/book-cover';
+import { BookShelf } from '@/components/book-shelf';
 import { MoodVote } from '@/components/mood-vote';
 import { Stars } from '@/components/stars';
 import { BottomTabInset, DisplayFonts, Fonts, MaxContentWidth, DisplayMaxScale } from '@/constants/theme';
@@ -31,9 +29,6 @@ import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useQuickShelf } from '@/hooks/use-quick-shelf';
 import { useTheme } from '@/hooks/use-theme';
-import { captureShelving } from '@/lib/analytics';
-import { setGuestStatus, useGuestShelf } from '@/lib/guest-shelf';
-import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 
 /*
@@ -90,6 +85,8 @@ function catalogueName(name: string) {
 
 function useBook(id: string) {
   const [state, setState] = useState<{ data?: BookData | null; error?: string }>({});
+  // Bumped to load the book again (its average and margins), e.g. after the reader reviews it.
+  const [version, setVersion] = useState(0);
   useEffect(() => {
     if (!supabase) return;
     let cancelled = false;
@@ -113,15 +110,15 @@ function useBook(id: string) {
     return () => {
       cancelled = true;
     };
-  }, [id]);
-  if (!supabase) return { error: 'Supabase isn’t configured. Copy .env.example to .env.local.' };
-  return state;
+  }, [id, version]);
+  if (!supabase) return { error: 'Supabase isn’t configured. Copy .env.example to .env.local.', data: undefined, reload: () => {} };
+  return { ...state, reload: () => setVersion((v) => v + 1) };
 }
 
 export default function BookScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
-  const { data, error } = useBook(id);
+  const { data, error, reload } = useBook(id);
 
   if (error || data === null) {
     return (
@@ -140,10 +137,10 @@ export default function BookScreen() {
       </View>
     );
   }
-  return <BookDetail data={data} />;
+  return <BookDetail data={data} onReviewed={reload} />;
 }
 
-function BookDetail({ data }: { data: BookData }) {
+function BookDetail({ data, onReviewed }: { data: BookData; onReviewed?: () => void }) {
   const theme = useTheme();
   const quick = useQuickShelf();
   const { work, distribution, reviews, shelves, similar, seriesBooks } = data;
@@ -262,7 +259,7 @@ function BookDetail({ data }: { data: BookData }) {
               .join('  ·  ')}
           </Text>
         ) : null}
-        <ShelfButton workId={work.id} />
+        <BookShelf workId={work.id} title={work.title} onReviewed={onReviewed} />
         </View>
       </View>
 
@@ -602,70 +599,6 @@ function Card({ children, style }: { children: React.ReactNode; style?: object }
   return <View style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, style]}>{children}</View>;
 }
 
-/** "Want to read". Readers who haven't joined can use it too: the book waits on this phone (lib/guest-shelf.ts). */
-function ShelfButton({ workId }: { workId: string }) {
-  const theme = useTheme();
-  const router = useRouter();
-  const { session, loading } = useSession();
-  const [status, setStatus] = useState<keyof typeof READING_STATUS_LABELS | null>(null);
-  const [failed, setFailed] = useState(false);
-  // Kept up to date, so the quick menu on this page's covers changes the button too.
-  const saved = useGuestShelf();
-  const guest = !loading && !session;
-
-  // Show what's already on the reader's shelves once we know who they are.
-  useEffect(() => {
-    if (!supabase || !session) return;
-    let cancelled = false;
-    getMyReadingStatus(supabase, workId)
-      .then((s) => !cancelled && setStatus(s))
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [workId, session]);
-
-  const onPress = async () => {
-    if (!supabase || loading) return;
-    if (guest) return setGuestStatus(workId, 'want_to_read');
-    setFailed(false);
-    try {
-      await setReadingStatus(supabase, workId, 'want_to_read');
-      captureShelving(workId, 'want_to_read', status);
-      setStatus('want_to_read');
-    } catch {
-      setFailed(true);
-    }
-  };
-  const shelved = guest ? (saved.find((b) => b.workId === workId)?.status ?? null) : session ? status : null;
-  return (
-    <View style={styles.shelfButtonWrap}>
-      <Pressable
-        onPress={onPress}
-        style={({ pressed }) => [
-          styles.shelfButton,
-          { backgroundColor: shelved ? theme.backgroundElement : theme.primary, borderColor: theme.border, opacity: pressed ? 0.85 : 1 },
-        ]}
-      >
-        <Text style={{ color: shelved ? theme.text : theme.primaryText, fontWeight: '700', fontSize: 16 }}>
-          {shelved ? `✓ ${READING_STATUS_LABELS[shelved]}` : 'Want to read'}
-        </Text>
-      </Pressable>
-      {guest && shelved ? (
-        <Text style={{ color: theme.textSecondary, textAlign: 'center', fontSize: 13 }}>
-          Saved on this phone.{' '}
-          <Text onPress={() => router.push('/sign-up')} accessibilityRole="link" style={{ color: theme.accent, fontWeight: '700' }}>
-            Start your shelf
-          </Text>{' '}
-          to keep it, free.
-        </Text>
-      ) : failed ? (
-        <Text style={{ color: theme.textSecondary, textAlign: 'center' }}>Something went wrong. Try again?</Text>
-      ) : null}
-    </View>
-  );
-}
-
 function IndexCard({ review, tilt }: { review: BookData['reviews'][number]; tilt: string }) {
   const theme = useTheme();
   const dark = useColorScheme() === 'dark';
@@ -778,8 +711,6 @@ const styles = StyleSheet.create({
   },
   statsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[2] },
   avg: { fontFamily: DisplayFonts.regular, fontSize: 22 },
-  shelfButtonWrap: { alignSelf: 'stretch', maxWidth: 320, width: '100%', marginHorizontal: 'auto', gap: spacing[2], marginTop: spacing[3] },
-  shelfButton: { alignItems: 'center', borderRadius: radii.pill, paddingVertical: spacing[3] + 2, borderWidth: StyleSheet.hairlineWidth },
   ornament: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], marginVertical: spacing[1] },
   rule: { height: 1, width: 36, opacity: 0.6 },
   titleBlock: { alignSelf: 'stretch', alignItems: 'center', gap: spacing[3] },
