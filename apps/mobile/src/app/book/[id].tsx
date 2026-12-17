@@ -245,7 +245,7 @@ function BookDetail({ data, onReviewed }: { data: BookData; onReviewed?: () => v
           <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.avg, { color: theme.text }]}>{formatRating(avg)}</Text>
           {verdict.total > 0 ? (
             <Text style={{ color: theme.textSecondary, fontSize: 13 }}>
-              · loved by {lovedPct}% of {plural(verdict.total, 'reader')}
+              · {verdict.showShare ? `loved by ${lovedPct}% of ${plural(verdict.total, 'reader')}` : plural(verdict.total, 'rating')}
             </Text>
           ) : null}
         </View>
@@ -358,7 +358,10 @@ function BookDetail({ data, onReviewed }: { data: BookData; onReviewed?: () => v
         {verdict.total > 0 ? (
           <>
             <Text style={{ color: theme.textSecondary, textAlign: 'center' }}>
-              {lovedPct}% of {plural(verdict.total, 'reader')} gave it four stars or more · average {formatRating(avg)}
+              {verdict.showShare
+                ? `${lovedPct}% of ${plural(verdict.total, 'reader')} gave it four stars or more`
+                : `${plural(verdict.total, 'rating')} so far`}{' '}
+              · average {formatRating(avg)}
             </Text>
             <View style={[styles.stacked, { backgroundColor: theme.border }]}>
               {verdict.segments.map((s, i) =>

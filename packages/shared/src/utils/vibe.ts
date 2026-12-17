@@ -67,10 +67,15 @@ export type Verdict = {
   total: number;
   /** Share of ratings that are 4★ or higher (0–1). */
   lovedShare: number;
+  /** False when the share would mislead: too few ratings, or none at 4★+. Show the count instead. */
+  showShare: boolean;
   headline: string;
   /** Counts per star level, 5 → 1, for a single stacked bar. */
   segments: { stars: number; ratings: number }[];
 };
+
+/** Below this many ratings a percentage swings on one reader, so we show the count instead. */
+const MIN_RATINGS_FOR_SHARE = 5;
 
 /** A one-line verdict instead of a histogram: "Most readers loved it". */
 export function ratingVerdict(distribution: { stars: number; ratings: number }[]): Verdict {
@@ -78,15 +83,18 @@ export function ratingVerdict(distribution: { stars: number; ratings: number }[]
   const total = segments.reduce((sum, d) => sum + d.ratings, 0);
   const loved = segments.filter((d) => d.stars >= 4).reduce((sum, d) => sum + d.ratings, 0);
   const lovedShare = total ? loved / total : 0;
+  const showShare = total >= MIN_RATINGS_FOR_SHARE && loved > 0;
   const headline =
     total === 0
       ? "No verdict yet"
-      : lovedShare >= 0.75
+      : total < MIN_RATINGS_FOR_SHARE
+        ? "Too soon to say"
+        : lovedShare >= 0.75
         ? "Readers adore it"
         : lovedShare >= 0.55
           ? "Most readers loved it"
           : lovedShare >= 0.35
             ? "Readers are divided"
             : "A tough sell for many";
-  return { total, lovedShare, headline, segments };
+  return { total, lovedShare, showShare, headline, segments };
 }

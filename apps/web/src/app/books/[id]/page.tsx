@@ -590,7 +590,10 @@ async function TitlePageStats({ id, avg }: { id: string; avg: number }) {
         <span className="font-display text-2xl leading-none">{formatRating(avg)}</span>
         {verdict.total > 0 ? (
           <span className="text-sm text-muted">
-            · loved by {Math.round(verdict.lovedShare * 100)}% of {plural(verdict.total, "reader")}
+            ·{" "}
+            {verdict.showShare
+              ? `loved by ${Math.round(verdict.lovedShare * 100)}% of ${plural(verdict.total, "reader")}`
+              : plural(verdict.total, "rating")}
           </span>
         ) : null}
       </p>
@@ -618,8 +621,10 @@ async function Marginalia({ id, avg }: { id: string; avg: number }) {
         {verdict.total > 0 ? (
           <>
             <p className="text-muted">
-              {Math.round(verdict.lovedShare * 100)}% of {plural(verdict.total, "reader")} gave it four stars or more ·
-              average {formatRating(avg)}
+              {verdict.showShare
+                ? `${Math.round(verdict.lovedShare * 100)}% of ${plural(verdict.total, "reader")} gave it four stars or more`
+                : `${plural(verdict.total, "rating")} so far`}{" "}
+              · average {formatRating(avg)}
             </p>
             <div
               className="flex h-3 w-full overflow-hidden rounded-full bg-border/60"
