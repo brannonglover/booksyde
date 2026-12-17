@@ -83,7 +83,7 @@ export function ClubForm({ starter }: { starter?: ClubStarter }) {
           <span>
             <span className="block font-semibold">Make it private</span>
             <span className="text-sm text-muted">
-              Good for a buddy read. Only members can see a private club, and nobody can join it by themselves.
+              Good for a buddy read. Only members can see a private club. You’ll get a link to invite your friends.
             </span>
           </span>
         </label>

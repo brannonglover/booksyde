@@ -791,6 +791,17 @@ isOneToOne: false
               "outcome": string,"work_id": string
             }[]
                            },
+"club_invite_preview":
+{ Args: { "p_token": string }; Returns: {
+              "cover_color": string,"description": string,"id": string,"is_member": boolean,"is_private": boolean,"member_count": number,"name": string,"slug": string
+            }[]
+                           },
+"club_invite_token":
+{ Args: { "p_club_id": string,"p_reset"?: boolean }; Returns: string
+                           },
+"join_club_with_invite":
+{ Args: { "p_token": string }; Returns: string
+                           },
 "is_club_admin":
 { Args: { "p_club_id": string }; Returns: boolean
                            },

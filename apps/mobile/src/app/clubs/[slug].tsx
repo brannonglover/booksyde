@@ -1,6 +1,7 @@
 import {
   addClubRead,
   type CatalogBook,
+  clubInvitePath,
   type ClubDetail,
   type ClubMember,
   type ClubPost,
@@ -11,6 +12,7 @@ import {
   finishReading,
   formatRating,
   getClubBySlug,
+  getClubInviteToken,
   getClubPosts,
   getMembersProgress,
   joinClub,
@@ -22,9 +24,22 @@ import {
 } from '@booksyde/shared';
 import type { ReadingStatus } from '@booksyde/types';
 import { mixHex, palette, radii, spacing } from '@booksyde/theme';
-import { Link, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Link, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  AppState,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { BookCover } from '@/components/book-cover';
@@ -33,8 +48,10 @@ import { DEFAULT_INK } from '@/constants/inks';
 import { DisplayFonts, MaxContentWidth, DisplayMaxScale } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
+import { AnalyticsEvent, capture as captureEvent } from '@/lib/analytics';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
+import { webUrl } from '@/lib/web-url';
 
 /*
  * A club: its name and colour, the book it's reading now, where each reader
@@ -90,6 +107,33 @@ export default function ClubScreen() {
     [String(slug), viewerId, sessionLoading],
   );
 
+  // Pull to refresh: the spinner shows until the reload it started lands.
+  const [pulling, setPulling] = useState(false);
+  if (pulling && !loading) setPulling(false);
+  const onRefresh = useCallback(() => {
+    setPulling(true);
+    reload();
+  }, [reload]);
+
+  // Back on this screen, or back in the app: catch up on what was posted meanwhile.
+  const seen = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (seen.current) reload();
+      seen.current = true;
+    }, [reload]),
+  );
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') reload();
+    });
+    return () => sub.remove();
+  }, [reload]);
+
+  // While a member has the club open, new posts arrive on their own.
+  const isMember = Boolean(data && data.club.members.some((m) => m.userId === viewerId));
+  useLivePosts(isMember ? data!.club.id : null, reload);
+
   if (!supabase || error || data === null) {
     return (
       <View style={[styles.center, { backgroundColor: theme.background }]}>
@@ -109,10 +153,50 @@ export default function ClubScreen() {
       </View>
     );
   }
-  return <ClubView data={data} viewerId={viewerId} onChange={reload} />;
+  return <ClubView data={data} viewerId={viewerId} onChange={reload} refreshing={pulling && loading} onRefresh={onRefresh} />;
 }
 
-function ClubView({ data, viewerId, onChange }: { data: Data; viewerId: string | null; onChange: () => void }) {
+/**
+ * Call `onPost` when someone posts in (or edits a post in) the club, through
+ * Supabase Realtime. Row-level security still applies, so only members hear
+ * about posts. Bursts are folded into one call. Deletes aren't sent (Realtime
+ * can't filter them by club); they show on the next refresh.
+ */
+function useLivePosts(clubId: string | null, onPost: () => void) {
+  useEffect(() => {
+    if (!clubId || !supabase) return;
+    const client = supabase;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const nudge = () => {
+      clearTimeout(timer);
+      timer = setTimeout(onPost, 400);
+    };
+    const filter = `club_id=eq.${clubId}`;
+    const channel = client
+      .channel(`club-posts:${clubId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'club_posts', filter }, nudge)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'club_posts', filter }, nudge)
+      .subscribe();
+    return () => {
+      clearTimeout(timer);
+      void client.removeChannel(channel);
+    };
+  }, [clubId, onPost]);
+}
+
+function ClubView({
+  data,
+  viewerId,
+  onChange,
+  refreshing,
+  onRefresh,
+}: {
+  data: Data;
+  viewerId: string | null;
+  onChange: () => void;
+  refreshing: boolean;
+  onRefresh: () => void;
+}) {
   const theme = useTheme();
   const { club, progress, posts } = data;
   const role = club.members.find((m) => m.userId === viewerId)?.role ?? null;
@@ -128,7 +212,11 @@ function ClubView({ data, viewerId, onChange }: { data: Data; viewerId: string |
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: theme.background }} keyboardVerticalOffset={96}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: spacing[8] }}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: spacing[8] }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.textSecondary} />}
+      >
         {/* The club's own colour, washed into the page behind its name */}
         <View style={[styles.hero, { backgroundColor: mixHex(theme.background, ink, 0.14), borderBottomColor: theme.border }]}>
           <View style={styles.heroInner}>
@@ -152,6 +240,8 @@ function ClubView({ data, viewerId, onChange }: { data: Data; viewerId: string |
             </Text>
             <MembershipButton clubId={club.id} role={role} signedIn={viewerId !== null} onChange={onChange} />
             {role === 'owner' ? <Text style={{ color: theme.textSecondary, fontStyle: 'italic' }}>You started this club.</Text> : null}
+            {/* Nobody can find a private club, so its owner and moderators bring readers in by link. */}
+            {isAdmin && club.is_private ? <InviteButton clubId={club.id} clubName={club.name} slug={club.slug} /> : null}
           </View>
         </View>
 
@@ -287,6 +377,56 @@ function MembershipButton({
   return (
     <View style={{ alignItems: 'center', gap: spacing[1] }}>
       <Pill label={member ? 'Member ✓ · Leave' : 'Join the club'} kind={member ? 'outline' : 'primary'} busy={busy} onPress={toggle} />
+      {failed ? <Text style={{ color: theme.accent }}>That didn’t work. Try again?</Text> : null}
+    </View>
+  );
+}
+
+/**
+ * Owners and moderators of a private club share a secret link (to the website,
+ * which works for friends with or without the app). Anyone signed in who opens
+ * it can join. Resetting it makes links already sent stop working.
+ */
+function InviteButton({ clubId, clubName, slug }: { clubId: string; clubName: string; slug: string }) {
+  const theme = useTheme();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function share(reset = false) {
+    setFailed(false);
+    setBusy(true);
+    try {
+      const token = await getClubInviteToken(supabase!, clubId, { reset });
+      if (reset) captureEvent(AnalyticsEvent.ClubInviteReset, { slug });
+      const url = `${webUrl}${clubInvitePath(token)}`;
+      setBusy(false);
+      const result = await Share.share(
+        // iOS shows the url as a link preview; Android only sends the message, so it carries the url too.
+        Platform.OS === 'ios'
+          ? { message: `Join ${clubName}, my book club on Booksyde`, url }
+          : { message: `Join ${clubName}, my book club on Booksyde: ${url}` },
+        { subject: `Join ${clubName} on Booksyde` },
+      );
+      if (result.action === Share.sharedAction) {
+        captureEvent(AnalyticsEvent.ClubInviteShared, { method: 'share', slug, activity_type: result.activityType ?? null });
+      }
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function reset() {
+    if (await confirm('Make a new invite link?', 'New link', 'The old link will stop working. Nobody who already joined is removed.')) {
+      await share(true);
+    }
+  }
+
+  return (
+    <View style={{ alignItems: 'center', gap: spacing[1] }}>
+      <Pill label="Invite friends" kind="outline" busy={busy} onPress={() => share()} />
+      <Pill label="Reset invite link" kind="quiet" small disabled={busy} onPress={reset} />
       {failed ? <Text style={{ color: theme.accent }}>That didn’t work. Try again?</Text> : null}
     </View>
   );

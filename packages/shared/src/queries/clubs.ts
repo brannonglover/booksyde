@@ -240,6 +240,58 @@ export async function deleteClub(client: BooksydeClient, clubId: string) {
   if (!data?.length) throw new Error("Club not deleted: not found, or not yours");
 }
 
+/** Where an invite link points: the website, which also hands app readers to the app. */
+export function clubInvitePath(token: string) {
+  return `/clubs/invite/${token}`;
+}
+
+/**
+ * The club's secret invite token (owners and moderators only), made on first
+ * ask. `reset` makes a new one, so links already sent stop working.
+ */
+export async function getClubInviteToken(client: BooksydeClient, clubId: string, opts: { reset?: boolean } = {}) {
+  const { data, error } = await client.rpc("club_invite_token", { p_club_id: clubId, p_reset: opts.reset ?? false });
+  if (error) throw error;
+  return data;
+}
+
+export type ClubInvitePreview = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  cover_color: string | null;
+  is_private: boolean;
+  memberCount: number;
+  isMember: boolean;
+};
+
+/** The club an invite link leads to, or null for a wrong or reset link. Works signed out. */
+export async function getClubInvitePreview(client: BooksydeClient, token: string): Promise<ClubInvitePreview | null> {
+  const { data, error } = await client.rpc("club_invite_preview", { p_token: token });
+  if (error) throw error;
+  const row = data?.[0];
+  if (!row) return null;
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    description: row.description ?? null,
+    cover_color: row.cover_color ?? null,
+    is_private: row.is_private,
+    memberCount: row.member_count,
+    isMember: row.is_member,
+  };
+}
+
+/** Join the club an invite link belongs to. Returns its slug, or null if the link no longer works. */
+export async function joinClubWithInvite(client: BooksydeClient, token: string): Promise<string | null> {
+  await requireUserId(client);
+  const { data, error } = await client.rpc("join_club_with_invite", { p_token: token });
+  if (error) throw error;
+  return data ?? null;
+}
+
 /** Put a book on the club's reading list (owners and moderators only). */
 export async function addClubRead(client: BooksydeClient, input: ClubReadInput) {
   const parsed = clubReadInputSchema.parse(input);
