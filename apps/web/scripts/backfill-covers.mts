@@ -6,6 +6,8 @@
  *   npm run covers:backfill -- --apply      # writes the changes
  *   npm run covers:backfill -- --limit=20   # only the 20 most-shelved works
  *   npm run covers:backfill -- --author=<id> # only that author's books
+ *   npm run covers:backfill -- --work=<id>   # only that work (repeatable)
+ *   npm run covers:backfill -- --verbose     # print every candidate's verdict
  *
  * Reads NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SECRET_KEY and (optionally)
  * GOOGLE_BOOKS_API_KEY from apps/web/.env.local. Hand-picked covers
@@ -22,6 +24,8 @@ const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.SUPABASE_SECRET_KEY;
 const googleKey = process.env.GOOGLE_BOOKS_API_KEY || undefined;
 const author = process.argv.find((a) => a.startsWith("--author="))?.split("=")[1];
+const workIds = process.argv.filter((a) => a.startsWith("--work=")).map((a) => a.split("=")[1]);
+const verbose = process.argv.includes("--verbose");
 if (!url || !key) throw new Error("Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY (apps/web/.env.local).");
 
 const db = createBooksydeClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -37,6 +41,7 @@ if (author) {
   if (creditError) throw creditError;
   query = query.in("id", credits.map((c) => c.work_id));
 }
+if (workIds.length) query = query.in("id", workIds);
 const { data: works, error } = await query.order("shelved_count", { ascending: false }).limit(limit);
 if (error) throw error;
 
@@ -47,6 +52,7 @@ for (const work of works) {
   const label = work.title.slice(0, 50).padEnd(50);
   const current = work.cover_url ? await inspectCover(work.cover_url, init) : null;
   const fine = current?.ok && current.height >= GOOD_HEIGHT;
+  if (verbose) console.log(`${work.title}: current ${current ? (current.ok ? `${current.width}×${current.height}` : current.reason) : "none"}`);
   if (fine && (!googleKey || work.cover_source === "google_books")) {
     tally.kept++;
     continue;
@@ -64,6 +70,11 @@ for (const work of works) {
     editions,
     googleKey,
     init,
+    onCheck: verbose
+      ? (url, source, check) =>
+          console.log(`  ${source} ${check.ok ? `ok ${check.width}×${check.height}` : check.reason}  ${url}`)
+      : undefined,
+    onGoogleError: (e) => console.error(`  Google Books lookup failed: ${e instanceof Error ? e.message : e}`),
   });
   const why = current ? (current.ok ? `small (${current.width}×${current.height})` : current.reason) : "no cover";
 

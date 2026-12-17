@@ -24,12 +24,25 @@ const MAX_ASPECT = 0.78;
 const MIN_HEIGHT = 250;
 /** Tall enough to stay sharp on a 2× screen: stop looking once a source gives us this. */
 export const GOOD_HEIGHT = 400;
+/**
+ * Google answers some ISBNs with only a ~300×450 thumbnail, which passes GOOD_HEIGHT
+ * but is no sharper than Open Library's art. Only publisher-size art ends the Google
+ * search early; a thumbnail stays in the running while the next ISBN is tried.
+ */
+const PUBLISHER_HEIGHT = 1000;
 /** Average colour spread per channel; real covers score 15+, a blank or black frame ~1. */
 const MIN_CONTRAST = 8;
 /** Downloads per work, so one book can't stall an import. */
 const MAX_CHECKS = 6;
-/** Near-white share at or above which an image is a blank page, not a cover (even white covers carry far more ink). */
+/** Near-white share at or above which an image is a blank page, not a cover. */
 const MAX_PAPER = 0.97;
+/**
+ * Title pages, half-title pages and Google's "image not available" placeholder sit just
+ * under MAX_PAPER (0.90–0.97) with little ink (contrast 15–33). A white cover can be as
+ * pale (The Almanack of Naval Ravikant: 0.907) but carries more ink (contrast ~41).
+ */
+const MOSTLY_PAPER = 0.9;
+const MAX_PAGE_CONTRAST = 35;
 
 export const openLibraryCoverUrl = (coverId: number) => `https://covers.openlibrary.org/b/id/${coverId}-L.jpg`;
 
@@ -63,7 +76,10 @@ export async function inspectCover(url: string, init?: RequestInit): Promise<Cov
     const { data: grey } = await sharp(bytes).removeAlpha().greyscale().resize(100).raw().toBuffer({ resolveWithObject: true });
     let paper = 0;
     for (const v of grey) if (v >= 235) paper++;
-    if (paper / grey.length >= MAX_PAPER) return { ok: false, reason: "blank page" };
+    const share = paper / grey.length;
+    if (share >= MAX_PAPER || (share >= MOSTLY_PAPER && contrast < MAX_PAGE_CONTRAST)) {
+      return { ok: false, reason: "blank page" };
+    }
     return { ok: true, width, height };
   } catch {
     return { ok: false, reason: "unreadable" };
@@ -95,13 +111,13 @@ export async function pickCover({
   let checks = 0;
   let best: PickedCover | null = null;
 
-  const consider = async (url: string, source: CoverSource) => {
+  const consider = async (url: string, source: CoverSource, enough = GOOD_HEIGHT) => {
     if (checks >= MAX_CHECKS) return false;
     checks++;
     const check = await inspectCover(url, init);
     onCheck?.(url, source, check);
     if (check.ok && (!best || check.height > best.height)) best = { url, source, width: check.width, height: check.height };
-    return check.ok && check.height >= GOOD_HEIGHT;
+    return check.ok && check.height >= enough;
   };
 
   if (googleKey) {
@@ -115,8 +131,11 @@ export async function pickCover({
         return [];
       });
       // The largest size can 404 on some volumes; the next one down is still fine.
-      for (const url of urls.slice(0, 2)) if (await consider(url, "google_books")) return best;
+      for (const url of urls.slice(0, 2)) if (await consider(url, "google_books", PUBLISHER_HEIGHT)) return best;
     }
+    // `consider` sets `best` inside a closure, which TypeScript's narrowing can't see.
+    const found = best as PickedCover | null;
+    if (found && found.height >= GOOD_HEIGHT) return found;
   }
 
   for (const { coverId } of editions) {
