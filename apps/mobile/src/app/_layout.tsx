@@ -7,6 +7,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname, useSegments
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { CloseButton } from '@/components/close-button';
+import { ReviewPrompt } from '@/components/review-prompt';
 import { SplashOverlay } from '@/components/splash-overlay';
 import { ThemeTransitionOverlay } from '@/components/theme-transition';
 import { Colors } from '@/constants/theme';
@@ -86,6 +87,7 @@ export default function RootLayout() {
         <Stack.Screen name="sign-in" options={{ presentation: 'modal', title: 'Sign in', ...closeable }} />
         <Stack.Screen name="sign-up" options={{ presentation: 'modal', title: 'Join Booksyde', ...closeable }} />
       </Stack>
+      <ReviewPrompt />
       <ThemeTransitionOverlay />
     </ThemeProvider>
   );

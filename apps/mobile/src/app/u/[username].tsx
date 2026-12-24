@@ -33,6 +33,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useQuickShelf } from '@/hooks/use-quick-shelf';
 import { useTheme } from '@/hooks/use-theme';
 import { captureShelving } from '@/lib/analytics';
+import { promptReview } from '@/lib/review-prompt';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 
@@ -154,6 +155,7 @@ function ProfileDetail({ data, onChange }: { data: Data; onChange: () => void })
       if (next) await setReadingStatus(supabase, book.id, next);
       else await removeFromShelves(supabase, book.id);
       captureShelving(book.id, next, book.status);
+      if (next === 'read') promptReview(book, onChange);
       onChange();
     } catch {
       Alert.alert('Couldn’t move that book', 'Something went wrong. Try again?');

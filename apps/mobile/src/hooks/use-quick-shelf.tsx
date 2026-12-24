@@ -7,6 +7,7 @@ import { Alert } from 'react-native';
 import { ShelfStatusSheet } from '@/components/shelf-status-sheet';
 import { captureShelving } from '@/lib/analytics';
 import { guestStatus, setGuestStatus } from '@/lib/guest-shelf';
+import { promptReview } from '@/lib/review-prompt';
 import { supabase } from '@/lib/supabase';
 
 type Target = { id: string; title: string; status?: ReadingStatus | null; guest?: boolean };
@@ -55,6 +56,7 @@ export function useQuickShelf() {
       if (next) await setReadingStatus(supabase, book.id, next);
       else await removeFromShelves(supabase, book.id);
       captureShelving(book.id, next, book.status);
+      if (next === 'read') promptReview(book);
     } catch {
       Alert.alert('Couldn’t shelve that book', 'Something went wrong. Try again?');
     }

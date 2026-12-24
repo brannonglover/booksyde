@@ -21,6 +21,7 @@ import { Pill } from '@/components/page-chrome';
 import { ChromeMaxScale, DisplayFonts, DisplayMaxScale } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
+import { promptReview } from '@/lib/review-prompt';
 import { supabase } from '@/lib/supabase';
 
 const CoverWidth = 72;
@@ -180,12 +181,13 @@ function PageSheet({ book, onClose, onSaved }: { book: DeskBook | null; onClose:
     setError(null);
   }
 
-  async function run(work: () => Promise<void>) {
+  async function run(work: () => Promise<void>, then?: () => void) {
     setError(null);
     setBusy(true);
     try {
       await work();
       onSaved();
+      then?.();
     } catch {
       setError('That didn’t save. Try again?');
     } finally {
@@ -242,7 +244,7 @@ function PageSheet({ book, onClose, onSaved }: { book: DeskBook | null; onClose:
               label="I’ve finished it"
               kind="quiet"
               disabled={busy}
-              onPress={() => book && supabase && run(() => finishReading(supabase!, book.work.id))}
+              onPress={() => book && supabase && run(() => finishReading(supabase!, book.work.id), () => promptReview(book.work))}
             />
           </View>
         </View>

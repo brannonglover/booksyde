@@ -49,6 +49,7 @@ import { DisplayFonts, MaxContentWidth, DisplayMaxScale } from '@/constants/them
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
 import { AnalyticsEvent, capture as captureEvent } from '@/lib/analytics';
+import { promptReview } from '@/lib/review-prompt';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { webUrl } from '@/lib/web-url';
@@ -252,7 +253,7 @@ function ClubView({
               <>
                 <CurrentRead read={current} members={club.members} progress={progress} isAdmin={isAdmin} onChange={onChange} />
                 {isMember ? (
-                  <ProgressForm workId={current.work.id} page={mine?.page ?? null} status={mine?.status ?? null} onChange={onChange} />
+                  <ProgressForm work={current.work} page={mine?.page ?? null} status={mine?.status ?? null} onChange={onChange} />
                 ) : null}
                 {isAdmin ? <ReadPicker clubId={club.id} label="Pick another book" onChange={onChange} /> : null}
               </>
@@ -578,12 +579,12 @@ function MemberRow({ member, progress }: { member: ClubMember; progress: ReaderP
  * spoiler-tagged posts they can read, so saving reloads the discussion.
  */
 function ProgressForm({
-  workId,
+  work,
   page,
   status,
   onChange,
 }: {
-  workId: string;
+  work: { id: string; title: string };
   page: number | null;
   status: ReadingStatus | null;
   onChange: () => void;
@@ -603,12 +604,13 @@ function ProgressForm({
     setValue(page?.toString() ?? '');
   }
 
-  async function run(work: () => Promise<void>) {
+  async function run(save: () => Promise<void>, then?: () => void) {
     setError(null);
     setBusy(true);
     try {
-      await work();
+      await save();
       onChange();
+      then?.();
     } catch {
       setError('That didn’t save. Try again?');
     } finally {
@@ -622,7 +624,7 @@ function ProgressForm({
       setError('Enter the page you’re on, like 142.');
       return;
     }
-    run(() => setReadingPage(supabase!, workId, n));
+    run(() => setReadingPage(supabase!, work.id, n));
   }
 
   if (finished && !editing) {
@@ -658,7 +660,13 @@ function ProgressForm({
           style={[styles.pageInput, { color: theme.text, backgroundColor: theme.backgroundSelected, borderColor: theme.border }]}
         />
         <Pill label={busy ? 'Saving…' : 'Save'} small busy={busy} onPress={save} />
-        <Pill label="I’ve finished" kind="quiet" small disabled={busy} onPress={() => run(() => finishReading(supabase!, workId))} />
+        <Pill
+          label="I’ve finished"
+          kind="quiet"
+          small
+          disabled={busy}
+          onPress={() => run(() => finishReading(supabase!, work.id), () => promptReview(work))}
+        />
       </View>
       {error ? <Text style={{ color: theme.accent, fontSize: 13 }}>{error}</Text> : null}
     </View>

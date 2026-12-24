@@ -25,6 +25,7 @@ import { useBreakpoint, useColumns } from '@/hooks/use-breakpoint';
 import { isShelfStatus, MY_SHELVES, type MyShelfBook, useMyShelves } from '@/hooks/use-my-shelves';
 import { useTheme } from '@/hooks/use-theme';
 import { captureShelving } from '@/lib/analytics';
+import { promptReview } from '@/lib/review-prompt';
 import { supabase } from '@/lib/supabase';
 
 /*
@@ -90,6 +91,7 @@ export default function ShelfScreen() {
       if (next) await setReadingStatus(supabase, book.id, next);
       else await removeFromShelves(supabase, book.id);
       captureShelving(book.id, next, book.status);
+      if (next === 'read') promptReview(book, reload);
       reload();
     } catch {
       Alert.alert('Couldn’t move that book', 'Something went wrong. Try again?');
