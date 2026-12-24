@@ -1,4 +1,4 @@
-import { type BookSeries, bookSeries, bookVibe, compactCount, formatRating, ratingVerdict, seriesEntry, seriesLabel } from "@booksyde/shared";
+import { type BookSeries, bookSeries, bookshopUrl, bookVibe, compactCount, formatRating, ratingVerdict, seriesEntry, seriesLabel } from "@booksyde/shared";
 import { genreColor } from "@booksyde/theme";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -16,6 +16,8 @@ import { Ornament, SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { ShelfBook } from "@/components/shelf-book";
 import { Stars } from "@/components/stars";
 import { JsonLd } from "@/components/json-ld";
+import { amazonUrl } from "@/lib/amazon";
+import { AnalyticsEvent, track } from "@/lib/analytics";
 import { bookIsIndexable, bookJsonLd } from "@/lib/seo";
 import { getBook, getBookCommunity, getMoods, getSeriesBooks, getSimilarBooks } from "@/lib/catalog";
 
@@ -152,9 +154,9 @@ async function BookDetail({ params }: { params: Params }) {
               author={authorNames}
               src={book.cover_url}
               color={book.cover_color}
-              sizes="(min-width: 1536px) 288px, 256px"
+              sizes="(min-width: 1536px) 384px, (min-width: 1024px) 320px, 256px"
               priority
-              className="w-52 shrink-0 -rotate-[1.5deg] sm:w-56 lg:w-64 2xl:w-72"
+              className="w-52 shrink-0 -rotate-[1.5deg] sm:w-56 md:w-64 lg:w-80 2xl:w-96"
             />
 
             <div className="@container flex w-full min-w-0 flex-col items-center sm:w-auto sm:flex-1 sm:items-start">
@@ -194,8 +196,9 @@ async function BookDetail({ params }: { params: Params }) {
                 <TitlePageStats id={book.id} avg={avg} />
               </Suspense>
 
-              <div className="mt-8 w-full max-w-xs">
+              <div className="mt-8 w-full max-w-sm">
                 <ShelfButton workId={book.id} />
+                <BuyLinks workId={book.id} title={book.title} author={authors[0]?.name} isbn={book.bookshop_isbn} />
                 <YourReview workId={book.id} />
               </div>
             </div>
@@ -228,7 +231,8 @@ async function BookDetail({ params }: { params: Params }) {
         </section>
       ) : null}
 
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-28 px-4 pb-24 sm:px-6">
+      {/* With no blurb above, the chapters need their own space below the title page. */}
+      <div className={`mx-auto flex w-full max-w-6xl flex-col gap-28 px-4 pb-24 sm:px-6 ${paragraphs.length > 0 ? "" : "pt-16"}`}>
         {/* Chapter one: the vibe */}
         {/* Shown even before anyone has voted, so readers can say how it felt. */}
         {moodTags.length > 0 || vibeSide ? (
@@ -497,6 +501,44 @@ function SeriesTag({ series }: { series: BookSeries }) {
         )}
       </span>
     </a>
+  );
+}
+
+/**
+ * A quiet way to buy the book, under the shelf button. These are affiliate links, so
+ * the note about our commission has to stay beside them (FTC and Bookshop.org rules).
+ * The Amazon sentence is theirs, word for word: their agreement doesn't allow rewording it.
+ */
+function BuyLinks({ workId, title, author, isbn }: { workId: string; title: string; author?: string; isbn: string | null }) {
+  const stores = [
+    { name: "Bookshop.org", store: "bookshop.org", href: bookshopUrl({ title, author, isbn }), opens: isbn ? "book" : "search" },
+    { name: "Amazon", store: "amazon", href: amazonUrl(title, author), opens: "search" },
+  ];
+  return (
+    <div className="mt-7 text-center">
+      <p>
+        Buy it on{" "}
+        {stores.map((s, i) => (
+          <span key={s.store}>
+            {i > 0 ? " or " : null}
+            <a
+              href={s.href}
+              target="_blank"
+              rel="sponsored noopener"
+              className="inline-block py-1 font-semibold underline decoration-border underline-offset-4 transition hover:text-accent hover:decoration-accent"
+              {...track(AnalyticsEvent.BuyLinkClicked, { work_id: workId, store: s.store, opens: s.opens })}
+            >
+              {s.name} <span aria-hidden>↗</span>
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </span>
+        ))}
+      </p>
+      <p className="mt-2 text-balance text-xs leading-relaxed text-muted">
+        Bookshop.org supports local bookshops and pays us a commission. As an Amazon Associate I earn from qualifying
+        purchases.
+      </p>
+    </div>
   );
 }
 
@@ -787,7 +829,7 @@ async function ShelvedNearby({ id }: { id: string }) {
 function BookSkeleton() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center gap-10 px-4 py-12 sm:flex-row sm:items-center sm:gap-12 sm:py-16 lg:py-20">
-      <div className="aspect-[2/3] w-52 shrink-0 animate-pulse rounded bg-border/60 sm:w-56 lg:w-64" />
+      <div className="aspect-[2/3] w-52 shrink-0 animate-pulse rounded bg-border/60 sm:w-56 md:w-64 lg:w-80 2xl:w-96" />
       <div className="flex w-full flex-col items-center gap-4 sm:items-start">
         <div className="h-3 w-40 animate-pulse rounded bg-border/60" />
         <div className="h-16 w-3/4 animate-pulse rounded bg-border/60" />

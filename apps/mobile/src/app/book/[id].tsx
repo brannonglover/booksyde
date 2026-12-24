@@ -260,7 +260,7 @@ function BookDetail({ data, onReviewed }: { data: BookData; onReviewed?: () => v
               .join('  ·  ')}
           </Text>
         ) : null}
-        <BookShelf workId={work.id} title={work.title} onReviewed={onReviewed} />
+        <BookShelf workId={work.id} title={work.title} author={authors[0]?.name} bookshopIsbn={work.bookshop_isbn} onReviewed={onReviewed} />
         </View>
       </View>
 

@@ -5,6 +5,7 @@ export * from "./queries/social";
 export * from "./schemas/review";
 export * from "./schemas/profile";
 export * from "./utils/isbn";
+export * from "./utils/bookshop";
 export * from "./utils/format";
 export * from "./utils/vibe";
 export * from "./queries/auth";

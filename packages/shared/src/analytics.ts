@@ -54,6 +54,8 @@ export const AnalyticsEvent = {
   GoodreadsBatchImported: "goodreads_batch_imported",
   /** A story in "This week in books" (a chart move or a new release). */
   NewsClicked: "news_clicked",
+  /** A "buy it on…" affiliate link on a book's page: `store` is "bookshop.org" or "amazon" (website only), `opens` is "book" or "search". */
+  BuyLinkClicked: "buy_link_clicked",
   /** Website: the /app page, on its way to the App Store (see apps/web/src/app/app/route.ts). */
   AppStoreClicked: "app_store_clicked",
 } as const;

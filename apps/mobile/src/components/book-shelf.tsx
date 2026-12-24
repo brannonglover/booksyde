@@ -13,6 +13,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
+import { BuyLink } from '@/components/buy-link';
 import { ShelfStatusSheet } from '@/components/shelf-status-sheet';
 import { useTheme } from '@/hooks/use-theme';
 import { AnalyticsEvent, capture, captureShelving } from '@/lib/analytics';
@@ -29,7 +30,19 @@ import { supabase } from '@/lib/supabase';
  * Readers who haven't joined can shelve books too: they wait on this phone
  * (lib/guest-shelf.ts) until they join.
  */
-export function BookShelf({ workId, title, onReviewed }: { workId: string; title: string; onReviewed?: () => void }) {
+export function BookShelf({
+  workId,
+  title,
+  author,
+  bookshopIsbn,
+  onReviewed,
+}: {
+  workId: string;
+  title: string;
+  author?: string;
+  bookshopIsbn: string | null;
+  onReviewed?: () => void;
+}) {
   const theme = useTheme();
   const router = useRouter();
   const { session, loading } = useSession();
@@ -95,6 +108,8 @@ export function BookShelf({ workId, title, onReviewed }: { workId: string; title
       ) : failed ? (
         <Text style={{ color: theme.textSecondary, textAlign: 'center' }}>Something went wrong. Try again?</Text>
       ) : null}
+
+      <BuyLink workId={workId} title={title} author={author} isbn={bookshopIsbn} />
 
       {session ? <YourReview workId={workId} status={status} onReviewed={onReviewed} /> : null}
 

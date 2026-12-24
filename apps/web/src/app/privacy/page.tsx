@@ -21,10 +21,12 @@ import { SUPPORT_EMAIL } from "@/lib/site";
  *   ads (lib/meta.ts): page views, App Store hand-off, sign-up start, and a new account
  *   (hashed email and id). Honours ?notrack.
  * - Resend: the monthly "next read" email.
+ * - Bookshop.org (website and app) and Amazon (website only): affiliate links on book pages.
+ *   Nothing is sent unless a reader follows one.
  * - Claude (Anthropic): reads book details to suggest starting moods. No reader data.
  */
 
-const LAST_UPDATED = "December 11, 2026";
+const LAST_UPDATED = "December 24, 2026";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
@@ -153,6 +155,11 @@ export default function PrivacyPage() {
             information. We advertise Booksyde on Facebook and Instagram; if you came to us from one of those ads, we
             let Meta know when you visit pages and if you join, as described below. Otherwise we don’t share what you do
             here with other companies’ apps or websites.
+          </p>
+          <p>
+            Book pages link to Bookshop.org and, on the website, Amazon. We’re an affiliate of both: if you follow a link
+            and buy something, we may earn a commission. The shop can tell you came from Booksyde, but we don’t send it
+            your name, email or shelves. What you do there is covered by its own privacy policy.
           </p>
         </Section>
 
