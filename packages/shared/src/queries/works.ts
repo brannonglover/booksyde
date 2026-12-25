@@ -1,4 +1,5 @@
 import type { BooksydeClient } from "../client";
+import { cleanDescription } from "./open-library";
 
 /** Typo-tolerant title search (Postgres full-text + trigram similarity). */
 export async function searchWorks(client: BooksydeClient, query: string, limit = 20) {
@@ -23,7 +24,14 @@ export async function getWork(client: BooksydeClient, workId: string) {
     .eq("id", workId)
     .maybeSingle();
   if (error) throw error;
-  return data;
+  if (!data) return data;
+  // Bios saved before the importer dropped stray HTML can still hold some (an Open Library "(<a>Source</a>)" credit).
+  return {
+    ...data,
+    work_contributors: data.work_contributors.map((c) =>
+      c.authors ? { ...c, authors: { ...c.authors, bio: c.authors.bio ? cleanDescription(c.authors.bio) : null } } : c,
+    ),
+  };
 }
 
 export async function getSimilarWorks(client: BooksydeClient, workId: string, limit = 12) {

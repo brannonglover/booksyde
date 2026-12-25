@@ -1,0 +1,33 @@
+<!doctype html>
+<!--
+  Bookshop.org affiliate shop banner, 2048×600. Render with:
+    swift marketing/app-store/render.swift marketing/bookshop/banner.html 2048 600 marketing/bookshop/banner-2048x600.png
+  The words stay in the middle third, since the shop page may crop the sides on phones.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@500;600&display=block" rel="stylesheet">
+<style>
+  :root { --green: #2D4A3E; --paper: #FAF6EE; --gold: #E0B872; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 2048px; height: 600px; overflow: hidden; }
+  body { font-family: "Plus Jakarta Sans", system-ui, sans-serif; color: var(--paper);
+         display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+         background:
+           radial-gradient(closest-side, rgba(224,184,114,.20), transparent) center / 60% 140% no-repeat,
+           radial-gradient(farthest-side at 50% 130%, rgba(10,25,18,.55), transparent),
+           var(--green); }
+  .mark { display: flex; align-items: center; gap: .3em; font-family: "Instrument Serif", serif; font-size: 52px; margin-bottom: 26px; }
+  .mark svg { width: 1.6em; height: .76em; }
+  h1 { font-family: "Instrument Serif", serif; font-weight: 400; font-size: 120px; line-height: 1; letter-spacing: -.01em; }
+  h1 em { color: var(--gold); }
+  .sub { font-weight: 500; font-size: 32px; opacity: .86; margin-top: 30px; }
+</style>
+</head>
+<body>
+  <div class="mark"><svg viewBox="12 34 76 36"><g fill="none" stroke="#E0B872" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg>Booksyde</div>
+  <h1>Books picked by how they <em>feel</em>.</h1>
+  <p class="sub">Cozy reads, page-turners and club picks · booksyde.co</p>
+</body>
+</html>

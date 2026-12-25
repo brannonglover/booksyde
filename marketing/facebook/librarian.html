@@ -1,0 +1,139 @@
+<!doctype html>
+<!--
+  Facebook post images: Ask the librarian, for the book whose title you've forgotten (December 2026). The URL hash picks one:
+    #1  1080×1350 portrait (main image: the half-remembered book)
+    #2  1080×1080 square (describe it, and the answer)
+    #3  1080×1080 square (place a hold on a book that isn't catalogued yet)
+  Render from the repo root with WebKit (no Chrome needed):
+    swiftc -O marketing/facebook/render.swift -o /tmp/render
+    /tmp/render "marketing/facebook/librarian.html#1" marketing/facebook/librarian/librarian-1-portrait.png 1080 1350
+    /tmp/render "marketing/facebook/librarian.html#2" marketing/facebook/librarian/librarian-2-found.png 1080 1080
+    /tmp/render "marketing/facebook/librarian.html#3" marketing/facebook/librarian/librarian-3-hold.png 1080 1080
+  The cards are drawn with the real labels from apps/web/src/app/search/more-ways.tsx. The question and answer are an
+  example (marked as one), not a saved result. The cover is cropped from the live book page in librarian/captures/book.png.
+  Copy is in librarian-post.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Caveat:wght@600&display=block" rel="stylesheet">
+<style>
+  :root { --walnut: #2B2622; --green: #2D4A3E; --paper: #FAF6EE; --vellum: #F3ECDF; --ink: #1F1B16; --gold: #E0B872;
+          --oxblood: #8B3A2B; --coral: #EC7B6E; --mint: #B7D4C0; --muted: #7A6F62; --line: #DCD1BE; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; overflow: hidden; font-family: "Plus Jakarta Sans", system-ui, sans-serif; background: var(--paper); }
+  .post { display: none; position: relative; width: 1080px; overflow: hidden; }
+  .post.on { display: block; }
+  #p1 { height: 1350px; } #p2, #p3 { height: 1080px; }
+  .light { color: var(--ink); background: radial-gradient(820px 660px at 22% 16%, rgba(184,137,58,.16), transparent 70%),
+                                         radial-gradient(700px 600px at 90% 92%, rgba(139,58,43,.08), transparent 70%), var(--paper); }
+  .walnut { color: var(--paper); background: radial-gradient(820px 660px at 25% 18%, rgba(236,123,110,.12), transparent 70%), var(--walnut); }
+  .green { color: var(--paper); background: radial-gradient(820px 660px at 25% 18%, rgba(224,184,114,.17), transparent 70%), var(--green); }
+
+  .top { position: absolute; left: 80px; right: 80px; top: 80px; }
+  .row { display: flex; align-items: center; justify-content: space-between; }
+  .eyebrow { font-size: 22px; font-weight: 800; letter-spacing: 4px; text-transform: uppercase; color: var(--oxblood); }
+  .walnut .eyebrow { color: var(--coral); } .green .eyebrow { color: var(--gold); }
+  h1 { font-family: "Instrument Serif", serif; font-weight: 400; line-height: .96; letter-spacing: -1px; }
+  h1 em { color: var(--oxblood); } .walnut h1 em { color: var(--coral); } .green h1 em { color: var(--gold); }
+  .sub { font-size: 31px; line-height: 1.4; font-weight: 500; opacity: .86; }
+  .brand { display: inline-flex; align-items: center; gap: 16px; font-family: "Instrument Serif", serif; font-size: 46px; }
+  .brand svg { width: 74px; height: 35px; }
+  .light .brand svg g { stroke: var(--oxblood); }
+
+  /* #1: a cloth-bound book with no title, and what you do remember. */
+  .mystery { position: absolute; left: 365px; top: 575px; width: 350px; height: 520px; border-radius: 8px 14px 14px 8px; transform: rotate(-3deg); color: var(--gold);
+             background: linear-gradient(90deg, rgba(0,0,0,.32) 0 5px, rgba(255,255,255,.09) 14px, rgba(0,0,0,.22) 28px, transparent 42px), linear-gradient(150deg, #34574A, #234035);
+             box-shadow: 10px 6px 0 -2px #EFE6D3, 12px 8px 0 -2px #C9BB9E, 0 44px 80px rgba(31,27,22,.4); }
+  .mystery::before { content: ""; position: absolute; inset: 28px 26px 28px 56px; border: 3px double rgba(224,184,114,.75); border-radius: 6px; }
+  .mystery b { position: absolute; left: 56px; right: 26px; top: 96px; text-align: center; font-family: "Instrument Serif", serif; font-weight: 400; font-size: 270px; line-height: 1; }
+  .mystery i { position: absolute; left: 96px; right: 66px; bottom: 84px; height: 3px; background: rgba(224,184,114,.7); }
+  .slip { position: absolute; padding: 24px 32px 26px; background: #FFFDF7; border-radius: 10px; font-family: "Caveat", cursive; font-size: 50px; line-height: 1.02; color: #3A322A;
+          box-shadow: 0 18px 40px rgba(31,27,22,.2), 0 0 0 1px rgba(31,27,22,.06); border-top: 7px solid rgba(139,58,43,.55); white-space: nowrap; }
+
+  .card { position: absolute; background: var(--vellum); color: var(--ink); border-radius: 30px; padding: 32px 36px; box-shadow: 0 34px 80px rgba(0,0,0,.4); }
+  .k { font-size: 19px; font-weight: 800; letter-spacing: 3.5px; text-transform: uppercase; color: var(--oxblood); }
+  .card h2 { margin-top: 6px; font-family: "Instrument Serif", serif; font-weight: 400; font-size: 48px; line-height: 1.05; }
+  .box { margin-top: 18px; padding: 20px 24px; border-radius: 16px; background: #FFFDF7; border: 2px solid var(--line); font-size: 27px; line-height: 1.45; font-weight: 500; }
+  .btn { display: inline-flex; margin-top: 18px; padding: 14px 28px; border-radius: 999px; background: var(--green); color: var(--paper); font-size: 24px; font-weight: 700; }
+  .match { display: inline-block; padding: 7px 18px; border-radius: 999px; background: rgba(45,74,62,.15); color: var(--green); font-size: 21px; font-weight: 800; }
+  .cover { overflow: hidden; border-radius: 6px; box-shadow: 0 20px 40px rgba(31,27,22,.35); }
+  .cover img { position: absolute; display: block; }
+
+  .hold { border: 6px double #C9A24E; background: #FBF5E8; }
+  .cta { position: absolute; left: 80px; bottom: 64px; display: flex; align-items: center; gap: 22px; }
+  .webpill { display: inline-flex; align-items: center; padding: 20px 34px; border-radius: 999px; background: var(--mint); color: var(--ink); font-size: 31px; font-weight: 800; letter-spacing: -.3px; }
+  .light .webpill { background: var(--green); color: var(--paper); }
+  .badge { display: inline-flex; align-items: center; gap: 16px; padding: 16px 32px 16px 26px; border-radius: 20px; background: #000; color: #fff; }
+  .badge svg { width: 46px; height: 46px; }
+  .badge small { display: block; font-size: 18px; font-weight: 600; opacity: .8; }
+  .badge b { display: block; font-size: 32px; font-weight: 700; letter-spacing: -.4px; line-height: 1.05; }
+</style>
+</head>
+<body>
+  <template id="logo"><svg viewBox="12 34 76 36"><g fill="none" stroke="#E0B872" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg></template>
+  <template id="apple"><svg viewBox="0 0 24 24" fill="#fff"><path d="M16.37 12.6c-.02-2.3 1.88-3.41 1.97-3.46-1.07-1.57-2.74-1.78-3.33-1.8-1.42-.14-2.77.84-3.49.84-.72 0-1.83-.82-3.01-.8-1.55.02-2.98.9-3.78 2.29-1.61 2.8-.41 6.94 1.16 9.21.77 1.11 1.68 2.36 2.88 2.31 1.16-.05 1.59-.75 2.99-.75 1.39 0 1.79.75 3.01.72 1.24-.02 2.03-1.13 2.79-2.25.88-1.29 1.24-2.54 1.26-2.6-.03-.01-2.42-.93-2.45-3.71zM14.08 5.85c.64-.77 1.07-1.85.95-2.92-.92.04-2.03.61-2.69 1.38-.59.68-1.1 1.77-.97 2.82 1.03.08 2.07-.52 2.71-1.28z"/></svg></template>
+  <template id="cta"><span class="webpill">booksyde.co</span><div class="badge"><i data-use="apple"></i><div><small>Free on the</small><b>App Store</b></div></div></template>
+
+  <!-- 1. Portrait: everything but the title. -->
+  <section class="post light" id="p1">
+    <div class="top">
+      <div class="row"><div class="eyebrow">Ask the librarian</div><div class="brand"><i data-use="logo"></i>Booksyde</div></div>
+      <h1 style="margin-top: 36px; font-size: 128px">What was<br><em>that book</em> called?</h1>
+      <p class="sub" style="margin-top: 24px">You remember everything except the title.</p>
+    </div>
+    <div class="mystery"><b>?</b><i></i></div>
+    <div class="slip" style="left: 70px; top: 610px; transform: rotate(-5deg)">two children<br>run away…</div>
+    <div class="slip" style="left: 690px; top: 660px; transform: rotate(4deg)">they hide in<br>a museum!</div>
+    <div class="slip" style="left: 56px; top: 905px; transform: rotate(3deg)">coins from<br>the fountain</div>
+    <div class="slip" style="left: 664px; top: 945px; transform: rotate(-4deg)">I was nine, or<br>maybe ten</div>
+    <div class="cta"><i data-use="cta"></i></div>
+  </section>
+
+  <!-- 2. Square: describe it, and there it is. -->
+  <section class="post walnut" id="p2">
+    <div class="top" style="top: 70px">
+      <div class="row"><div class="eyebrow">Tip of my tongue</div><div class="brand"><i data-use="logo"></i>Booksyde</div></div>
+      <h1 style="margin-top: 20px; font-size: 92px">Describe it. <em>We’ll guess.</em></h1>
+    </div>
+    <div class="card" style="left: 80px; top: 266px; width: 800px; padding: 28px 34px 30px; transform: rotate(-1deg)">
+      <div class="k">What do you remember?</div>
+      <div class="box">Two children run away from home and hide in a museum. They sleep in an antique bed and take coins from the fountain. I read it in about 1978.</div>
+      <span class="btn">Find my book</span>
+    </div>
+    <div class="card" style="left: 210px; top: 594px; width: 800px; height: 296px; transform: rotate(1.5deg)">
+      <!-- book.png is 1440 wide in page px; the cover is centred on (472, 403), 254×382, tilted −1.5°. Shown at 0.99 and straightened. -->
+      <div class="cover" style="position: absolute; right: 36px; top: -56px; width: 248px; height: 372px">
+        <img src="librarian/captures/book.png" alt="" style="width: 1426px; left: -343px; top: -213px; transform-origin: 467px 399px; transform: rotate(1.5deg)">
+      </div>
+      <div style="width: 460px">
+        <div class="k">Could it be…</div>
+        <h2 style="font-size: 44px">From the Mixed-Up Files of Mrs. Basil E. Frankweiler</h2>
+        <p style="margin: 10px 0 16px; font-size: 24px; color: var(--muted); font-weight: 600">by E. L. Konigsburg · 1967</p>
+        <span class="match">Strong match</span>
+      </div>
+    </div>
+    <div style="position: absolute; left: 80px; right: 80px; bottom: 58px" class="row"><span class="webpill">booksyde.co</span><span style="font-size: 21px; font-weight: 600; opacity: .65">An example. No wonder you forgot the title.</span></div>
+  </section>
+
+  <!-- 3. Square: place a hold. -->
+  <section class="post green" id="p3">
+    <div class="top">
+      <div class="row"><div class="eyebrow">Place a hold</div><div class="brand"><i data-use="logo"></i>Booksyde</div></div>
+      <h1 style="margin-top: 28px; font-size: 100px">Not here yet?<br><em>We’ll keep looking.</em></h1>
+    </div>
+    <div class="card hold" style="left: 110px; right: 110px; top: 430px; padding: 42px 50px 46px; transform: rotate(-1.5deg)">
+      <div class="k">On hold</div>
+      <h2 style="font-size: 58px">That new one your sister mentioned</h2>
+      <p style="margin-top: 20px; font-size: 29px; line-height: 1.5; font-weight: 500">We’re looking now, and again every day. When it turns up we’ll add it to your Want to read shelf and send you an email.</p>
+    </div>
+    <div class="cta"><i data-use="cta"></i></div>
+  </section>
+
+  <script>
+    for (let el; (el = document.querySelector("[data-use]")); ) el.replaceWith(document.getElementById(el.dataset.use).content.cloneNode(true));
+    const n = (location.hash || "#1").slice(1);
+    document.getElementById("p" + n).classList.add("on");
+  </script>
+</body>
+</html>

@@ -125,7 +125,7 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
 
   return (
     <div className="mt-16">
-      <TrackSearch query={q} tags={tags} books={books.length} authors={authors.length} readers={readers.length} />
+      <TrackSearch query={q} tags={tags} books={books.length} authors={authors.length} readers={readers.length} signedIn={signedIn} />
       {/* Summary + the narrowing chips */}
       <div className="flex flex-col gap-5 border-b border-border pb-6">
         <p className="text-muted">

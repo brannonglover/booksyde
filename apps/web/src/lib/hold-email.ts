@@ -1,9 +1,13 @@
 import { colors, palette } from "@booksyde/theme";
 
 /*
- * "Your hold came in": the one email a reader gets when a book they placed a
- * hold on (lib/holds.ts) reaches the catalogue. Pure, like welcome-email.ts,
- * and dressed the same way: vellum page, paper card, green top rule.
+ * The letters a reader gets when a book they wanted reaches the catalogue.
+ * Pure, like welcome-email.ts, and dressed the same way: vellum page, paper
+ * card, green top rule.
+ *
+ * - renderHoldFilled: "Your hold came in", for a hold they placed (lib/holds.ts).
+ * - renderBookFound: "We found your book", for a search that came up empty
+ *   (scripts/found-books.mts).
  */
 
 export type HoldLetter = {
@@ -29,12 +33,51 @@ function escape(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
-const track = (url: string) => `${url}${url.includes("?") ? "&" : "?"}utm_source=email&utm_medium=hold`;
+type Rendered = { subject: string; preheader: string; html: string; text: string };
 
-export function renderHoldFilled(letter: HoldLetter): { subject: string; preheader: string; html: string; text: string } {
+/** What differs between the letters. Plain text; the template escapes it. */
+type Copy = {
+  medium: string;
+  subject: string;
+  preheader: string;
+  kicker: string;
+  /** The headline: plain, then its second sentence in italics. */
+  headline: [string, string];
+  body: string;
+  /** Why they're getting it. */
+  footer: string;
+  unsubscribeUrl?: string;
+};
+
+export function renderHoldFilled(letter: HoldLetter): Rendered {
+  return render(letter, {
+    medium: "hold",
+    subject: `Your hold came in: ${letter.title}`,
+    preheader: "The book you asked us to find is on Booksyde now, waiting on your Want to read shelf.",
+    kicker: "Your hold came in",
+    headline: ["We found it.", "It’s on the shelf."],
+    body: "You asked us to keep an eye out for a book we didn’t have yet. It’s on Booksyde now, and we’ve put it on your Want to read shelf so it’s there when you are.",
+    footer: "You’re getting this because you placed a hold on this book on Booksyde. We only write once per hold.",
+  });
+}
+
+export function renderBookFound(letter: HoldLetter & { query: string; unsubscribeUrl: string }): Rendered {
+  return render(letter, {
+    medium: "found",
+    subject: `We found your book: ${letter.title}`,
+    preheader: "You searched for it and we didn’t have it. Now we do.",
+    kicker: "We found your book",
+    headline: ["Sorry for the wait.", "It’s here now."],
+    body: `You searched Booksyde for “${letter.query}” and we came up empty. We’ve since added this one to the catalogue, and we think it’s the book you were after.`,
+    footer: "You’re getting this because you searched for this book while signed in to Booksyde. We only write once per book.",
+    unsubscribeUrl: letter.unsubscribeUrl,
+  });
+}
+
+function render(letter: HoldLetter, copy: Copy): Rendered {
   const scheme = colors.light;
-  const subject = `Your hold came in: ${letter.title}`;
-  const preheader = "The book you asked us to find is on Booksyde now, waiting on your Want to read shelf.";
+  const { subject, preheader } = copy;
+  const track = (url: string) => `${url}${url.includes("?") ? "&" : "?"}utm_source=email&utm_medium=${copy.medium}`;
   const hello = letter.name ? `Hi ${letter.name},` : "Hello,";
   const book = track(letter.bookUrl);
   const home = track(letter.siteUrl);
@@ -42,6 +85,10 @@ export function renderHoldFilled(letter: HoldLetter): { subject: string; prehead
 
   const cover = letter.coverUrl
     ? `<td width="96" valign="top" style="padding:0 18px 0 0;width:96px;"><img src="${escape(letter.coverUrl)}" width="96" alt="" style="display:block;width:96px;height:auto;border-radius:3px;"></td>`
+    : "";
+
+  const unsubscribe = copy.unsubscribeUrl
+    ? ` Rather not hear from us? <a href="${escape(copy.unsubscribeUrl)}" style="color:${palette.inkBlue};">Unsubscribe</a>.`
     : "";
 
   const html = `<!doctype html>
@@ -61,10 +108,10 @@ export function renderHoldFilled(letter: HoldLetter): { subject: string; prehead
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;">
     <tr><td style="padding:0 8px 20px;font-family:${SERIF};font-size:32px;line-height:1;color:${scheme.text};"><a href="${escape(home)}" style="color:${scheme.text};text-decoration:none;">Booksyde<span style="color:${scheme.highlight};">.</span></a></td></tr>
     <tr><td style="background:${scheme.surface};border:1px solid ${scheme.border};border-top:4px solid ${scheme.primary};border-radius:8px;padding:36px 24px 28px;font-family:${SANS};color:${scheme.text};">
-      <p style="margin:0 0 12px;font-size:12px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:${scheme.accent};">Your hold came in</p>
-      <h1 style="margin:0 0 20px;font-family:${SERIF};font-weight:400;font-size:38px;line-height:1.05;color:${scheme.text};">We found it. <em style="color:${scheme.accent};">It’s on the shelf.</em></h1>
+      <p style="margin:0 0 12px;font-size:12px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:${scheme.accent};">${escape(copy.kicker)}</p>
+      <h1 style="margin:0 0 20px;font-family:${SERIF};font-weight:400;font-size:38px;line-height:1.05;color:${scheme.text};">${escape(copy.headline[0])} <em style="color:${scheme.accent};">${escape(copy.headline[1])}</em></h1>
       <p style="margin:0 0 12px;font-size:16px;line-height:1.6;">${escape(hello)}</p>
-      <p style="margin:0 0 24px;font-size:16px;line-height:1.6;">You asked us to keep an eye out for a book we didn’t have yet. It’s on Booksyde now, and we’ve put it on your Want to read shelf so it’s there when you are.</p>
+      <p style="margin:0 0 24px;font-size:16px;line-height:1.6;">${escape(copy.body)}</p>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${scheme.surfaceRaised};border:1px solid ${scheme.border};border-radius:10px;">
         <tr><td style="padding:18px;">
           <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
@@ -80,7 +127,7 @@ export function renderHoldFilled(letter: HoldLetter): { subject: string; prehead
       <p style="margin:24px 0 4px;font-size:16px;line-height:1.6;">Happy reading,</p>
       <p style="margin:0 0 4px;font-family:${SERIF};font-style:italic;font-size:20px;line-height:1.3;color:${scheme.accent};">The Booksyde team</p>
       <hr style="border:0;border-top:1px solid ${scheme.border};margin:28px 0 18px;">
-      <p style="margin:0;font-size:13px;line-height:1.6;color:${scheme.textMuted};">You’re getting this because you placed a hold on this book on Booksyde. We only write once per hold. Questions? <a href="mailto:support@booksyde.co" style="color:${palette.inkBlue};">Just reply</a>.</p>
+      <p style="margin:0;font-size:13px;line-height:1.6;color:${scheme.textMuted};">${escape(copy.footer)} Questions? <a href="mailto:support@booksyde.co" style="color:${palette.inkBlue};">Just reply</a>.${unsubscribe}</p>
     </td></tr>
   </table>
 </td></tr>
@@ -88,13 +135,15 @@ export function renderHoldFilled(letter: HoldLetter): { subject: string; prehead
 </body>
 </html>`;
 
+  // Plain apostrophes in the plain-text part.
+  const plain = (s: string) => s.replace(/’/g, "'");
   const text = [
-    "YOUR HOLD CAME IN",
-    "We found it. It's on the shelf.",
+    plain(copy.kicker).toUpperCase(),
+    plain(copy.headline.join(" ")),
     "",
     hello,
     "",
-    "You asked us to keep an eye out for a book we didn't have yet. It's on Booksyde now, and we've put it on your Want to read shelf so it's there when you are.",
+    plain(copy.body),
     "",
     `${letter.title}${byline}`,
     book,
@@ -103,7 +152,8 @@ export function renderHoldFilled(letter: HoldLetter): { subject: string; prehead
     "The Booksyde team",
     "",
     "--",
-    "You're getting this because you placed a hold on this book on Booksyde. We only write once per hold.",
+    plain(copy.footer),
+    ...(copy.unsubscribeUrl ? [`Unsubscribe: ${copy.unsubscribeUrl}`] : []),
   ].join("\n");
 
   return { subject, preheader, html, text };

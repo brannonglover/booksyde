@@ -1,0 +1,183 @@
+<!doctype html>
+<!--
+  Facebook post images: reviews on Booksyde (December 2026). The URL hash picks one:
+    #1  1080×1350 portrait (main image: half-star ratings and a note in the margins)
+    #2  1080×1080 square (the spoiler warning on reviews)
+    #3  1080×1080 square (bring your Goodreads ratings and reviews over)
+  Render from the repo root with WebKit (no Chrome needed):
+    swiftc -O marketing/facebook/render.swift -o /tmp/render
+    /tmp/render "marketing/facebook/reviews.html#1" marketing/facebook/reviews/reviews-1-portrait.png 1080 1350
+    /tmp/render "marketing/facebook/reviews.html#2" marketing/facebook/reviews/reviews-2-spoilers.png 1080 1080
+    /tmp/render "marketing/facebook/reviews.html#3" marketing/facebook/reviews/reviews-3-goodreads.png 1080 1080
+  The review cards are drawn in the site's style, with its own wording ("How was it?", "Really liked it",
+  "A note in the margins", "Contains spoilers · Show anyway"). The review is written as the viewer's own ("You"),
+  not credited to a real reader. The cover is cropped from gift/captures/legends-lattes.png.
+  Copy is in reviews-post.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Caveat:wght@600&display=block" rel="stylesheet">
+<style>
+  :root { --walnut: #2B2622; --green: #2D4A3E; --paper: #FAF6EE; --vellum: #F3ECDF; --ink: #1F1B16; --gold: #E0B872; --gilt: #C9962E;
+          --oxblood: #8B3A2B; --coral: #EC7B6E; --mint: #B7D4C0; --line: #DCD1BE; --muted: #7A6F62; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; overflow: hidden; font-family: "Plus Jakarta Sans", system-ui, sans-serif; background: var(--paper); }
+  .post { display: none; position: relative; width: 1080px; overflow: hidden; }
+  .post.on { display: block; }
+  #p1 { height: 1350px; } #p2, #p3 { height: 1080px; }
+  .light { color: var(--ink); background: radial-gradient(820px 660px at 22% 16%, rgba(184,137,58,.16), transparent 70%),
+                                         radial-gradient(700px 600px at 90% 92%, rgba(139,58,43,.08), transparent 70%), var(--paper); }
+  .walnut { color: var(--paper); background: radial-gradient(820px 660px at 25% 18%, rgba(236,123,110,.12), transparent 70%), var(--walnut); }
+  .green { color: var(--paper); background: radial-gradient(820px 660px at 25% 18%, rgba(224,184,114,.17), transparent 70%), var(--green); }
+
+  .eyebrow { font-size: 22px; font-weight: 800; letter-spacing: 4px; text-transform: uppercase; color: var(--oxblood); }
+  .walnut .eyebrow { color: var(--coral); } .green .eyebrow { color: var(--gold); }
+  h1 { font-family: "Instrument Serif", serif; font-weight: 400; line-height: .96; letter-spacing: -1px; }
+  h1 em { color: var(--oxblood); } .walnut h1 em { color: var(--coral); } .green h1 em { color: var(--gold); }
+  .sub { font-size: 31px; line-height: 1.4; font-weight: 500; opacity: .86; }
+  .brand { display: inline-flex; align-items: center; gap: 16px; font-family: "Instrument Serif", serif; font-size: 46px; }
+  .brand svg { width: 74px; height: 35px; }
+  .light .brand svg g { stroke: var(--oxblood); }
+
+  /* Cards in the site's style: vellum, an oxblood rule under the header, ruled lines under the text. */
+  .card { position: absolute; background: var(--vellum); color: var(--ink); border-radius: 30px; padding: 32px 36px;
+          box-shadow: 0 34px 80px rgba(31,27,22,.28), 0 0 0 1.5px rgba(31,27,22,.06); }
+  .card .lbl { font-size: 24px; font-weight: 700; }
+  .card .hint { margin-top: 8px; font-size: 19px; color: var(--muted); }
+  .stars { display: flex; align-items: center; gap: 4px; margin-top: 14px; }
+  .stars svg { width: 58px; height: 58px; }
+  .stars .word { margin-left: 18px; font-size: 24px; color: var(--muted); font-weight: 600; }
+  .head { display: flex; align-items: center; gap: 16px; padding-bottom: 16px; border-bottom: 3px solid rgba(139,58,43,.45); }
+  .av { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; font-family: "Instrument Serif", serif; font-size: 30px; color: #fff; background: var(--green); }
+  .who { flex: 1; } .who b { display: block; font-family: "Instrument Serif", serif; font-weight: 400; font-size: 34px; line-height: 1; }
+  .who small { display: block; margin-top: 4px; font-size: 18px; color: var(--muted); }
+  .mini svg { width: 30px; height: 30px; } .mini { display: flex; gap: 1px; }
+  .ruled { margin-top: 16px; font-size: 27px; line-height: 46px; background: repeating-linear-gradient(transparent 0 45px, rgba(139,58,43,.16) 45px 46px); }
+  .blur { filter: blur(9px); opacity: .7; user-select: none; }
+  .spoil { display: inline-flex; margin-top: 18px; padding: 14px 24px; border-radius: 999px; background: rgba(31,27,22,.08); font-size: 23px; font-weight: 700; color: var(--ink); }
+  .check { display: flex; align-items: center; gap: 14px; font-size: 22px; font-weight: 600; }
+  .check i { flex: none; width: 32px; height: 32px; border-radius: 8px; background: var(--green); color: #fff; display: grid; place-items: center; font-style: normal; font-size: 22px; font-weight: 800; }
+
+  .cover { position: absolute; overflow: hidden; border-radius: 8px; box-shadow: 0 34px 70px rgba(31,27,22,.4); }
+  .cover img { position: absolute; display: block; }
+  .scrawl { position: absolute; font-family: "Caveat", cursive; font-size: 54px; color: var(--oxblood); white-space: nowrap; }
+
+  .webpill { display: inline-flex; align-items: center; padding: 20px 34px; border-radius: 999px; background: var(--mint); color: var(--ink);
+             font-size: 31px; font-weight: 800; letter-spacing: -.3px; }
+  .light .webpill { background: var(--green); color: var(--paper); }
+  .badge { display: inline-flex; align-items: center; gap: 16px; padding: 16px 32px 16px 26px; border-radius: 20px; background: #000; color: #fff; }
+  .badge svg { width: 46px; height: 46px; }
+  .badge small { display: block; font-size: 18px; font-weight: 600; opacity: .8; }
+  .badge b { display: block; font-size: 32px; font-weight: 700; letter-spacing: -.4px; line-height: 1.05; }
+
+  ol.steps { list-style: none; display: grid; gap: 22px; counter-reset: s; }
+  ol.steps li { display: flex; gap: 24px; align-items: center; padding: 26px 30px; border-radius: 24px; background: rgba(250,246,238,.1);
+                box-shadow: inset 0 0 0 1.5px rgba(250,246,238,.16); }
+  ol.steps li::before { counter-increment: s; content: counter(s); flex: none; width: 60px; height: 60px; border-radius: 50%; background: var(--gold); color: var(--ink);
+                        display: grid; place-items: center; font-family: "Instrument Serif", serif; font-size: 36px; }
+  ol.steps b { display: block; font-size: 31px; font-weight: 700; letter-spacing: -.3px; }
+  ol.steps span { display: block; margin-top: 4px; font-size: 22px; line-height: 1.35; opacity: .8; }
+</style>
+</head>
+<body>
+  <template id="logo"><svg viewBox="12 34 76 36"><g fill="none" stroke="#E0B872" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg></template>
+  <template id="apple"><svg viewBox="0 0 24 24" fill="#fff"><path d="M16.37 12.6c-.02-2.3 1.88-3.41 1.97-3.46-1.07-1.57-2.74-1.78-3.33-1.8-1.42-.14-2.77.84-3.49.84-.72 0-1.83-.82-3.01-.8-1.55.02-2.98.9-3.78 2.29-1.61 2.8-.41 6.94 1.16 9.21.77 1.11 1.68 2.36 2.88 2.31 1.16-.05 1.59-.75 2.99-.75 1.39 0 1.79.75 3.01.72 1.24-.02 2.03-1.13 2.79-2.25.88-1.29 1.24-2.54 1.26-2.6-.03-.01-2.42-.93-2.45-3.71zM14.08 5.85c.64-.77 1.07-1.85.95-2.92-.92.04-2.03.61-2.69 1.38-.59.68-1.1 1.77-.97 2.82 1.03.08 2.07-.52 2.71-1.28z"/></svg></template>
+  <!-- Star glyphs: full, half (gilt left, pale right), empty. -->
+  <template id="sf"><svg viewBox="0 0 24 24"><path fill="#C9962E" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z"/></svg></template>
+  <template id="sh"><svg viewBox="0 0 24 24"><defs><linearGradient id="hg"><stop offset=".5" stop-color="#C9962E"/><stop offset=".5" stop-color="#DCD1BE"/></linearGradient></defs><path fill="url(#hg)" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z"/></svg></template>
+  <template id="se"><svg viewBox="0 0 24 24"><path fill="#DCD1BE" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z"/></svg></template>
+
+  <!-- 1. Portrait: half-stars and a note in the margins. -->
+  <section class="post light" id="p1">
+    <div style="position: absolute; left: 80px; right: 80px; top: 86px">
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <div class="eyebrow">Reviews on Booksyde</div>
+        <div class="brand"><i data-use="logo"></i>Booksyde</div>
+      </div>
+      <h1 style="margin-top: 40px; font-size: 124px">Some books<br>are a <em>3.5.</em></h1>
+      <p class="sub" style="margin-top: 28px; max-width: 860px">Rate in half-stars, and leave a note in the margins for the next reader.</p>
+    </div>
+
+    <!-- legends-lattes.png (2880×3800): the cover is x 684–1208, y 407–1178. Shown at 0.62. -->
+    <div class="cover" style="width: 325px; height: 478px; left: 70px; top: 650px; transform: rotate(-4deg)">
+      <img src="gift/captures/legends-lattes.png" alt="" style="width: 1786px; left: -424px; top: -252px">
+    </div>
+
+    <div class="card" style="left: 430px; top: 630px; width: 580px; transform: rotate(2deg)">
+      <div class="lbl">Your rating</div>
+      <div class="stars"><i data-use="sf"></i><i data-use="sf"></i><i data-use="sf"></i><i data-use="sh"></i><i data-use="se"></i><span class="word">Really liked it</span></div>
+      <div class="hint">Tap the same star again for half a star.</div>
+    </div>
+
+    <div class="card" style="left: 330px; top: 880px; width: 680px; transform: rotate(-1.5deg)">
+      <div class="head">
+        <span class="av">Y</span>
+        <span class="who"><b>You</b><small>on Legends &amp; Lattes</small></span>
+        <span class="mini"><i data-use="sf"></i><i data-use="sf"></i><i data-use="sf"></i><i data-use="sh"></i><i data-use="se"></i></span>
+      </div>
+      <div class="ruled">Cozy, low stakes, and I want to live in that coffee shop. Could’ve used a bit more plot.</div>
+    </div>
+    <div class="scrawl" style="left: 600px; top: 556px; transform: rotate(-4deg)">not a 3, not a 4 ✍️</div>
+
+    <div style="position: absolute; left: 80px; bottom: 66px; display: flex; align-items: center; gap: 22px">
+      <span class="webpill">booksyde.co</span>
+      <div class="badge"><i data-use="apple"></i><div><small>Free on the</small><b>App Store</b></div></div>
+    </div>
+  </section>
+
+  <!-- 2. Square: spoiler warnings. -->
+  <section class="post walnut" id="p2">
+    <div style="position: absolute; left: 80px; right: 80px; top: 80px">
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <div class="eyebrow">Spoiler-safe reviews</div>
+        <div class="brand"><i data-use="logo"></i>Booksyde</div>
+      </div>
+      <h1 style="margin-top: 26px; font-size: 96px">Rave about the ending.<br><em>Ruin it for no one.</em></h1>
+    </div>
+    <div class="card" style="left: 80px; right: 80px; top: 420px; padding: 26px 32px; transform: rotate(-1deg)">
+      <div class="check"><i>✓</i>It gives away part of the story (hide it behind a spoiler warning)</div>
+    </div>
+    <div class="card" style="left: 110px; right: 70px; top: 560px; transform: rotate(1.5deg)">
+      <div class="head">
+        <span class="av" style="background: var(--oxblood)">Y</span>
+        <span class="who"><b>You</b><small>on the book everyone’s talking about</small></span>
+        <span class="mini"><i data-use="sf"></i><i data-use="sf"></i><i data-use="sf"></i><i data-use="sf"></i><i data-use="sf"></i></span>
+      </div>
+      <div class="ruled blur">I did not see that last chapter coming. When the letter turned up I had to put it down and walk around.</div>
+      <span class="spoil">Contains spoilers · Show anyway</span>
+    </div>
+    <div style="position: absolute; left: 80px; bottom: 70px; display: flex; align-items: center; gap: 22px">
+      <span class="webpill">booksyde.co</span>
+      <div class="badge"><i data-use="apple"></i><div><small>Free on the</small><b>App Store</b></div></div>
+    </div>
+  </section>
+
+  <!-- 3. Square: bring Goodreads over. -->
+  <section class="post green" id="p3">
+    <div style="position: absolute; left: 80px; right: 80px; top: 86px">
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <div class="eyebrow">Moving from Goodreads?</div>
+        <div class="brand"><i data-use="logo"></i>Booksyde</div>
+      </div>
+      <h1 style="margin-top: 28px; font-size: 92px">Your reviews<br><em>come with you.</em></h1>
+    </div>
+    <ol class="steps" style="position: absolute; left: 80px; right: 80px; top: 390px">
+      <li><div><b>Export your library from Goodreads</b><span>One CSV file, from Goodreads’ export page.</span></div></li>
+      <li><div><b>Drop it into Booksyde</b><span>Tap “Bring your books from Goodreads”, on the website or in the app.</span></div></li>
+      <li><div><b>Shelves, dates, ratings &amp; reviews</b><span>Carried over in one go. Nothing is posted to your followers’ feeds.</span></div></li>
+    </ol>
+    <div style="position: absolute; left: 80px; bottom: 70px; display: flex; align-items: center; gap: 22px">
+      <span class="webpill">booksyde.co</span>
+      <div class="badge"><i data-use="apple"></i><div><small>Free on the</small><b>App Store</b></div></div>
+    </div>
+  </section>
+
+  <script>
+    for (const el of document.querySelectorAll("[data-use]")) el.replaceWith(document.getElementById(el.dataset.use).content.cloneNode(true));
+    const n = (location.hash || "#1").slice(1);
+    document.getElementById("p" + n).classList.add("on");
+    document.body.style.height = document.getElementById("p" + n).style.height;
+  </script>
+</body>
+</html>

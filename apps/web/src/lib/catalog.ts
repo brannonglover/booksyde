@@ -229,23 +229,39 @@ export async function getBrowseDrawers() {
  * Library's matches, led by Google Books' when the search names a book that
  * neither we nor Open Library have (new and self-published ones often reach
  * Google first). Null when Open Library can't be reached and Google has nothing.
+ *
+ * Open Library can take ten seconds to fail on common words ("the women"). If
+ * it's slow Google is asked meanwhile, and the book named isn't kept waiting.
  */
 export async function searchWiderStacks(q: string) {
-  const found = await openLibraryStacks(q);
-  if (found?.some((b) => isNamed(q, b))) return found;
+  const asked = openLibraryStacks(q);
+  const slow = Symbol("slow");
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const early = await Promise.race([asked, new Promise<typeof slow>((done) => (timer = setTimeout(done, OPEN_LIBRARY_HEAD_START_MS, slow)))]);
+  clearTimeout(timer);
+  if (early !== slow && early?.some((b) => isNamed(q, b))) return early;
+
+  const google = await googleForUnheld(q);
+  if (early === slow && google.length) return google;
+  const found = await asked;
+  return google.length && !found?.some((b) => isNamed(q, b)) ? [...google, ...(found ?? [])] : found;
+}
+
+const OPEN_LIBRARY_HEAD_START_MS = 2500;
+
+/** Google Books' answer when the search names a book we don't hold; empty when we do, or Google can't say. */
+async function googleForUnheld(q: string): Promise<WiderStacksBook[]> {
   try {
     const { books } = await searchEverything(q, []);
     // An ISBN search only finds the book with that ISBN; any other has to be named.
     const isbn = /^[\d\s-]{9,}[\dx]$/i.test(q.trim());
     const held = books.some((b) => isbn || namesExactly(q, { title: b.title, authors: b.work_contributors.map((c) => c.authors.name) }));
-    if (held) return found;
-    const google = await googleMatches(q);
-    return google.length ? [...google, ...(found ?? [])] : found;
+    return held ? [] : await googleMatches(q);
   } catch (e) {
     // Out of quota (or being told to slow down): do without Google for a while.
     if (/\((429|403)\)/.test(String(e))) googleRestingUntil = Date.now() + 10 * 60_000;
     console.error("Google Books search failed", e);
-    return found;
+    return [];
   }
 }
 

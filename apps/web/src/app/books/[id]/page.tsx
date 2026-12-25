@@ -351,7 +351,7 @@ async function BookDetail({ params }: { params: Params }) {
         {/* Chapter three: the catalogue card */}
         <section className="flex flex-col gap-10">
           <ChapterHeading kicker="Chapter three" title="The catalogue card" />
-          <div className="grid items-start gap-8 lg:grid-cols-[1.5fr_1fr]">
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
             <CatalogueCard book={book} authorNames={authorNames} main={main} editions={editions} series={series} />
             {authors.map((a) => (
               <figure
@@ -368,7 +368,7 @@ async function BookDetail({ params }: { params: Params }) {
                     <Image src={a.photo_url} alt="" fill sizes="112px" className="object-cover object-top" />
                   ) : null}
                 </div>
-                <figcaption>
+                <figcaption className="w-full min-w-0 [overflow-wrap:anywhere]">
                   <p className="text-xs font-semibold uppercase tracking-[0.3em] text-muted">About the author</p>
                   <p className="mt-2 font-display text-3xl">{a.name}</p>
                   {a.birth_date || a.death_date ? (
@@ -376,7 +376,7 @@ async function BookDetail({ params }: { params: Params }) {
                       {a.birth_date?.slice(0, 4) ?? "?"}–{a.death_date?.slice(0, 4) ?? ""}
                     </p>
                   ) : null}
-                  {a.bio ? <p className="mt-3 leading-relaxed text-muted">{a.bio}</p> : null}
+                  {a.bio ? <p className="mt-3 text-left leading-relaxed text-muted">{a.bio}</p> : null}
                   <Link
                     href={`/authors/${a.id}`}
                     className="mt-5 inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:border-accent hover:text-accent"
@@ -566,20 +566,20 @@ function CatalogueCard({
   ];
   return (
     <div className="relative overflow-hidden rounded-md border border-[#D8C7A3] bg-[#F6EBD3] p-6 text-ink shadow-[0_18px_40px_-24px_rgba(31,27,22,0.6)] sm:p-8 dark:border-[#5A4C35] dark:bg-[#3A3124] dark:text-paper">
-      <div className="flex items-baseline justify-between border-b-2 border-oxblood/40 pb-3 dark:border-[#EFA58C]/40">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b-2 border-oxblood/40 pb-3 dark:border-[#EFA58C]/40">
         <p className="text-xs font-bold uppercase tracking-[0.3em]">Booksyde Card Catalogue</p>
         <p className="font-mono text-xs opacity-70">No. {book.id.slice(-4).toUpperCase()}</p>
       </div>
 
-      <div className="mt-4 grid items-center gap-6 sm:grid-cols-[1fr_auto]">
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] items-center gap-6 sm:grid-cols-[minmax(0,1fr)_auto]">
         <dl className="space-y-2.5 font-mono text-sm">
           {rows
             .filter(([, v]) => v)
             .map(([label, value]) => (
               <div key={label} className="flex items-baseline gap-2">
                 <dt className="shrink-0 text-xs uppercase tracking-widest opacity-70">{label}</dt>
-                <span aria-hidden className="mb-1 flex-1 border-b border-dotted border-current opacity-40" />
-                <dd className="text-right">{value}</dd>
+                <span aria-hidden className="mb-1 min-w-4 flex-1 border-b border-dotted border-current opacity-40" />
+                <dd className="min-w-0 break-words text-right">{value}</dd>
               </div>
             ))}
         </dl>

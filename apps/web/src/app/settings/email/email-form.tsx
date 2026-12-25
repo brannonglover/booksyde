@@ -22,7 +22,8 @@ export function EmailForm({ monthlyPicks }: { monthlyPicks: boolean }) {
           <span className="block font-semibold">Your next read, monthly</span>
           <span className="text-sm text-muted">
             Near the end of each month, a few ideas for your next book: the next in a series you’re reading, new books by
-            authors you follow, what’s waiting on your Want to Read shelf, and picks close to the books you love.
+            authors you follow, what’s waiting on your Want to Read shelf, and picks close to the books you love. Also a
+            note, now and then, when a book you searched for and we didn’t have arrives.
           </span>
         </span>
       </label>

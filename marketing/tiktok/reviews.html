@@ -1,0 +1,147 @@
+<!doctype html>
+<!--
+  Three tall (1080×1920) TikTok photo-post slides about reviews, for a Gen Z audience (December 2026).
+  TikTok version of marketing/facebook/reviews.html. The URL hash picks one. Everything important sits
+  inside TikTok's safe area: clear of the top ~180px, the right ~150px and the bottom ~420px.
+  Render from the repo root:
+    swiftc -O marketing/facebook/render.swift -o /tmp/render
+    /tmp/render "marketing/tiktok/reviews.html#1" marketing/tiktok/reviews/slide-1.png 1080 1920
+    /tmp/render "marketing/tiktok/reviews.html#2" marketing/tiktok/reviews/slide-2.png 1080 1920
+    /tmp/render "marketing/tiktok/reviews.html#3" marketing/tiktok/reviews/slide-3.png 1080 1920
+  The cards are drawn in the site's style with its real labels; the review is the viewer's own ("You"),
+  not a real reader's. The cover is cropped from ../facebook/gift/captures/legends-lattes.png.
+  Caption is in reviews-post.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Caveat:wght@600&display=block" rel="stylesheet">
+<style>
+  :root { --walnut: #2B2622; --green: #2D4A3E; --paper: #FAF6EE; --vellum: #F3ECDF; --ink: #1F1B16; --gold: #E0B872;
+          --oxblood: #8B3A2B; --coral: #EC7B6E; --mint: #B7D4C0; --muted: #7A6F62; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+  .slide { display: none; position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+  .slide.on { display: block; }
+  .peach { background: radial-gradient(900px 800px at 25% 15%, #FFF7EC, transparent 70%), linear-gradient(160deg, #F8E6D2, #F1D9D6); }
+  .walnut { background: radial-gradient(900px 800px at 30% 18%, rgba(236,123,110,.16), transparent 70%), var(--walnut); }
+  .lilac { background: radial-gradient(900px 800px at 30% 18%, #FFF8F0, transparent 70%), linear-gradient(170deg, #F3ECDF, #DCD0EC); }
+
+  /* TikTok-style text: each line in its own rounded box. */
+  .tt { position: absolute; left: 70px; right: 150px; display: flex; flex-direction: column; align-items: flex-start; }
+  .tt span { display: inline-block; padding: 10px 26px 14px; margin-top: -6px; border-radius: 22px; background: #fff; color: var(--ink);
+             font-size: 62px; font-weight: 800; letter-spacing: -1.5px; line-height: 1.12; box-shadow: 0 10px 26px rgba(31,27,22,.10); }
+  .tt.dark span { background: var(--ink); color: #fff; }
+  .scrawl { position: absolute; font-family: "Caveat", cursive; font-size: 66px; color: var(--oxblood); white-space: nowrap; }
+  .walnut .scrawl { color: var(--coral); }
+
+  .card { position: absolute; background: var(--vellum); color: var(--ink); border-radius: 34px; padding: 34px 38px;
+          box-shadow: 0 40px 90px rgba(31,27,22,.3), 0 0 0 1.5px rgba(31,27,22,.06); }
+  .card .lbl { font-size: 28px; font-weight: 700; }
+  .card .hint { margin-top: 10px; font-size: 22px; color: var(--muted); }
+  .stars { display: flex; align-items: center; gap: 4px; margin-top: 14px; }
+  .stars svg { width: 72px; height: 72px; }
+  .stars .word { margin-left: 18px; font-size: 28px; color: var(--muted); font-weight: 600; }
+  .head { display: flex; align-items: center; gap: 16px; padding-bottom: 16px; border-bottom: 3px solid rgba(139,58,43,.45); }
+  .av { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; font-family: "Instrument Serif", serif; font-size: 34px; color: #fff; background: var(--green); }
+  .who { flex: 1; } .who b { display: block; font-family: "Instrument Serif", serif; font-weight: 400; font-size: 38px; line-height: 1; }
+  .who small { display: block; margin-top: 4px; font-size: 21px; color: var(--muted); }
+  .mini svg { width: 32px; height: 32px; } .mini { display: flex; gap: 1px; }
+  .ruled { margin-top: 16px; font-size: 31px; line-height: 52px; background: repeating-linear-gradient(transparent 0 51px, rgba(139,58,43,.16) 51px 52px); }
+  .blur { filter: blur(10px); opacity: .7; }
+  .spoil { display: inline-flex; margin-top: 20px; padding: 16px 28px; border-radius: 999px; background: rgba(31,27,22,.08); font-size: 27px; font-weight: 700; }
+  .check { display: flex; align-items: center; gap: 16px; font-size: 26px; font-weight: 600; line-height: 1.3; }
+  .check i { flex: none; width: 38px; height: 38px; border-radius: 9px; background: var(--green); color: #fff; display: grid; place-items: center; font-style: normal; font-size: 26px; font-weight: 800; }
+
+  .cover { position: absolute; overflow: hidden; border-radius: 10px; box-shadow: 0 40px 80px rgba(31,27,22,.4); }
+  .cover img { position: absolute; display: block; }
+  .chip { position: absolute; white-space: nowrap; padding: 24px 40px; border-radius: 999px; font-size: 44px; font-weight: 700; box-shadow: 0 16px 34px rgba(31,27,22,.16); }
+  .c-ink { background: var(--ink); color: #fff; } .c-gold { background: var(--gold); color: var(--ink); }
+  .c-white { background: #fff; color: var(--ink); } .c-coral { background: var(--coral); color: var(--ink); }
+  .brand { display: inline-flex; align-items: center; gap: 16px; font-family: "Instrument Serif", serif; font-size: 56px; color: var(--ink); }
+  .brand svg { width: 86px; height: 41px; }
+  .badge { display: inline-flex; align-items: center; gap: 20px; padding: 22px 44px 22px 34px; border-radius: 24px; background: #000; color: #fff; }
+  .badge svg { width: 60px; height: 60px; }
+  .badge small { display: block; font-size: 22px; font-weight: 600; opacity: .8; }
+  .badge b { display: block; font-size: 42px; font-weight: 700; letter-spacing: -.5px; line-height: 1.05; }
+  .webpill { display: inline-flex; align-items: center; padding: 26px 44px; border-radius: 999px; background: var(--mint); color: var(--ink); font-size: 42px; font-weight: 800; }
+  .or { font-family: "Instrument Serif", serif; font-style: italic; font-size: 48px; color: #5E554A; }
+</style>
+</head>
+<body>
+  <template id="logo"><svg viewBox="12 34 76 36"><g fill="none" stroke="#8B3A2B" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg></template>
+  <template id="sf"><svg viewBox="0 0 24 24"><path fill="#C9962E" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z"/></svg></template>
+  <template id="sh"><svg viewBox="0 0 24 24"><defs><linearGradient id="hg"><stop offset=".5" stop-color="#C9962E"/><stop offset=".5" stop-color="#DCD1BE"/></linearGradient></defs><path fill="url(#hg)" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z"/></svg></template>
+  <template id="se"><svg viewBox="0 0 24 24"><path fill="#DCD1BE" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z"/></svg></template>
+  <template id="apple"><svg viewBox="0 0 24 24" fill="#fff"><path d="M16.37 12.6c-.02-2.3 1.88-3.41 1.97-3.46-1.07-1.57-2.74-1.78-3.33-1.8-1.42-.14-2.77.84-3.49.84-.72 0-1.83-.82-3.01-.8-1.55.02-2.98.9-3.78 2.29-1.61 2.8-.41 6.94 1.16 9.21.77 1.11 1.68 2.36 2.88 2.31 1.16-.05 1.59-.75 2.99-.75 1.39 0 1.79.75 3.01.72 1.24-.02 2.03-1.13 2.79-2.25.88-1.29 1.24-2.54 1.26-2.6-.03-.01-2.42-.93-2.45-3.71zM14.08 5.85c.64-.77 1.07-1.85.95-2.92-.92.04-2.03.61-2.69 1.38-.59.68-1.1 1.77-.97 2.82 1.03.08 2.07-.52 2.71-1.28z"/></svg></template>
+
+  <!-- 1. The hook: a 3.5 with nowhere to go. -->
+  <section class="slide peach" id="s1">
+    <div class="tt" style="top: 220px">
+      <span>when the book is a 3.5</span>
+      <span>and the app makes you</span>
+      <span>pick 3 or 4 😐</span>
+    </div>
+    <!-- legends-lattes.png (2880×3800): the cover is x 684–1208, y 407–1178. Shown at 0.8. -->
+    <div class="cover" style="width: 419px; height: 617px; left: 90px; top: 660px; transform: rotate(-5deg)">
+      <img src="../facebook/gift/captures/legends-lattes.png" alt="" style="width: 2304px; left: -547px; top: -326px">
+    </div>
+    <div class="card" style="left: 330px; top: 1080px; width: 640px; transform: rotate(3deg)">
+      <div class="lbl">Your rating</div>
+      <div class="stars"><i data-use="sf"></i><i data-use="sf"></i><i data-use="sf"></i><i data-use="se"></i><i data-use="se"></i><span class="word">??</span></div>
+    </div>
+    <div class="scrawl" style="left: 560px; top: 820px; transform: rotate(-6deg)">it was cozy tho…</div>
+  </section>
+
+  <!-- 2. The fix: half-stars, a note, and a spoiler switch. -->
+  <section class="slide walnut" id="s2">
+    <div class="tt" style="top: 220px">
+      <span>so booksyde has half-stars</span>
+      <span>and a spoiler button ✨</span>
+    </div>
+    <div class="card" style="left: 70px; top: 520px; width: 760px; transform: rotate(-2deg)">
+      <div class="lbl">Your rating</div>
+      <div class="stars"><i data-use="sf"></i><i data-use="sf"></i><i data-use="sf"></i><i data-use="sh"></i><i data-use="se"></i><span class="word">Really liked it</span></div>
+      <div class="hint">Tap the same star again for half a star.</div>
+    </div>
+    <div class="card" style="left: 110px; top: 830px; width: 780px; transform: rotate(1.5deg)">
+      <div class="head">
+        <span class="av" style="background: var(--oxblood)">Y</span>
+        <span class="who"><b>You</b><small>on the book everyone’s talking about</small></span>
+        <span class="mini"><i data-use="sf"></i><i data-use="sf"></i><i data-use="sf"></i><i data-use="sf"></i><i data-use="sf"></i></span>
+      </div>
+      <div class="ruled blur">I did not see that last chapter coming. I had to put it down and walk around.</div>
+      <span class="spoil">Contains spoilers · Show anyway</span>
+    </div>
+    <div class="card" style="left: 70px; top: 1250px; width: 780px; padding: 26px 32px; transform: rotate(-1deg)">
+      <div class="check"><i>✓</i>It gives away part of the story (hide it behind a spoiler warning)</div>
+    </div>
+  </section>
+
+  <!-- 3. Goodreads import, and where to get it. -->
+  <section class="slide lilac" id="s3">
+    <div class="tt dark" style="top: 220px">
+      <span>leaving goodreads?</span>
+      <span>your reviews come too 🫶</span>
+    </div>
+    <span class="chip c-white" style="left: 70px; top: 520px; transform: rotate(-3deg)">📤 export your goodreads csv</span>
+    <span class="chip c-gold" style="left: 120px; top: 680px; transform: rotate(2deg)">📥 drop it into booksyde</span>
+    <span class="chip c-coral" style="left: 60px; top: 840px; transform: rotate(-2deg)">⭐ ratings + reviews carried over</span>
+    <span class="chip c-ink" style="left: 110px; top: 1000px; transform: rotate(2deg)">🤫 nothing gets posted</span>
+    <div style="position: absolute; left: 80px; top: 1200px; display: flex; flex-direction: column; align-items: flex-start; gap: 24px">
+      <div class="brand"><i data-use="logo"></i>Booksyde · it’s free</div>
+      <div style="display: flex; align-items: center; gap: 22px">
+        <div class="badge"><i data-use="apple"></i><div><small>Free on the</small><b>App Store</b></div></div>
+        <span class="or">or</span>
+        <span class="webpill">booksyde.co</span>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    for (const el of document.querySelectorAll("[data-use]")) el.replaceWith(document.getElementById(el.dataset.use).content.cloneNode(true));
+    const n = (location.hash || "#1").slice(1);
+    document.getElementById("s" + n).classList.add("on");
+  </script>
+</body>
+</html>

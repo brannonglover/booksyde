@@ -1,5 +1,6 @@
 import type { BooksydeClient } from "../client";
 import type { NewsItem } from "./news";
+import { cleanDescription } from "./open-library";
 
 /*
  * Authors: their page (bio, books, news) and following them. A follow is
@@ -31,7 +32,8 @@ export async function getAuthor(client: BooksydeClient, authorId: string) {
         (b.first_published_year ?? 0) - (a.first_published_year ?? 0) ||
         a.title.localeCompare(b.title),
     );
-  return { ...author, books };
+  // Bios saved before the importer dropped stray HTML can still hold some (an Open Library "(<a>Source</a>)" credit).
+  return { ...author, bio: author.bio ? cleanDescription(author.bio) : null, books };
 }
 
 export type AuthorPage = NonNullable<Awaited<ReturnType<typeof getAuthor>>>;

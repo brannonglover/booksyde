@@ -99,6 +99,10 @@ export default function PrivacyPage() {
               account and email.
             </li>
             <li>
+              <strong>Searches that find nothing.</strong> If you’re signed in and we don’t have the book you searched
+              for, we keep what you typed so we can add it, and may email you once when it arrives.
+            </li>
+            <li>
               <strong>How you found us.</strong> If you answer the optional “How did you find Booksyde?” question when
               you join, we keep your answer to see which places bring readers in.
             </li>
@@ -234,7 +238,8 @@ export default function PrivacyPage() {
         <Section title="Your choices">
           <ul className="space-y-2">
             <li>Edit your profile, shelves and posts, or make your profile private, at any time.</li>
-            <li>Turn off the monthly email in your email settings, or with the link in any email.</li>
+            <li>Turn off the monthly email, and notes about books you searched for, in your email settings or with the link in
+              either email.</li>
             <li>Ask us for a copy of your data, or to correct it, by writing to {mail}.</li>
             <li>
               Delete your account at any time from <em>Edit your bookplate</em>, in the app or on the website. That

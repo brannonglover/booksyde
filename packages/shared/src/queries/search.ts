@@ -157,3 +157,19 @@ export function lifeYears(birth: string | null, death: string | null) {
   if (!birth) return "";
   return `${birth.slice(0, 4)}–${death ? death.slice(0, 4) : ""}`;
 }
+
+/**
+ * Keeps a signed-in reader's empty search, so we can write to them if the book
+ * turns up (see the search_misses migration). Call it once they stop typing.
+ * Never throws: a search that isn't kept is no reason to bother the reader.
+ */
+export async function logSearchMiss(client: BooksydeClient, query: string) {
+  const q = query.trim();
+  // An @handle is a search for a person, not a book.
+  if (q.length < 3 || q.length > 200 || q.startsWith("@")) return;
+  try {
+    await client.rpc("log_search_miss", { q });
+  } catch {
+    // Offline, or signed out meanwhile.
+  }
+}

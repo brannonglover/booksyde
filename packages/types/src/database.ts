@@ -173,6 +173,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"search_misses": {
+                  Row: {
+                    "dismissed_at": string | null,"first_at": string,"id": number,"last_at": string,"notified_at": string | null,"query": string,"times": number,"user_id": string,"work_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "dismissed_at"?: string | null,"first_at"?: string,"id"?: never,"last_at"?: string,"notified_at"?: string | null,"query": string,"times"?: number,"user_id": string,"work_id"?: string | null
+                  }
+                  Update: {
+                    "dismissed_at"?: string | null,"first_at"?: string,"id"?: never,"last_at"?: string,"notified_at"?: string | null,"query"?: string,"times"?: number,"user_id"?: string,"work_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "search_misses_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "search_misses_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"tip_answers": {
                   Row: {
                     "created_at": string,"description_hash": string,"guesses": Json
@@ -769,6 +795,9 @@ isOneToOne: false
                            },
 "can_view_user":
 { Args: { "target": string }; Returns: boolean
+                           },
+"log_search_miss":
+{ Args: { "q": string }; Returns: undefined
                            },
 "featured_pool":
 { Args: { "max_results"?: number }; Returns: {

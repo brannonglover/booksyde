@@ -1,0 +1,126 @@
+<!doctype html>
+<!--
+  "First book of 2027": five-slide TikTok ad (1080×1920 each, December 2026). The vertical version of
+  ../../../facebook/ads/2026-12-new-year/cards.html. Every book is drawn: no real titles or cover art.
+  Each slide is laid out on a 1080×1500 stage, scaled to 0.87 so it clears TikTok's own buttons and
+  caption: the top ~180px, the right ~150px and the bottom ~420px.
+  The URL hash picks a slide. Render from the repo root with WebKit (no Chrome needed):
+    swiftc -O marketing/facebook/render.swift -o /tmp/render
+    D=marketing/tiktok/ads/2026-12-new-year
+    for n in 1 2 3 4 5; do /tmp/render "$D/slides.html#$n" $D/slide-$n.png 1080 1920; done
+  Ad copy and settings are in copy.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=block" rel="stylesheet">
+<style>
+  :root { --green: #2D4A3E; --paper: #FAF6EE; --ink: #1F1B16; --gold: #E0B872; --oxblood: #8B3A2B; --blush: #F4E0DF; --aub: #4A2F4D; --blue: #2F4A66; --sage: #6F8B5E; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+  .card { display: none; position: relative; width: 1080px; height: 1920px; overflow: hidden; color: var(--paper); --hi: var(--gold); }
+  .card.on { display: block; }
+  .stage { position: absolute; left: 0; top: 190px; width: 1080px; height: 1500px; padding: 0 80px; transform: scale(.87); transform-origin: 0 0; }
+  .green { background: radial-gradient(800px 640px at 25% 15%, rgba(224,184,114,.18), transparent 70%), var(--green); }
+  .light { color: var(--ink); --hi: var(--oxblood); background: radial-gradient(800px 640px at 25% 15%, rgba(184,137,58,.16), transparent 70%), var(--paper); }
+  .red { background: radial-gradient(800px 640px at 25% 15%, rgba(224,184,114,.2), transparent 70%), var(--oxblood); }
+  .plum { background: radial-gradient(800px 640px at 25% 15%, rgba(224,184,114,.16), transparent 70%), var(--aub); }
+  h2 { font-family: "Instrument Serif", serif; font-weight: 400; font-size: 158px; line-height: .94; letter-spacing: -2px; }
+  h2 em { color: var(--hi); }
+  .sub { margin-top: 30px; font-size: 45px; line-height: 1.35; font-weight: 600; opacity: .92; }
+  .brand { position: absolute; left: 80px; bottom: 0; display: flex; align-items: center; gap: 14px; font-family: "Instrument Serif", serif; font-size: 60px; line-height: 1; }
+  .brand svg { width: 92px; height: 44px; }
+  .foot { position: absolute; right: 80px; bottom: 6px; font-size: 40px; font-weight: 700; color: var(--hi); }
+
+  .shelfrow { position: absolute; left: 0; width: 1242px; bottom: 190px; display: flex; align-items: flex-end; justify-content: center; gap: 5px; }
+  .plank { position: absolute; left: 0; width: 1242px; bottom: 160px; height: 30px; background: linear-gradient(#B98656, #7F5533); box-shadow: 0 18px 30px rgba(0,0,0,.3); }
+  .spine { position: relative; flex: none; border-radius: 7px 7px 2px 2px; box-shadow: inset 8px 0 9px rgba(255,255,255,.13), inset -10px 0 12px rgba(0,0,0,.24); }
+  .spine::before, .spine::after { content: ""; position: absolute; left: 0; right: 0; height: 12px; border-top: 3px solid; border-bottom: 3px solid; border-color: inherit; opacity: .65; }
+  .spine::before { top: 34px; } .spine::after { bottom: 34px; }
+
+  .chip { position: absolute; white-space: nowrap; padding: 34px 52px; border-radius: 999px; font-size: 58px; font-weight: 700; box-shadow: 0 14px 30px rgba(31,27,22,.22); }
+  .months { position: absolute; left: 80px; right: 80px; bottom: 260px; display: flex; align-items: flex-end; justify-content: space-between; }
+  .month { width: 164px; }
+  .flat { position: relative; height: 112px; margin: 0 auto; border-radius: 5px; box-shadow: inset 0 5px 6px rgba(255,255,255,.18), inset 0 -7px 9px rgba(0,0,0,.24); }
+  .flat::before, .flat::after { content: ""; position: absolute; top: 0; bottom: 0; width: 9px; border-left: 3px solid; border-right: 3px solid; border-color: inherit; opacity: .65; }
+  .flat::before { left: 16px; } .flat::after { right: 16px; }
+  .mline { position: absolute; left: 60px; right: 60px; bottom: 238px; height: 20px; border-radius: 5px; background: linear-gradient(#B98656, #6E4728); }
+  .mnames { position: absolute; left: 80px; right: 80px; bottom: 176px; display: flex; justify-content: space-between; }
+  .mnames span { width: 164px; text-align: center; font-size: 40px; font-weight: 700; }
+
+  .msg { position: absolute; border-radius: 32px; padding: 46px 50px; background: var(--paper); color: var(--ink); box-shadow: 0 26px 60px rgba(0,0,0,.34); }
+  .who { display: flex; align-items: center; gap: 18px; font-size: 38px; font-weight: 700; }
+  .who i { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; font-style: normal; color: var(--paper); }
+  .who span { margin-left: auto; color: #75695B; font-weight: 600; }
+  .msg p { margin-top: 28px; font-size: 50px; line-height: 1.34; font-weight: 600; }
+  .lock { border: 3px dashed #CDBFA8; border-radius: 20px; padding: 22px 26px; color: #6B5F51; }
+  .pill { display: inline-flex; align-items: center; height: 140px; padding: 0 56px; border-radius: 34px; font-size: 54px; font-weight: 800; background: var(--gold); color: var(--ink); }
+  .badge { display: inline-flex; align-items: center; gap: 18px; height: 140px; padding: 0 48px 0 38px; border-radius: 26px; background: var(--ink); color: #fff; box-shadow: 0 0 0 2px rgba(250,246,238,.25); }
+  .badge svg { width: 72px; height: 72px; } .badge small { display: block; font-size: 28px; font-weight: 600; } .badge b { display: block; font-size: 50px; line-height: 1.05; }
+</style>
+</head>
+<body>
+  <section class="card green"><div class="stage">
+    <h2>What’s your first<br>book <em>of 2027?</em></h2>
+    <div class="shelfrow" id="spines"></div><div class="plank"></div>
+    <div class="foot">Swipe to find it →</div>
+  </div></section>
+
+  <section class="card light"><div class="stage">
+    <h2>Pick a mood.<br><em>Find a book.</em></h2>
+    <p class="sub">Search by how you want a book to feel.</p>
+    <span class="chip" style="left: 84px; top: 520px; background: var(--gold); transform: rotate(-3deg)">☕ Cozy</span>
+    <span class="chip" style="left: 470px; top: 560px; background: var(--blue); color: var(--paper); transform: rotate(2deg)">🌧️ Rainy day</span>
+    <span class="chip" style="left: 130px; top: 750px; background: var(--ink); color: var(--paper); transform: rotate(2deg)">🕯️ Dark academia</span>
+    <span class="chip" style="left: 560px; top: 910px; background: var(--blush); transform: rotate(-3deg)">💌 Swoony</span>
+    <span class="chip" style="left: 84px; top: 1060px; background: var(--oxblood); color: var(--paper); transform: rotate(-2deg)">🔪 Can’t sleep</span>
+    <span class="chip" style="left: 480px; top: 1200px; background: var(--sage); color: var(--paper); transform: rotate(3deg)">✨ Hopeful</span>
+  </div></section>
+
+  <section class="card red"><div class="stage">
+    <h2>Watch your<br>year <em>stack up.</em></h2>
+    <p class="sub">Every book and every page,<br>counted for you.</p>
+    <div class="months" id="months"></div><div class="mline"></div>
+    <div class="mnames"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span></div>
+  </div></section>
+
+  <section class="card plum"><div class="stage">
+    <h2>Book club,<br><em>minus spoilers.</em></h2>
+    <p class="sub">Posts past your page stay hidden.</p>
+    <div class="msg" style="left: 80px; width: 840px; top: 510px; transform: rotate(-1.5deg)">
+      <div class="who"><i style="background: var(--green)">M</i>Maya<span>up to p. 180</span></div>
+      <p>Okay, I trust absolutely no one in this house.</p>
+    </div>
+    <div class="msg" style="right: 80px; width: 840px; top: 870px; transform: rotate(1.5deg)">
+      <div class="who"><i style="background: var(--oxblood)">T</i>Theo<span>up to p. 390</span></div>
+      <p class="lock">🔒 Spoilers up to page 390.<br>You’re on page 212.</p>
+    </div>
+  </div></section>
+
+  <section class="card green"><div class="stage">
+    <h2>Start your<br><em>2027 shelf.</em></h2>
+    <p class="sub">Free on the web and on iPhone.<br>Bring your Goodreads shelves along.</p>
+    <div class="shelfrow" id="few" style="bottom: 500px; width: 1080px; justify-content: flex-start; padding-left: 104px"></div>
+    <div class="plank" style="bottom: 470px; left: 80px; width: 920px; border-radius: 6px"></div>
+    <div style="position: absolute; left: 80px; bottom: 230px; display: flex; gap: 26px"><span class="pill">booksyde.co</span>
+      <span class="badge"><svg viewBox="0 0 24 24" fill="#fff"><path d="M16.37 12.6c-.02-2.3 1.88-3.41 1.97-3.46-1.07-1.57-2.74-1.78-3.33-1.8-1.42-.14-2.77.84-3.49.84-.72 0-1.83-.82-3.01-.8-1.55.02-2.98.9-3.78 2.29-1.61 2.8-.41 6.94 1.16 9.21.77 1.11 1.68 2.36 2.88 2.31 1.16-.05 1.59-.75 2.99-.75 1.39 0 1.79.75 3.01.72 1.24-.02 2.03-1.13 2.79-2.25.88-1.29 1.24-2.54 1.26-2.6-.03-.01-2.42-.93-2.45-3.71zM14.08 5.85c.64-.77 1.07-1.85.95-2.92-.92.04-2.03.61-2.69 1.38-.59.68-1.1 1.77-.97 2.82 1.03.08 2.07-.52 2.71-1.28z"/></svg><span><small>Free on the</small><b>App Store</b></span></span></div>
+  </div></section>
+
+  <script>
+    const C = { ox: ["#A34A38", "#F0D9A8"], blue: ["#345577", "#E9C46A"], sage: ["#7C9969", "#F6EFD8"], plum: ["#68446B", "#F1DFC8"], ink: ["#24211D", "#E0B872"], cream: ["#EADFC8", "#8B3A2B"], rust: ["#C9743F", "#FFF0D9"], teal: ["#3C7A80", "#F6E7BF"] };
+    const spine = (k) => ([c, w, h]) => `<div class="spine" style="background:${C[c][0]};border-color:${C[c][1]};width:${w * k}px;height:${h * k * 1.18}px"></div>`;
+    // The one still to choose: gold, pulled up from the shelf.
+    const next = `<div class="spine" style="width:180px;height:850px;margin:0 14px;background:var(--gold);border-color:#8B3A2B;color:#8B3A2B;display:grid;place-items:center;font:italic 270px/1 'Instrument Serif',serif;box-shadow:inset 8px 0 9px rgba(255,255,255,.3),inset -10px 0 12px rgba(120,70,20,.25),0 0 90px rgba(224,184,114,.45)">?</div>`;
+    document.getElementById("spines").innerHTML = [["ink",70,440],["ox",92,500],["cream",62,404],["teal",84,474],["plum",74,430]].map(spine(1.3)).join("") + next + [["blue",88,484],["rust",66,416],["sage",96,506],["cream",58,446],["ox",76,424]].map(spine(1.3)).join("");
+    document.getElementById("few").innerHTML = [["ox",62,178],["teal",50,154],["cream",56,188]].map(spine(1.75)).join("") +
+      [[60,168],[52,190],[66,158],[54,180],[62,170],[50,150]].map(([w, h]) => `<div style="flex:none;width:${w * 1.3}px;height:${h * 2.05}px;margin-left:9px;border:3px dashed rgba(224,184,114,.55);border-bottom:0;border-radius:7px 7px 0 0"></div>`).join("");
+    const pile = [["blue"], ["sage","ink"], ["cream","teal","rust"], ["plum","blue","cream"], ["rust","sage","ink","teal","cream"]];
+    const W = [150, 138, 156, 130, 146];
+    document.getElementById("months").innerHTML = pile.map((m, i) => `<div class="month">${m.map((c, j) => `<div class="flat" style="background:${C[c][0]};border-color:${C[c][1]};width:${W[(i + j) % 5]}px;transform:translateX(${[0, 6, -5, 4, -3][(i * 2 + j) % 5]}px)"></div>`).join("")}</div>`).join("");
+    document.querySelectorAll(".card").forEach((el, i) => {
+      el.firstElementChild.insertAdjacentHTML("beforeend", `<div class="brand"><svg viewBox="12 34 76 36"><g fill="none" stroke="${el.classList.contains("light") ? "#8B3A2B" : "#E0B872"}" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg>Booksyde</div>`);
+      if (i + 1 === +(location.hash || "#1").slice(1)) el.classList.add("on");
+    });
+  </script>
+</body>
+</html>

@@ -1,8 +1,10 @@
 "use client";
 
+import { logSearchMiss } from "@booksyde/shared";
 import posthog from "posthog-js";
 import { useEffect } from "react";
 import { AnalyticsEvent, type AnalyticsEventName } from "@/lib/analytics";
+import { createClient } from "@/lib/supabase/client";
 
 /**
  * Whether PostHog started in this browser: it only does on the live site, with
@@ -64,24 +66,44 @@ export function IdentifyReader({ userId, username, email }: { userId: string | n
 /**
  * Records a search once the reader stops typing. Rendered with the results, so
  * it covers every way in: the search page box, the home page form, and links.
+ * A signed-in reader's empty search is also kept on our side, whether or not
+ * PostHog runs, so we can write to them if the book turns up.
  */
-export function TrackSearch({ query, tags, books, authors, readers }: { query: string; tags: string[]; books: number; authors: number; readers: number }) {
+export function TrackSearch({
+  query,
+  tags,
+  books,
+  authors,
+  readers,
+  signedIn,
+}: {
+  query: string;
+  tags: string[];
+  books: number;
+  authors: number;
+  readers: number;
+  signedIn: boolean;
+}) {
   const tagKey = tags.join(",");
   useEffect(() => {
-    if (!tracking()) return;
+    const nothing = books + authors + readers === 0;
+    // With a mood or genre picked, the filter may be what emptied it.
+    const missed = signedIn && nothing && !tagKey;
+    if (!tracking() && !missed) return;
     // Results follow keystrokes; wait for a pause so "har", "harr", "harry" count once.
     const timer = setTimeout(() => {
-      posthog.capture(AnalyticsEvent.SearchPerformed, {
+      if (missed) void logSearchMiss(createClient(), query);
+      captureEvent(AnalyticsEvent.SearchPerformed, {
         query,
         query_length: query.length,
         tags: tagKey ? tagKey.split(",") : [],
         book_results: books,
         author_results: authors,
         reader_results: readers,
-        no_results: books + authors + readers === 0,
+        no_results: nothing,
       });
     }, 1200);
     return () => clearTimeout(timer);
-  }, [query, tagKey, books, authors, readers]);
+  }, [query, tagKey, books, authors, readers, signedIn]);
   return null;
 }

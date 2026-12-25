@@ -10,6 +10,7 @@ import {
   getTagDrawers,
   heldAlready,
   lifeYears,
+  logSearchMiss,
   looksLikeDescription,
   namedInStacks,
   namesBook,
@@ -155,6 +156,9 @@ export default function SearchScreen() {
     if (!results || results.error) return;
     const timer = setTimeout(() => {
       const { books, authors, readers } = results;
+      const nothing = books.length + authors.length + readers.length === 0;
+      // Kept for signed-in readers (the database ignores the rest), so we can write if the book turns up.
+      if (nothing && tags.length === 0 && supabase) void logSearchMiss(supabase, term);
       captureEvent(AnalyticsEvent.SearchPerformed, {
         query: term,
         query_length: term.length,
@@ -162,7 +166,7 @@ export default function SearchScreen() {
         book_results: books.length,
         author_results: authors.length,
         reader_results: readers.length,
-        no_results: books.length + authors.length + readers.length === 0,
+        no_results: nothing,
       });
     }, 1200);
     return () => clearTimeout(timer);

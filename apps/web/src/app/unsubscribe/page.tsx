@@ -19,12 +19,13 @@ export default function UnsubscribePage({ searchParams }: { searchParams: Search
       <SiteHeader />
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-12 sm:px-6 sm:py-16">
         <header className="mb-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-accent">The monthly letter</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-accent">Letters from Booksyde</p>
           <h1 className="mt-3 font-display text-5xl leading-none sm:text-6xl">
             Stop the <em className="text-accent">next-read</em> emails?
           </h1>
           <p className="mt-3 text-lg text-muted">
-            Near the end of each month we send a few ideas for your next book. You can stop them here, no sign-in needed.
+            Near the end of each month we send a few ideas for your next book, and now and then a note when a book you
+            searched for arrives. You can stop both here, no sign-in needed.
           </p>
         </header>
         <Suspense fallback={<div className="h-32 animate-pulse rounded-2xl bg-border/40" />}>

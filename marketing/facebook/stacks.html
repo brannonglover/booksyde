@@ -1,0 +1,88 @@
+<!doctype html>
+<!--
+  "You can only keep one stack": a comment game for Facebook and TikTok, with no feature pitch (December 2026).
+  Readers answer A, B, C or D. All the books are drawn here, so there are no covers to license. The URL hash picks one:
+    #fb  1080×1350 portrait for Facebook (one image is the whole post)
+    #t1  1080×1920 TikTok slide 1, all four stacks; #t2 to #t5 show stacks A to D, one each
+  TikTok slides keep clear of the top ~180px, the right ~150px and the bottom ~420px.
+  Render from the repo root with WebKit (no Chrome needed):
+    swiftc -O marketing/facebook/render.swift -o /tmp/render
+    /tmp/render "marketing/facebook/stacks.html#fb" marketing/facebook/stacks/stacks-portrait.png 1080 1350
+    for n in 1 2 3 4 5; do /tmp/render "marketing/facebook/stacks.html#t$n" marketing/tiktok/stacks/slide-$n.png 1080 1920; done
+  Copy is in stacks-post.md, here and in ../tiktok.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@600;700;800&display=block" rel="stylesheet">
+<style>
+  :root { --ink: #1F1B16; --paper: #FAF6EE; --oxblood: #8B3A2B; --gold: #E0B872; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; overflow: hidden; background: var(--paper); font-family: "Plus Jakarta Sans", system-ui, sans-serif; color: var(--ink); }
+  .post { position: relative; width: 1080px; overflow: hidden; background: radial-gradient(900px 760px at 20% 12%, rgba(184,137,58,.18), transparent 70%), var(--paper); }
+  .fb { height: 1350px; padding: 62px 70px; } .tt { height: 1920px; padding: 200px 150px 0 60px; }
+  h1 { font-family: "Instrument Serif", serif; font-weight: 400; line-height: .95; letter-spacing: -1px; }
+  h1 em { color: var(--oxblood); }
+  .brand { display: inline-flex; align-items: center; gap: 12px; font-family: "Instrument Serif", serif; font-size: 40px; }
+  .brand svg { width: 62px; height: 30px; }
+  .ask { display: inline-block; border-radius: 999px; background: var(--oxblood); color: var(--paper); font-weight: 800; letter-spacing: -.3px; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; }
+  .q { --u: 1px; }
+  .cap { display: flex; align-items: center; gap: calc(14 * var(--u)); margin-bottom: calc(14 * var(--u)); }
+  .cap b { flex: none; width: calc(64 * var(--u)); height: calc(64 * var(--u)); border-radius: 50%; background: var(--oxblood); color: var(--paper); display: grid; place-items: center;
+           font-family: "Instrument Serif", serif; font-weight: 400; font-size: calc(44 * var(--u)); line-height: 1; }
+  .cap span { font-family: "Instrument Serif", serif; font-style: italic; font-size: calc(42 * var(--u)); white-space: nowrap; }
+  .stack { width: calc(440 * var(--u)); }
+  /* A book lying down, spine out. */
+  .bk { position: relative; display: flex; align-items: center; justify-content: center; height: calc(60 * var(--u)); border-radius: calc(5 * var(--u)); white-space: nowrap;
+        font-size: calc(27 * var(--u)); font-weight: 700; letter-spacing: -.2px;
+        box-shadow: inset 0 calc(5 * var(--u)) calc(6 * var(--u)) rgba(255,255,255,.16), inset 0 calc(-8 * var(--u)) calc(10 * var(--u)) rgba(0,0,0,.24), 0 calc(3 * var(--u)) calc(5 * var(--u)) rgba(31,27,22,.28); }
+  .bk.serif { font-family: "Instrument Serif", serif; font-weight: 400; font-size: calc(34 * var(--u)); letter-spacing: 0; }
+  .bk::before, .bk::after { content: ""; position: absolute; top: 0; bottom: 0; width: calc(7 * var(--u)); border-left: calc(2 * var(--u)) solid currentColor; border-right: calc(2 * var(--u)) solid currentColor; opacity: .55; }
+  .bk::before { left: calc(14 * var(--u)); } .bk::after { right: calc(14 * var(--u)); }
+  .shelf { width: calc(456 * var(--u)); margin-left: calc(-8 * var(--u)); height: calc(16 * var(--u)); border-radius: calc(4 * var(--u)); background: linear-gradient(#A9794C, #7F5533); box-shadow: 0 calc(14 * var(--u)) calc(22 * var(--u)) rgba(31,27,22,.25); }
+</style>
+</head>
+<body>
+  <template id="logo"><span class="brand"><svg viewBox="12 34 76 36"><g fill="none" stroke="#8B3A2B" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg>Booksyde</span></template>
+  <script>
+    // [title, cloth, lettering, width out of 440, nudge from the left, serif?]
+    const STACKS = {
+      A: { name: "The mysteries", lose: "Mr. Darcy, Bilbo and Ove", books: [
+        ["Rebecca", "#7A2E3A", "#F0D9A8", 350, 30, 1], ["Gone Girl", "#23262B", "#F2EFE8", 372, 52], ["The Thursday Murder Club", "#C4502F", "#FFF3DF", 420, 4],
+        ["Murder on the Orient Express", "#1F3F5B", "#F0D08A", 432, 8, 1], ["The Hound of the Baskervilles", "#4A5A3C", "#F3E9CF", 440, 0, 1]] },
+      B: { name: "The classics", lose: "Poirot, Bilbo and Ove", books: [
+        ["The Great Gatsby", "#1D3557", "#E9C46A", 366, 44, 1], ["Jane Eyre", "#5B3A54", "#F1DFC8", 384, 14, 1], ["Little Women", "#A8443A", "#FBEBD3", 402, 30, 1],
+        ["Pride and Prejudice", "#2D5A4A", "#EFD28F", 424, 6, 1], ["Great Expectations", "#6B4A2E", "#F4E3BF", 440, 0, 1]] },
+      C: { name: "The other worlds", lose: "Poirot, Jo March and Ove", books: [
+        ["Kindred", "#B5533C", "#FFF0D9", 352, 26], ["The Night Circus", "#1E1E22", "#F4F0E8", 384, 46, 1], ["A Wizard of Earthsea", "#2F6B73", "#F6E7BF", 412, 8, 1],
+        ["The Hobbit", "#3F6B3A", "#F3DC94", 420, 18, 1], ["Dune", "#CF8A35", "#2B1B0E", 440, 0]] },
+      D: { name: "The good cries", lose: "Poirot, Jane Eyre and Bilbo", books: [
+        ["Marley &amp; Me", "#8E2F3C", "#F6DFC0", 344, 54, 1], ["Never Let Me Go", "#4E7A86", "#FFF8EA", 388, 12], ["The Kite Runner", "#D08A3E", "#2A1A0E", 400, 36, 1],
+        ["The Book Thief", "#2B3140", "#E8D7B0", 424, 4, 1], ["A Man Called Ove", "#3B6E8F", "#FFF6E3", 440, 0]] },
+    };
+    const stack = (k, u) => `<div class="q" style="--u:${u}px"><div class="cap"><b>${k}</b><span>${STACKS[k].name}</span></div><div class="stack">` +
+      STACKS[k].books.map(([t, bg, fg, w, x, s]) => `<div class="bk${s ? " serif" : ""}" style="background:${bg};color:${fg};width:calc(${w} * var(--u));margin-left:calc(${x} * var(--u))">${t}</div>`).join("") +
+      `</div><div class="shelf"></div></div>`;
+    const logo = document.getElementById("logo").innerHTML;
+    const all = (u) => ["A", "B", "C", "D"].map((k) => stack(k, u)).join("");
+    const v = (location.hash || "#fb").slice(1);
+    let html;
+    if (v === "fb") html = `<section class="post fb">
+      <h1 style="font-size:124px">You can only<br>keep <em>one stack.</em></h1>
+      <div class="grid" style="margin-top:44px;gap:40px 60px">${all(1)}</div>
+      <div style="position:absolute;left:70px;right:70px;bottom:52px;display:flex;align-items:center;justify-content:space-between"><span class="ask" style="padding:18px 36px;font-size:34px">Comment A, B, C or D</span>${logo}</div></section>`;
+    else if (v === "t1") html = `<section class="post tt">
+      <h1 style="font-size:122px">You can only<br>keep <em>one stack.</em></h1>
+      <div class="grid" style="margin-top:44px;gap:42px 36px">${all(0.93)}</div>
+      <div style="margin-top:44px"><span class="ask" style="padding:20px 40px;font-size:40px">Comment A, B, C or D</span></div></section>`;
+    else { const k = "ABCD"[+v[1] - 2]; html = `<section class="post tt">
+      <h1 style="font-size:118px">Keep <em>${k}?</em></h1>
+      <p style="margin-top:22px;font-size:42px;line-height:1.35;font-weight:600;color:#5E554A">Then say goodbye to<br>${STACKS[k].lose}.</p>
+      <div style="margin-top:70px">${stack(k, 1.94)}</div>
+      <div style="margin-top:70px"><span class="ask" style="padding:20px 40px;font-size:40px">Comment ${k} to keep this one</span></div></section>`; }
+    document.body.insertAdjacentHTML("beforeend", html);
+  </script>
+</body>
+</html>
