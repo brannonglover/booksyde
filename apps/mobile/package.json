@@ -1,6 +1,6 @@
 {
   "name": "@booksyde/mobile",
-  "version": "1.13.1",
+  "version": "1.14.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@booksyde/shared": "*",
