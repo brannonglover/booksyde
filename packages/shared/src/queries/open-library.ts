@@ -1,3 +1,4 @@
+import { namesBook } from "../schemas/hold";
 import { isValidIsbn13, isbn10To13, normalizeIsbn } from "../utils/isbn";
 
 /*
@@ -166,10 +167,22 @@ export async function searchOpenLibrary(
   if (q.length < 2) return [];
   const isbn = normalizeIsbn(q);
   if (isbn.length === 10 || isbn.length === 13) return search({ isbn, limit: String(limit) }, init);
-  if (!skipForgotten) return search({ q, limit: String(limit) }, init);
-  // Ask for a few extra so filtering doesn't leave the results short.
-  const books = await search({ q, limit: String(limit + 6) }, init);
-  return books.filter((b) => !isForgotten(b)).slice(0, limit);
+  const ask = async (words: string) => {
+    if (!skipForgotten) return search({ q: words, limit: String(limit) }, init);
+    // Ask for a few extra so filtering doesn't leave the results short.
+    const books = await search({ q: words, limit: String(limit + 6) }, init);
+    return books.filter((b) => !isForgotten(b)).slice(0, limit);
+  };
+  const books = await ask(q);
+
+  // "calamity of souls by david baldacci" misses the book that "calamity of souls david
+  // baldacci" finds: Open Library can take the "by" for a word it must match. If nothing
+  // that came back is the book named, try without it, and keep that answer only if it is.
+  const byline = q.match(/^(.+)\s+by\s+(.+)$/i);
+  const named = (found: OpenLibraryBook[]) => found.some((b) => namesBook(q, { title: b.title, authors: b.authors.map((a) => a.name) }));
+  if (!byline || named(books)) return books;
+  const retried = await ask(`${byline[1]} ${byline[2]}`).catch(() => []);
+  return named(retried) ? retried : books;
 }
 
 /** One work with the details we keep, or null if Open Library doesn't know it. */
