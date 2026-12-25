@@ -20,12 +20,17 @@ import {
   getMoodTags,
   getTagDrawers,
   getTrendingWorks,
+  googleAsStacks,
+  isNamed,
   linkToCatalogue,
+  namesExactly,
   searchAuthors,
   searchCatalog,
+  searchGoogleBooks,
   searchOpenLibrary,
   searchReaders,
 } from "@booksyde/shared";
+import type { WiderStacksBook } from "@booksyde/shared";
 import { cacheLife, cacheTag } from "next/cache";
 import { bestsellerAsFeatured, bestsellerOfTheDay } from "./bestsellers";
 import { supabaseKey, supabaseUrl } from "./supabase/env";
@@ -220,13 +225,56 @@ export async function getBrowseDrawers() {
 }
 
 /**
- * Open Library matches for a query ("the wider stacks"), each with its
- * Booksyde id when we already hold that work; null when Open Library can't
- * be reached. Open Library is often slow or briefly down, so a failed call is
+ * Books beyond our own shelves for a query ("the wider stacks"): Open
+ * Library's matches, led by Google Books' when the search names a book that
+ * neither we nor Open Library have (new and self-published ones often reach
+ * Google first). Null when Open Library can't be reached and Google has nothing.
+ */
+export async function searchWiderStacks(q: string) {
+  const found = await openLibraryStacks(q);
+  if (found?.some((b) => isNamed(q, b))) return found;
+  try {
+    const { books } = await searchEverything(q, []);
+    // An ISBN search only finds the book with that ISBN; any other has to be named.
+    const isbn = /^[\d\s-]{9,}[\dx]$/i.test(q.trim());
+    const held = books.some((b) => isbn || namesExactly(q, { title: b.title, authors: b.work_contributors.map((c) => c.authors.name) }));
+    if (held) return found;
+    const google = await googleMatches(q);
+    return google.length ? [...google, ...(found ?? [])] : found;
+  } catch (e) {
+    // Out of quota (or being told to slow down): do without Google for a while.
+    if (/\((429|403)\)/.test(String(e))) googleRestingUntil = Date.now() + 10 * 60_000;
+    console.error("Google Books search failed", e);
+    return found;
+  }
+}
+
+/** Google refuses for a while once its daily quota is spent; don't ask again until this time. */
+let googleRestingUntil = 0;
+
+async function googleMatches(q: string) {
+  const apiKey = process.env.GOOGLE_BOOKS_API_KEY;
+  if (!apiKey || q.length < 3 || Date.now() < googleRestingUntil) return [];
+  return googleBooksStacks(q);
+}
+
+/** Google's answer for a query, kept for hours to spare the quota. Throws (uncached) on failure. */
+async function googleBooksStacks(q: string) {
+  "use cache";
+  cacheLife("hours");
+  const isbn = q.replace(/[\s-]/g, "");
+  const query = /^(\d{9}[\dx]|\d{13})$/i.test(isbn) ? { isbn } : { text: q };
+  const init = { signal: AbortSignal.timeout(5000) };
+  return googleAsStacks(q, await searchGoogleBooks(query, process.env.GOOGLE_BOOKS_API_KEY!, init, 10));
+}
+
+/**
+ * Open Library's matches for a query, each with its Booksyde id when we
+ * already hold that work; null when Open Library can't be reached. Open Library is often slow or briefly down, so a failed call is
  * tried once more, and a failure is never cached: the next search asks again
  * instead of reporting the stacks closed for hours.
  */
-export async function searchWiderStacks(q: string) {
+async function openLibraryStacks(q: string): Promise<WiderStacksBook[] | null> {
   try {
     return await widerStacksOnFile(q);
   } catch {

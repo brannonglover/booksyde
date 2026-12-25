@@ -1,4 +1,4 @@
-import { type OpenLibraryBook, seriesLabel } from '@booksyde/shared';
+import { type OpenLibraryBook, seriesLabel, type WiderStacksBook } from '@booksyde/shared';
 import { mixHex, radii, spacing } from '@booksyde/theme';
 import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -12,11 +12,11 @@ import { useTheme } from '@/hooks/use-theme';
 import { webUrl } from '@/lib/web-url';
 
 /**
- * An Open Library book we don't hold yet: tapping anywhere on the card adds it
+ * An Open Library (or Google Books) book we don't hold yet: tapping anywhere on the card adds it
  * to the catalogue (through the web app) and opens its page. When we already
  * hold it (`workId`), the card just links to the book.
  */
-export function RequestSlip({ book }: { book: OpenLibraryBook & { workId?: string | null } }) {
+export function RequestSlip({ book }: { book: OpenLibraryBook & Partial<WiderStacksBook> }) {
   const router = useRouter();
   const quick = useQuickShelf();
   const theme = useTheme();
@@ -29,7 +29,7 @@ export function RequestSlip({ book }: { book: OpenLibraryBook & { workId?: strin
       const res = await fetch(`${webUrl}/api/books/import`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ olid: book.olid }),
+        body: JSON.stringify(book.googleId ? { googleId: book.googleId } : { olid: book.olid }),
       });
       const json = (await res.json()) as { id?: string };
       if (!res.ok || !json.id) throw new Error('Import failed');
@@ -75,7 +75,7 @@ export function RequestSlip({ book }: { book: OpenLibraryBook & { workId?: strin
       {book.series ? <SeriesLine label={seriesLabel(book.series)} /> : null}
     </>
   );
-  const cover = <BookCover title={book.title} author={byline} coverId={book.coverId} width={80} />;
+  const cover = <BookCover title={book.title} author={byline} src={book.coverUrl} coverId={book.coverId} width={80} />;
 
   // Already on file (someone added it earlier): it opens the book, and press and hold puts it on a shelf like any other cover.
   if (book.workId) {

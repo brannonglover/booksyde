@@ -257,18 +257,23 @@ function toMatch(item: FullVolume): GoogleBooksMatch | null {
 }
 
 /**
- * Google Books volumes for an ISBN, or for a title and author (`intitle:` and
- * `inauthor:` both have to hold). Throws on HTTP errors, so callers can tell
+ * Google Books volumes for an ISBN, for a title and author (`intitle:` and
+ * `inauthor:` both have to hold), or for whatever a reader typed. Throws on HTTP errors, so callers can tell
  * "none" from "no quota" (429 or 403).
  */
 export async function searchGoogleBooks(
-  query: { isbn: string } | { title: string; author: string },
+  query: { isbn: string } | { title: string; author: string } | { text: string },
   apiKey: string,
   init?: RequestInit,
   limit = 5,
 ): Promise<GoogleBooksMatch[]> {
   const clean = (s: string) => s.replace(/["\\]/g, " ").replace(/\s+/g, " ").trim();
-  const q = "isbn" in query ? `isbn:${normalizeIsbn(query.isbn)}` : `intitle:"${clean(query.title)}" inauthor:"${clean(query.author)}"`;
+  const q =
+    "isbn" in query
+      ? `isbn:${normalizeIsbn(query.isbn)}`
+      : "text" in query
+        ? clean(query.text)
+        : `intitle:"${clean(query.title)}" inauthor:"${clean(query.author)}"`;
   const params = new URLSearchParams({
     q,
     printType: "books",
@@ -281,4 +286,15 @@ export async function searchGoogleBooks(
   if (!res.ok) throw new Error(`Google Books search failed (${res.status})`);
   const items = ((await res.json()) as { items?: FullVolume[] }).items ?? [];
   return items.map(toMatch).filter((v): v is GoogleBooksMatch => v !== null);
+}
+
+export const GOOGLE_BOOKS_VOLUME_ID = /^[\w-]{12}$/;
+
+/** One Google Books volume by its id; null when Google has no such book. Throws on other HTTP errors. */
+export async function getGoogleBooksVolume(id: string, apiKey: string, init?: RequestInit): Promise<GoogleBooksMatch | null> {
+  if (!GOOGLE_BOOKS_VOLUME_ID.test(id)) return null;
+  const res = await fetch(`${API}/${id}?key=${encodeURIComponent(apiKey)}`, init);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Google Books volume failed (${res.status})`);
+  return toMatch((await res.json()) as FullVolume);
 }

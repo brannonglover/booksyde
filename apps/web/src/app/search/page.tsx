@@ -9,7 +9,9 @@ import {
   heldAlready,
   lifeYears,
   looksLikeDescription,
+  namedInStacks,
   namesBook,
+  namesExactly,
   seriesLabel,
   tagBlurbs,
 } from "@booksyde/shared";
@@ -110,6 +112,12 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
   // Readers and authors go above the chips when they're what the search found: no
   // books, or a handle typed with its @. Otherwise they sit beside the books.
   const peopleFirst = people && (books.length === 0 || q.startsWith("@"));
+  // The book named goes first wherever it is: ours, then the wider stacks', then our looser matches.
+  const onFile = books.map((b) => ({ title: b.title, authors: authorNames(b) }));
+  const stacksWanted = Boolean(q) && tags.length === 0;
+  const named = stacksWanted ? books.filter((_, i) => namesExactly(q, onFile[i])) : [];
+  const others = books.filter((b) => !named.includes(b));
+  const cards = `grid grid-cols-1 gap-4 md:grid-cols-2 ${people && !peopleFirst ? "" : "xl:grid-cols-3"}`;
   const alsoFound = [
     readers.length ? `${readers.length} ${readers.length === 1 ? "reader" : "readers"}` : null,
     authors.length ? `${authors.length} ${authors.length === 1 ? "author" : "authors"}` : null,
@@ -139,14 +147,14 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
         q && tags.length === 0 ? null : <NoCards q={q} tags={tags} />
       ) : books.length ? (
         <div className={`mt-10 grid grid-cols-1 gap-12 ${people && !peopleFirst ? "lg:grid-cols-[1fr_18rem]" : ""}`}>
-          <section aria-label="Books">
-            <ol className={`grid grid-cols-1 gap-4 md:grid-cols-2 ${people && !peopleFirst ? "" : "xl:grid-cols-3"}`}>
-              {books.map((book) => (
-                <li key={book.id}>
-                  <CatalogueCard book={book} />
-                </li>
-              ))}
-            </ol>
+          <section aria-label="Books" className="flex flex-col gap-4">
+            {named.length ? <CardList books={named} className={cards} /> : null}
+            {stacksWanted ? (
+              <Suspense fallback={null}>
+                <NamedInStacks q={q} onFile={onFile} className={cards} />
+              </Suspense>
+            ) : null}
+            {others.length ? <CardList books={others} className={cards} /> : null}
           </section>
           {people && !peopleFirst ? (
             <aside className="flex flex-col gap-10">
@@ -161,7 +169,7 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
         <Suspense fallback={<StacksSkeleton />}>
           <WiderStacks
             q={q}
-            onFile={books.map((b) => ({ title: b.title, authors: authorNames(b) }))}
+            onFile={onFile}
             headline={books.length === 0}
             signedIn={signedIn}
           />
@@ -169,6 +177,36 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
       ) : null}
 
       {q && tags.length === 0 ? <MoreWays q={q} signedIn={signedIn} headline={books.length === 0} /> : null}
+    </div>
+  );
+}
+
+function CardList({ books, className }: { books: CatalogBook[]; className: string }) {
+  return (
+    <ol className={className}>
+      {books.map((book) => (
+        <li key={book.id}>
+          <CatalogueCard book={book} />
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** The book the search names, when it's in the wider stacks and not on our shelves: above our looser matches. */
+async function NamedInStacks({ q, onFile, className }: { q: string; onFile: BookLike[]; className: string }) {
+  const books = namedInStacks(q, (await searchWiderStacks(q)) ?? [], onFile);
+  if (!books.length) return null;
+  return (
+    <div className="mb-4">
+      <p className="mb-3 text-xs font-semibold uppercase tracking-[0.25em] text-muted">Not on Booksyde yet: add it</p>
+      <ol className={className}>
+        {books.map((book) => (
+          <li key={book.olid}>
+            <RequestSlip book={book} />
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }
@@ -197,13 +235,16 @@ function StacksSkeleton() {
 }
 
 /**
- * Beyond our own shelves: Open Library's matches, and our librarian. A search
+ * Beyond our own shelves: Open Library's (and Google Books') matches, and our librarian. A search
  * that reads like a description, when neither we nor Open Library have a book
  * by that name, goes to the librarian by itself; any other gets a button.
  */
 async function WiderStacks({ q, onFile, headline, signedIn }: { q: string; onFile: BookLike[]; headline: boolean; signedIn: boolean }) {
   const found = await searchWiderStacks(q);
-  const books = (found ?? []).filter((b) => !heldAlready(b, onFile)).slice(0, 6);
+  const named = namedInStacks(q, found ?? [], onFile);
+  const rest = (found ?? []).filter((b) => !named.includes(b) && !heldAlready(b, onFile));
+  // With books of ours above, the ones named are up there already (see NamedInStacks).
+  const books = (onFile.length ? rest : [...named, ...rest]).slice(0, 6);
   const describing =
     headline &&
     found !== null &&
@@ -245,7 +286,7 @@ function StacksShelf({ q, found, books, headline }: { q: string; found: WiderSta
           rel="noreferrer"
           className="text-sm text-muted underline decoration-border underline-offset-4 hover:text-text"
         >
-          Courtesy of Open Library ↗
+          Courtesy of Open Library{books.some((b) => b.googleId) ? " and Google Books" : ""} ↗
         </a>
       </div>
       {found === null ? (
@@ -320,7 +361,7 @@ function NoCards({ q, tags, stacksChecked = false }: { q: string; tags: string[]
       </div>
       <p className="mt-6 font-display text-3xl leading-tight">Nothing turned up</p>
       <p className="mx-auto mt-2 max-w-sm text-muted">
-        {q ? <>We couldn&rsquo;t find &ldquo;{q}&rdquo; {stacksChecked ? "here or on Open Library" : "on Booksyde"}. </> : null}
+        {q ? <>We couldn&rsquo;t find &ldquo;{q}&rdquo; {stacksChecked ? "here, on Open Library or on Google Books" : "on Booksyde"}. </> : null}
         {tags.length
           ? "Try another mood or genre, or clear the filter."
           : stacksChecked

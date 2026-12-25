@@ -34,7 +34,14 @@ export async function getDiscoverShelves(client: BooksydeClient) {
 
 export type DiscoverShelves = Awaited<ReturnType<typeof getDiscoverShelves>>;
 
-export type WiderStacksBook = OpenLibraryBook & { workId: string | null };
+/** A book from outside our catalogue, with our own work id when we turn out to hold it. */
+export type WiderStacksBook = OpenLibraryBook & {
+  workId: string | null;
+  /** Set when it came from Google Books: its volume id. `olid` is then only a key ("google-…"). */
+  googleId?: string;
+  /** Google's cover, for a book with no Open Library cover id. */
+  coverUrl?: string | null;
+};
 
 /**
  * Open Library books for a reader who has outgrown our shelves: the most-read

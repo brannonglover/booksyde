@@ -93,6 +93,50 @@ export function namesBook(q: string, book: { title: string; authors: string[] })
   return wanted.length > 0 && wanted.filter((w) => held.has(w)).length / wanted.length >= 0.6;
 }
 
+const ARTICLES = new Set(["the", "a", "an"]);
+
+/** A title or search as plain words, "&" as "and", without a leading article. */
+function plainTitle(s: string) {
+  const words = wordsOf(s.replace(/&/g, " and "));
+  return words.length > 1 && ARTICLES.has(words[0]) ? words.slice(1) : words;
+}
+
+/**
+ * Whether a search is this book's name: its whole title, or the title before
+ * any subtitle, alone or with an author ("the women", "the women by kristin
+ * hannah", "callie hart quicksilver"). Case, accents and punctuation aside it
+ * has to be exact, except that the title's "The" may be left off (not added:
+ * "the women" isn't Women) and the author's last word may be half typed.
+ * Stricter than namesBook, because these books go ahead of everything else found.
+ */
+export function namesExactly(q: string, book: { title: string; authors: string[] }) {
+  const typed = plainTitle(q);
+  const article = wordsOf(q).length > 1 && ARTICLES.has(wordsOf(q)[0]);
+  const people = wordsOf(book.authors.join(" "));
+  const isAuthor = (words: string[]) => {
+    const names = words[0] === "by" ? words.slice(1) : words;
+    return (
+      names.length > 0 &&
+      names.every((w, i) => people.includes(w) || (i === names.length - 1 && w.length > 1 && people.some((p) => p.startsWith(w))))
+    );
+  };
+  return [book.title, book.title.split(/[:;(]/)[0]].some((t) => {
+    const title = plainTitle(t);
+    if (!title.length || title.length > typed.length) return false;
+    // "The" was typed, and this title hasn't got one.
+    if (article && !ARTICLES.has(wordsOf(t)[0])) return false;
+    if (typed.slice(0, title.length).join(" ") === title.join(" ")) {
+      const rest = typed.slice(title.length);
+      if (!rest.length || isAuthor(rest)) return true;
+    }
+    if (typed.slice(-title.length).join(" ") !== title.join(" ")) return false;
+    // Author first: the title's own article may sit between them ("kristin hannah the women").
+    const before = typed.slice(0, -title.length);
+    if (before.length > 1 && ARTICLES.has(before[before.length - 1])) before.pop();
+    return isAuthor(before);
+  });
+}
+
 /** One suggestion, as the website returns it (to the page and to the app). */
 export type TipSuggestion = {
   title: string;

@@ -41,7 +41,7 @@ function SlipCover() {
   );
 }
 
-/** An Open Library book we don't hold yet; clicking the slip adds it to the catalogue and opens its page. */
+/** An Open Library (or Google Books) book we don't hold yet; clicking the slip adds it to the catalogue and opens its page. */
 export function RequestSlip({ book }: { book: WiderStacksBook }) {
   const [state, action] = useActionState<ImportState, FormData>(addToCatalogue, {});
   const byline = book.authors.map((a) => a.name).join(", ") || "Unknown";
@@ -53,6 +53,7 @@ export function RequestSlip({ book }: { book: WiderStacksBook }) {
     <BookCover
       title={book.title}
       author={byline}
+      src={book.coverUrl}
       coverId={book.coverId}
       sizes="96px"
       className="pointer-events-none w-20 shrink-0 self-start transition duration-300 group-hover:-rotate-2 group-hover:scale-[1.04] sm:w-24"
@@ -88,7 +89,7 @@ export function RequestSlip({ book }: { book: WiderStacksBook }) {
 
   return (
     <form action={action} className={shell}>
-      <input type="hidden" name="olid" value={book.olid} />
+      {book.googleId ? <input type="hidden" name="googleId" value={book.googleId} /> : <input type="hidden" name="olid" value={book.olid} />}
       <SlipCover />
       {cover}
       <div className="flex min-w-0 flex-1 flex-col">

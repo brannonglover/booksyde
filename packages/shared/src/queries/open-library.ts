@@ -1,4 +1,4 @@
-import { namesBook } from "../schemas/hold";
+import { namesBook, namesExactly } from "../schemas/hold";
 import { isValidIsbn13, isbn10To13, normalizeIsbn } from "../utils/isbn";
 
 /*
@@ -161,9 +161,9 @@ export async function searchOpenLibrary(
   init?: RequestInit,
   { skipForgotten = false }: { skipForgotten?: boolean } = {},
 ) {
-  // Open Library finds nothing for a query with "&" in it ("never & always helena greer"),
-  // though "and" finds "For Never & Always" by Helena Greer.
-  const q = query.replace(/&/g, " and ").replace(/\s+/g, " ").trim();
+  // Open Library finds nothing for a query with "&" in it, and "and" isn't in the title it
+  // knows ("Butcher & Blackbird"); without either it finds the book.
+  const q = query.replace(/&/g, " ").replace(/\s+/g, " ").trim();
   if (q.length < 2) return [];
   const isbn = normalizeIsbn(q);
   if (isbn.length === 10 || isbn.length === 13) return search({ isbn, limit: String(limit) }, init);
@@ -175,14 +175,16 @@ export async function searchOpenLibrary(
   };
   const books = await ask(q);
 
-  // "calamity of souls by david baldacci" misses the book that "calamity of souls david
-  // baldacci" finds: Open Library can take the "by" for a word it must match. If nothing
-  // that came back is the book named, try without it, and keep that answer only if it is.
-  const byline = q.match(/^(.+)\s+by\s+(.+)$/i);
-  const named = (found: OpenLibraryBook[]) => found.some((b) => namesBook(q, { title: b.title, authors: b.authors.map((a) => a.name) }));
-  if (!byline || named(books)) return books;
-  const retried = await ask(`${byline[1]} ${byline[2]}`).catch(() => []);
-  return named(retried) ? retried : books;
+  // Open Library can take a joining word for one it must match: "calamity of souls by david
+  // baldacci" and "butcher and blackbird" miss books that the same words without "by" and
+  // "and" find. If the book named hasn't come back, try without them, and keep that answer
+  // only if it's nearer.
+  const named = (found: OpenLibraryBook[], names: typeof namesBook) =>
+    found.some((b) => names(query, { title: b.title, authors: b.authors.map((a) => a.name) }));
+  const bare = q.replace(/(?<=\S)\s+(?:by|and)(?=\s+\S)/gi, "");
+  if (bare === q || named(books, namesExactly)) return books;
+  const retried = await ask(bare).catch(() => []);
+  return named(retried, namesExactly) || (named(retried, namesBook) && !named(books, namesBook)) ? retried : books;
 }
 
 /** One work with the details we keep, or null if Open Library doesn't know it. */

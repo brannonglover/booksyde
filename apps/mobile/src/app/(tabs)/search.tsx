@@ -11,14 +11,16 @@ import {
   heldAlready,
   lifeYears,
   looksLikeDescription,
+  namedInStacks,
   namesBook,
-  type OpenLibraryBook,
+  namesExactly,
   searchAuthors,
   searchCatalog,
   searchOpenLibrary,
   searchReaders,
   seriesLabel,
   tagBlurbs,
+  type WiderStacksBook,
 } from '@booksyde/shared';
 import { genreColor, mixHex, palette, radii, spacing } from '@booksyde/theme';
 import { Image } from 'expo-image';
@@ -45,6 +47,7 @@ import { useBreakpoint, useColumns } from '@/hooks/use-breakpoint';
 import { useTheme } from '@/hooks/use-theme';
 import { AnalyticsEvent, capture as captureEvent } from '@/lib/analytics';
 import { supabase } from '@/lib/supabase';
+import { webUrl } from '@/lib/web-url';
 
 // On web the tab bar floats over the top of the screen; start below it.
 const WebTabBarHeight = 72;
@@ -58,6 +61,24 @@ type Found = {
   readers: Awaited<ReturnType<typeof searchReaders>>;
   error?: boolean;
 };
+
+/**
+ * Books from the wider stacks, through the website: it also asks Google Books
+ * when Open Library doesn't have the one named. If the website can't answer,
+ * Open Library is asked directly. Null when nobody answers.
+ */
+async function askStacks(term: string, signal: AbortSignal): Promise<WiderStacksBook[] | null> {
+  try {
+    const res = await fetch(`${webUrl}/api/stacks?q=${encodeURIComponent(term)}`, { signal });
+    const json = (await res.json()) as { books?: WiderStacksBook[] | null };
+    if (res.ok && json.books) return json.books;
+  } catch {
+    // Fall through to Open Library.
+  }
+  if (signal.aborted) return null;
+  const books = await searchOpenLibrary(term, 9, { signal }, { skipForgotten: true }).catch(() => null);
+  return books && books.map((b) => ({ ...b, workId: null }));
+}
 
 const suggestions = ['Jane Austen', 'frankenstien', '978-0-14-143951-8', 'gothic'];
 
@@ -149,23 +170,26 @@ export default function SearchScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [results]);
 
-  // The wider stacks (Open Library) for books we don't hold yet: plain text searches only.
-  const [stacks, setStacks] = useState<{ term: string; books: OpenLibraryBook[] | null } | null>(null);
+  // The wider stacks (Open Library and Google Books) for books we don't hold yet: plain text searches only.
+  const [stacks, setStacks] = useState<{ term: string; books: WiderStacksBook[] | null } | null>(null);
   const stacksWanted = term.length >= 2 && tags.length === 0;
   useEffect(() => {
     if (!stacksWanted) return;
-    let cancelled = false;
+    const abort = new AbortController();
     const timer = setTimeout(() => {
-      searchOpenLibrary(term, 9, undefined, { skipForgotten: true })
-        .then((books) => !cancelled && setStacks({ term, books }))
-        .catch(() => !cancelled && setStacks({ term, books: null }));
+      void askStacks(term, abort.signal).then((books) => !abort.signal.aborted && setStacks({ term, books }));
     }, 450);
     return () => {
-      cancelled = true;
+      abort.abort();
       clearTimeout(timer);
     };
   }, [term, stacksWanted]);
   const stacksNow = stacksWanted && stacks?.term === term ? stacks : null;
+  // The book named goes first wherever it is: ours, then the wider stacks', then our looser matches (as on the website).
+  const onFile = (results?.books ?? []).map((b) => ({ title: b.title, authors: authorNames(b) }));
+  const namedOurs = stacksWanted ? (results?.books ?? []).filter((_, i) => namesExactly(term, onFile[i])) : [];
+  const otherOurs = (results?.books ?? []).filter((b) => !namedOurs.includes(b));
+  const namedStacks = results?.books.length ? namedInStacks(term, stacksNow?.books ?? [], onFile) : [];
   // A search that reads like a description, when neither we nor Open Library have a book
   // by that name, goes to the librarian by itself; any other gets a button (as on the website).
   const describing =
@@ -362,11 +386,30 @@ export default function SearchScreen() {
                   {peopleFirst ? people : null}
                   {/* One card a row on a phone; two or three across on iPad, as on the web. */}
                   {results.books.length ? (
-                    <Grid columns={bookColumns} gap={spacing[4]}>
-                      {results.books.map((book) => (
-                        <CatalogueCard key={book.id} book={book} onLongPress={() => quick.open(book)} />
-                      ))}
-                    </Grid>
+                    <View style={{ gap: spacing[4] }}>
+                      {namedOurs.length ? (
+                        <Grid columns={bookColumns} gap={spacing[4]}>
+                          {namedOurs.map((book) => (
+                            <CatalogueCard key={book.id} book={book} onLongPress={() => quick.open(book)} />
+                          ))}
+                        </Grid>
+                      ) : null}
+                      {namedStacks.length ? (
+                        <View style={{ gap: spacing[3], paddingBottom: spacing[3] }}>
+                          <Text style={[styles.summaryText, { color: theme.textSecondary }]}>NOT ON BOOKSYDE YET: ADD IT</Text>
+                          {namedStacks.map((b) => (
+                            <RequestSlip key={b.olid} book={b} />
+                          ))}
+                        </View>
+                      ) : null}
+                      {otherOurs.length ? (
+                        <Grid columns={bookColumns} gap={spacing[4]}>
+                          {otherOurs.map((book) => (
+                            <CatalogueCard key={book.id} book={book} onLongPress={() => quick.open(book)} />
+                          ))}
+                        </Grid>
+                      ) : null}
+                    </View>
                   ) : null}
                   {peopleFirst ? null : people}
                 </>
@@ -376,8 +419,9 @@ export default function SearchScreen() {
 
               {results && stacksWanted ? (
                 <WiderStacks
+                  term={term}
                   stacks={stacksNow}
-                  onFile={results.books.map((b) => ({ title: b.title, authors: authorNames(b) }))}
+                  onFile={onFile}
                   headline={results.books.length === 0 && !describing}
                   empty={
                     results.authors.length + results.readers.length === 0 ? (
@@ -409,19 +453,24 @@ function authorNames(book: CatalogBook) {
 }
 
 function WiderStacks({
+  term,
   stacks,
   onFile,
   headline,
   empty,
 }: {
-  stacks: { books: OpenLibraryBook[] | null } | null;
+  term: string;
+  stacks: { books: WiderStacksBook[] | null } | null;
   onFile: BookLike[];
   headline: boolean;
   /** Shown instead when nothing turned up here or in the stacks. */
   empty: React.ReactNode;
 }) {
   const theme = useTheme();
-  const books = (stacks?.books ?? []).filter((b) => !heldAlready(b, onFile)).slice(0, 6);
+  const named = namedInStacks(term, stacks?.books ?? [], onFile);
+  const rest = (stacks?.books ?? []).filter((b) => !named.includes(b) && !heldAlready(b, onFile));
+  // With books of ours above, the ones named are up there already.
+  const books = (onFile.length ? rest : [...named, ...rest]).slice(0, 6);
   if (stacks?.books && books.length === 0) return headline ? empty : null;
   return (
     <View style={[{ gap: spacing[4] }, !headline && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border, paddingTop: spacing[6] }]}>
@@ -432,7 +481,7 @@ function WiderStacks({
         </Text>
         <Text style={{ color: theme.textSecondary, fontSize: 15, lineHeight: 22 }}>
           {headline ? 'We don’t have it on our shelves yet, but these are out there. ' : ''}
-          Add one and it joins the catalogue, ready to shelve and review. Courtesy of Open Library.
+          Add one and it joins the catalogue, ready to shelve and review. Courtesy of Open Library{books.some((b) => b.googleId) ? ' and Google Books' : ''}.
         </Text>
       </View>
       {!stacks ? (
@@ -586,7 +635,7 @@ function EmptyDrawer({
       <Text style={[styles.emptyBody, { color: theme.textSecondary }]}>
         {error
           ? 'We couldn’t reach the catalogue. Check your connection and try again.'
-          : `${term ? `We couldn’t find “${term}” ${stacksChecked ? 'here or on Open Library' : 'on Booksyde'}. ` : ''}${
+          : `${term ? `We couldn’t find “${term}” ${stacksChecked ? 'here, on Open Library or on Google Books' : 'on Booksyde'}. ` : ''}${
               hasTags ? 'Try another mood or genre, or clear the filter.' : stacksChecked
                 ? 'Try a shorter word or an author’s surname, or describe what you remember of the book.'
                 : 'Try a shorter word, an author’s surname, or the ISBN on the back.'

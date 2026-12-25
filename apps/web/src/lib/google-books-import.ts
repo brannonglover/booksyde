@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createBooksydeClient, type GoogleBooksMatch, openLibraryTags } from "@booksyde/shared";
+import { createBooksydeClient, getGoogleBooksVolume, type GoogleBooksMatch, openLibraryTags } from "@booksyde/shared";
 import { inspectCover, pickCover } from "./covers";
 import { findAuthorByName, findCatalogueMatch, userAgent } from "./open-library-import";
 import { supabaseUrl } from "./supabase/env";
@@ -9,7 +9,7 @@ import { supabaseUrl } from "./supabase/env";
  * A book page for a book Open Library doesn't have, built from Google Books:
  * newer and self-published books often reach Google (through publishers'
  * and Play Books' feeds) long before anyone catalogues them on Open Library.
- * Used by the Goodreads import, once Open Library has come up empty.
+ * Used by the Goodreads import and by search, once Open Library has come up empty.
  *
  * When Open Library catches up, its import finds this work by ISBN or by
  * title and author (findCatalogueMatch) and adopts it rather than filing it twice.
@@ -85,4 +85,15 @@ export async function importGoogleBooksVolume(volume: GoogleBooksMatch): Promise
   }
 
   return work.id;
+}
+
+/**
+ * The same for a volume a reader picked in search. Only its id comes from the
+ * reader; the details are fetched from Google again here.
+ */
+export async function importGoogleBooksId(id: string): Promise<string | null> {
+  const apiKey = process.env.GOOGLE_BOOKS_API_KEY;
+  if (!apiKey) return null;
+  const volume = await getGoogleBooksVolume(id, apiKey, { cache: "no-store" });
+  return volume && importGoogleBooksVolume(volume);
 }

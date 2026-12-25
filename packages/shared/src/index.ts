@@ -21,6 +21,7 @@ export * from "./queries/clubs";
 export * from "./schemas/club";
 export * from "./schemas/hold";
 export * from "./queries/discover";
+export * from "./queries/wider-stacks";
 export * from "./queries/featured";
 export * from "./queries/avatar";
 export * from "./queries/series";
