@@ -150,7 +150,7 @@ function toEmail(recipient: Recipient, letter: MonthlyPicksLetter): Email {
   return { to: recipient.email, subject, html, text, unsubscribeUrl: oneClickUrl(recipient.unsubscribe_token) };
 }
 
-export type MonthlyPicksResult = { issue: string; sent: number; nothingToSuggest: number; remaining: boolean; error?: string };
+export type MonthlyPicksResult = { issue: string; sent: number; nothingToSuggest: number; failed: number; remaining: boolean; error?: string };
 
 /**
  * Sends this month's issue to everyone still waiting for it, until done or
@@ -160,8 +160,8 @@ export type MonthlyPicksResult = { issue: string; sent: number; nothingToSuggest
 export async function sendMonthlyPicks({ deadline, dryRun = false }: { deadline: number; dryRun?: boolean }): Promise<MonthlyPicksResult> {
   const client = adminClient();
   const issue = upcomingIssue();
-  const result: MonthlyPicksResult = { issue, sent: 0, nothingToSuggest: 0, remaining: false };
-  // A dry run can't mark readers done, so it pages by hand instead.
+  const result: MonthlyPicksResult = { issue, sent: 0, nothingToSuggest: 0, failed: 0, remaining: false };
+  // Readers not marked done (all of them in a dry run, or whose letter failed), so they aren't taken again this run.
   const seen = new Set<string>();
 
   while (true) {
@@ -178,9 +178,19 @@ export async function sendMonthlyPicks({ deadline, dryRun = false }: { deadline:
     const handled: string[] = [];
     // Ten readers at a time: three small queries each.
     for (let i = 0; i < batch.length; i += 10) {
-      const letters = await Promise.all(batch.slice(i, i + 10).map((r) => buildLetter(client, r, issue)));
-      letters.forEach((letter, j) => {
+      const letters = await Promise.allSettled(batch.slice(i, i + 10).map((r) => buildLetter(client, r, issue)));
+      letters.forEach((outcome, j) => {
         const recipient = batch[i + j];
+        if (outcome.status === "rejected") {
+          // One reader's trouble mustn't cost the rest their letter. Left unmarked, so the next run tries again.
+          console.error("Monthly picks: no letter for", recipient.user_id, outcome.reason);
+          seen.add(recipient.user_id);
+          result.failed += 1;
+          result.remaining = true;
+          result.error = `${result.failed} reader(s) failed; see the log`;
+          return;
+        }
+        const letter = outcome.value;
         handled.push(recipient.user_id);
         if (letter) emails.push(toEmail(recipient, letter));
         else result.nothingToSuggest += 1;
@@ -203,6 +213,7 @@ export async function sendMonthlyPicks({ deadline, dryRun = false }: { deadline:
         break;
       }
     }
+    if (handled.length === 0) continue;
     const { error: markError } = await client
       .from("email_preferences")
       .update({ monthly_picks_issue: issue })

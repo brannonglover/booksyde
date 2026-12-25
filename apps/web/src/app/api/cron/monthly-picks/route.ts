@@ -1,7 +1,7 @@
 import { canSendMonthlyPicks, sendMonthlyPicks, sendMonthlyPicksTo } from "@/lib/monthly-picks";
 
 /*
- * GET → { issue, sent, nothingToSuggest, remaining, error? }: the monthly
+ * GET → { issue, sent, nothingToSuggest, failed, remaining, error? }: the monthly
  * "next read" letter (see monthly-picks.ts). Vercel Cron calls this on the
  * 25th to the 28th of each month (see vercel.json) with
  * "Authorization: Bearer $CRON_SECRET"; anything else is turned away. The
