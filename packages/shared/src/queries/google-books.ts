@@ -71,23 +71,28 @@ type SearchVolume = {
 };
 
 /**
- * An author's newest English books with an exact publication date (recent and
- * forthcoming ones come first), for "new from your authors". Every edition is
- * its own volume, so expect repeats of a title; callers group them.
+ * An author's English books with an exact publication date, for "new from your
+ * authors": Google's 80 best matches, in no order of date. (Its orderBy=newest
+ * ignores the author: James Patterson's "newest" were library catalogues.)
+ * Every edition is its own volume, so expect repeats of a title; callers group them.
  */
 export async function getGoogleBooksByAuthor(author: string, apiKey: string, init?: RequestInit): Promise<GoogleBooksRelease[]> {
-  const params = new URLSearchParams({
-    q: `inauthor:"${author.replace(/"/g, "")}"`,
-    orderBy: "newest",
-    printType: "books",
-    langRestrict: "en",
-    maxResults: "20",
-    fields: "items(id,volumeInfo(title,authors,publishedDate,language,industryIdentifiers,imageLinks))",
-    key: apiKey,
-  });
-  const res = await fetch(`${API}?${params}`, init);
-  if (!res.ok) throw new Error(`Google Books search failed (${res.status})`);
-  const items = ((await res.json()) as { items?: SearchVolume[] }).items ?? [];
+  const page = async (startIndex: number) => {
+    const params = new URLSearchParams({
+      q: `inauthor:"${author.replace(/"/g, "")}"`,
+      printType: "books",
+      langRestrict: "en",
+      startIndex: String(startIndex),
+      maxResults: "40",
+      fields: "items(id,volumeInfo(title,authors,publishedDate,language,industryIdentifiers,imageLinks))",
+      key: apiKey,
+    });
+    const res = await fetch(`${API}?${params}`, init);
+    if (!res.ok) throw new Error(`Google Books search failed (${res.status})`);
+    return ((await res.json()) as { items?: SearchVolume[] }).items ?? [];
+  };
+  const items = await page(0);
+  if (items.length === 40) items.push(...(await page(40)));
   return items.flatMap((item) => {
     const info = item.volumeInfo;
     if (!info?.title || !info.publishedDate || !/^\d{4}-\d{2}-\d{2}$/.test(info.publishedDate)) return [];

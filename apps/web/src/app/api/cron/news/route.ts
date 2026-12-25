@@ -6,6 +6,9 @@ import { canWriteNews, refreshNews } from "@/lib/news";
  * "Authorization: Bearer $CRON_SECRET"; anything else is turned away.
  */
 
+// Adding books to the catalogue takes a few seconds each.
+export const maxDuration = 300;
+
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {

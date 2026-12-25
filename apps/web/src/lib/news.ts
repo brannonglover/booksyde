@@ -3,7 +3,6 @@ import "server-only";
 import {
   type BooksydeClient,
   createBooksydeClient,
-  getGoogleBooksByAuthor,
   NOT_A_BOOK,
   searchOpenLibraryBooks,
   titleKey,
@@ -14,6 +13,7 @@ import { importBestseller } from "./bestseller-import";
 import { getBestsellerList, type ListEntry, NEWS_LISTS } from "./bestsellers";
 import { BOOK_FEEDS, type FeedArticle, fetchFeed } from "./feeds";
 import { importOpenLibraryWork, userAgent } from "./open-library-import";
+import { findNewReleases, importRelease, type NewRelease } from "./releases";
 import { supabaseUrl } from "./supabase/env";
 import { type Adaptation, getAdaptations, getPrizeNews, type PrizeNews, type WikidataBook } from "./wikidata";
 
@@ -23,8 +23,9 @@ import { type Adaptation, getAdaptations, getPrizeNews, type PrizeNews, type Wik
  * - Chart stories: notable moves on this week's New York Times lists (new
  *   entries, No. 1, big climbers, long runs), for everyone.
  * - Release stories: new and forthcoming books by the authors readers have on
- *   their shelves, from Google Books (exact dates, pre-orders) or, without a
- *   key, Open Library (just the year). news_feed() shows each one only to the
+ *   their shelves, from Google Books and Open Library (see releases.ts), added
+ *   to the catalogue as they're found; or, without a Google key, stories alone
+ *   from Open Library (just the year). news_feed() shows each one only to the
  *   readers who shelve that author.
  * - Buzz stories: the books Booksyde readers are picking up, finishing,
  *   reviewing and talking about in clubs this week, once there's a crowd.
@@ -54,6 +55,8 @@ const AUTHORS_PER_RUN = 40;
 /** A release counts as news from this long before it's out until this long after. */
 const AHEAD_DAYS = 240;
 const BEHIND_DAYS = 60;
+/** New releases each run may add to the catalogue; an author with more waits for the next day. */
+const RELEASES_PER_RUN = 25;
 
 const JOBS = {
   charts: refreshCharts,
@@ -260,35 +263,6 @@ type Release = {
   year: number;
 };
 
-/** "J.K. Rowling" and "J. K. Rowling" are the same person. */
-const nameKey = (name: string) => name.toLowerCase().replace(/[^\p{L}]/gu, "");
-
-async function googleReleases(author: WatchedAuthor, apiKey: string, now: number): Promise<Release[]> {
-  const volumes = await getGoogleBooksByAuthor(author.name, apiKey, { cache: "no-store" });
-  const key = nameKey(author.name);
-  const byTitle = new Map<string, Release>();
-  for (const v of volumes) {
-    if (!v.authors.some((a) => nameKey(a) === key) || NOT_A_BOOK.test(v.title)) continue;
-    const at = new Date(`${v.publishedDate}T12:00:00Z`).getTime();
-    if (at < now - BEHIND_DAYS * DAY || at > now + AHEAD_DAYS * DAY) continue;
-    const k = titleKey(v.title);
-    const seen = byTitle.get(k);
-    // Editions of one book: keep the first date it's out, and any cover we can get.
-    if (!seen || v.publishedDate < seen.date!) {
-      byTitle.set(k, {
-        title: v.title,
-        isbn13: v.isbn13 ?? seen?.isbn13 ?? null,
-        coverUrl: v.coverUrl ?? seen?.coverUrl ?? null,
-        date: v.publishedDate,
-        year: Number(v.publishedDate.slice(0, 4)),
-      });
-    } else if (!seen.coverUrl && v.coverUrl) {
-      seen.coverUrl = v.coverUrl;
-    }
-  }
-  return [...byTitle.values()];
-}
-
 async function openLibraryReleases(author: WatchedAuthor, now: number): Promise<Release[]> {
   if (!author.open_library_id) return [];
   const thisYear = new Date(now).getUTCFullYear();
@@ -365,26 +339,96 @@ async function eachLimited<T>(items: T[], limit: number, fn: (item: T) => Promis
   }));
 }
 
-async function refreshReleases(db: BooksydeClient) {
-  const { data: authors, error } = await db.rpc("watched_authors", { max_results: AUTHORS_PER_RUN });
+/** Titles we hold by this author: theirs, so a release already here isn't looked up again. */
+async function heldTitles(db: BooksydeClient, authorId: string) {
+  const { data, error } = await db.from("work_contributors").select("works ( title )").eq("author_id", authorId);
   if (error) throw error;
-  const googleKey = process.env.GOOGLE_BOOKS_API_KEY;
-  const source = googleKey ? "Google Books" : "Open Library";
-  const now = Date.now();
-  const thisYear = new Date(now).getUTCFullYear();
-  const rows: NewsInsert[] = [];
-  const checked: string[] = [];
+  return new Set((data ?? []).flatMap((c) => (c.works ? [titleKey(c.works.title)] : [])));
+}
 
-  await eachLimited(authors ?? [], 4, async (author) => {
+/** With a Google key: each author's confirmed new books, added to the catalogue, with a story for those out about now. */
+async function addReleases(db: BooksydeClient, authors: WatchedAuthor[], googleKey: string, now: number) {
+  const found: { author: WatchedAuthor; releases: NewRelease[] }[] = [];
+  await eachLimited(authors, 4, async (author) => {
     try {
-      const found = googleKey ? await googleReleases(author, googleKey, now) : await openLibraryReleases(author, now);
-      for (const r of await againstCatalogue(db, author.author_id, found, thisYear)) rows.push(releaseRow(author, r, source, now));
-      checked.push(author.author_id);
+      const heldKeys = await heldTitles(db, author.author_id);
+      found.push({ author, releases: await findNewReleases(author, googleKey, { now, behindDays: BEHIND_DAYS, aheadDays: AHEAD_DAYS, heldKeys }) });
     } catch (e) {
       // Left unchecked, so it's first in line tomorrow.
       console.error(`News: releases for ${author.name} failed`, e);
     }
   });
+
+  const rows: NewsInsert[] = [];
+  const checked: string[] = [];
+  let added = 0;
+  // One at a time: two co-authors' searches can both turn up their book, and the second must find it already here.
+  for (const { author, releases } of found) {
+    if (added > 0 && added + releases.length > RELEASES_PER_RUN) continue;
+    let failed = false;
+    for (const release of releases) {
+      try {
+        const workId = await importRelease(db, release);
+        if (!workId) continue;
+        added += 1;
+        const at = release.date ? Date.parse(`${release.date}T12:00:00Z`) : null;
+        const { title, year, date, volume } = release;
+        const row = releaseRow(author, { title, isbn13: volume.isbns[0] ?? null, coverUrl: volume.coverUrl, date, year, workId }, "Google Books", now);
+        // Books from earlier in the year join the catalogue without a story; one told before now opens the book.
+        if (at && at >= now - BEHIND_DAYS * DAY) rows.push(row);
+        else await db.from("news_items").update({ work_id: workId }).eq("key", row.key).is("work_id", null);
+      } catch (e) {
+        failed = true;
+        console.error(`News: couldn't add "${release.title}" to the catalogue`, e);
+      }
+    }
+    if (!failed) checked.push(author.author_id);
+  }
+  console.log(`News: ${added} new releases from ${checked.length} authors`);
+  return { rows, checked };
+}
+
+/** "Coming Mar 2" becomes "Out Mar 2" on the day: a book we hold isn't looked up again, so its story needs turning over here. */
+async function markReleased(db: BooksydeClient, now: number) {
+  const { data, error } = await db
+    .from("news_items")
+    .select("id, happens_at")
+    .eq("kind", "release")
+    .eq("label", "Coming soon")
+    .lte("happens_at", new Date(now).toISOString())
+    .gt("expires_at", new Date(now).toISOString());
+  if (error) throw error;
+  for (const { id, happens_at } of data ?? []) {
+    if (!happens_at) continue;
+    const headline = `Out ${dateLabel(happens_at.slice(0, 10), new Date(now).getUTCFullYear())}`;
+    const { error: updateError } = await db.from("news_items").update({ label: "Out now", headline, weight: 70 }).eq("id", id);
+    if (updateError) throw updateError;
+  }
+}
+
+/** Without one: stories alone, from Open Library. */
+async function openLibraryStories(db: BooksydeClient, authors: WatchedAuthor[], now: number) {
+  const rows: NewsInsert[] = [];
+  const checked: string[] = [];
+  await eachLimited(authors, 4, async (author) => {
+    try {
+      const found = await openLibraryReleases(author, now);
+      for (const r of await againstCatalogue(db, author.author_id, found, new Date(now).getUTCFullYear())) rows.push(releaseRow(author, r, "Open Library", now));
+      checked.push(author.author_id);
+    } catch (e) {
+      console.error(`News: releases for ${author.name} failed`, e);
+    }
+  });
+  return { rows, checked };
+}
+
+async function refreshReleases(db: BooksydeClient) {
+  const { data: authors, error } = await db.rpc("watched_authors", { max_results: AUTHORS_PER_RUN });
+  if (error) throw error;
+  const googleKey = process.env.GOOGLE_BOOKS_API_KEY;
+  const now = Date.now();
+  await markReleased(db, now);
+  const { rows, checked } = googleKey ? await addReleases(db, authors ?? [], googleKey, now) : await openLibraryStories(db, authors ?? [], now);
 
   // Our copy by ISBN, for releases the title match didn't find.
   const isbnOf = (r: NewsInsert) => (r.data as { isbn13?: string | null }).isbn13 ?? null;
