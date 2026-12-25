@@ -1,5 +1,6 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
 import Anthropic from "@anthropic-ai/sdk";
 import { MAX_TIP_ASKS_PER_DAY, sameBook, searchOpenLibraryBooks, type TipSuggestion } from "@booksyde/shared";
 import { adminClient } from "./monthly-picks";
@@ -7,18 +8,21 @@ import { findCatalogueMatch, userAgent } from "./open-library-import";
 import { supabaseUrl } from "./supabase/env";
 
 /*
- * "Tip of my tongue": a reader describes a book they can't name ("a girl who
+ * "Ask the librarian", part of search: a reader describes a book they can't name ("a girl who
  * time-travels through a library, blue cover, maybe 2023") and Claude names
  * the likely ones. Each suggestion is then looked up on our shelves and on
  * Open Library, so the page can offer it as a book to open, a request slip to
  * add, or (when nobody has catalogued it) a hold.
  *
- * Signed-in readers only, MAX_TIP_ASKS_PER_DAY a day; every ask is logged in
- * tip_asks. Calls go straight to the Claude API with ANTHROPIC_API_KEY.
+ * Each answer is kept in tip_answers, so the same words are only ever asked
+ * once; anyone may see a kept answer. New asks are for signed-in readers only,
+ * MAX_TIP_ASKS_PER_DAY a day, each logged in tip_asks. Calls go straight to the Claude API with ANTHROPIC_API_KEY.
  */
 
 const MODEL = "claude-opus-5-5";
 const MAX_SUGGESTIONS = 5;
+/** A kept answer older than this is asked again: Claude or the bookshops may know more by now. */
+const KEEP_DAYS = 90;
 
 const secretKey = process.env.SUPABASE_SECRET_KEY ?? "";
 export const canAskTip = Boolean(supabaseUrl && secretKey && process.env.ANTHROPIC_API_KEY);
@@ -111,8 +115,31 @@ async function locate(g: Guess): Promise<TipSuggestion> {
   return { ...g, olid, coverId, workId };
 }
 
-/** Answers one reader's description. `userId` must come from their session or access token. */
-export async function askTip(userId: string, description: string): Promise<TipResult> {
+/** The same description however it's capitalised, spaced or punctuated. */
+function hashOf(description: string) {
+  const plain = description.normalize("NFC").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  return createHash("sha256").update(plain).digest("hex");
+}
+
+/** The answer we kept for this description, if any. Trouble reading it only means asking afresh. */
+async function keptAnswer(hash: string): Promise<Guess[] | null> {
+  const since = new Date(Date.now() - KEEP_DAYS * 24 * 60 * 60_000).toISOString();
+  const { data, error } = await adminClient().from("tip_answers").select("guesses").eq("description_hash", hash).gte("created_at", since).maybeSingle();
+  if (error) console.error("[tip] reading a kept answer failed", error);
+  return (data?.guesses as Guess[] | undefined) ?? null;
+}
+
+/**
+ * Answers one description. `userId` must come from the reader's session or
+ * access token; null (signed out) gets kept answers only.
+ */
+export async function askTip(userId: string | null, description: string): Promise<TipResult> {
+  if (!supabaseUrl || !secretKey) return { ok: false, error: "This isn’t switched on yet.", status: 503 };
+  const hash = hashOf(description);
+  const kept = await keptAnswer(hash);
+  if (kept) return { ok: true, suggestions: await Promise.all(kept.map(locate)) };
+
+  if (!userId) return { ok: false, error: "Sign in to ask.", status: 401 };
   if (!canAskTip) return { ok: false, error: "This isn’t switched on yet.", status: 503 };
   const db = adminClient();
 
@@ -129,6 +156,10 @@ export async function askTip(userId: string, description: string): Promise<TipRe
     console.error("[tip] Claude failed", e);
     return { ok: false, error: "Our librarian is stumped right now. Try again in a moment.", status: 502 };
   }
+  const { error: keepError } = await db
+    .from("tip_answers")
+    .upsert({ description_hash: hash, guesses, created_at: new Date().toISOString() });
+  if (keepError) console.error("[tip] keeping an answer failed", keepError);
   const suggestions = await Promise.all(guesses.map(locate));
 
   await db.from("tip_asks").insert({

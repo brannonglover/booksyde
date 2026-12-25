@@ -1,35 +1,38 @@
-import { holdInputSchema, type OpenLibraryBook, type TipSuggestion, tipAskSchema } from '@booksyde/shared';
+import { AnalyticsEvent, holdInputSchema, LIBRARIAN_PAUSE_MS, looksLikeDescription, type OpenLibraryBook, type TipSuggestion } from '@booksyde/shared';
 import { palette, radii, spacing } from '@booksyde/theme';
 import { Link } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { RequestSlip } from '@/components/request-slip';
 import { DisplayFonts, DisplayMaxScale, Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { capture } from '@/lib/analytics';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { webUrl } from '@/lib/web-url';
 
 /*
- * When the book isn't here or on Open Library: describe it to our librarian
- * (Tip of my tongue), or place a hold and we keep looking and email when it
- * turns up. Both go through the website (/api/tip-of-tongue, /api/holds),
+ * When the book isn't here or on Open Library: our librarian guesses it from
+ * the reader's description (the search itself), or they place a hold and we
+ * keep looking and email when it turns up. Both go through the website (/api/tip-of-tongue, /api/holds),
  * signed in with the reader's own access token. The web search page has the same.
  */
 
-async function callWeb<T>(path: string, body: unknown): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+type WebResult<T> = { ok: true; data: T } | { ok: false; error: string; status?: number };
+
+async function callWeb<T>(path: string, body: unknown, { signedOutToo = false } = {}): Promise<WebResult<T>> {
   const { data } = (await supabase?.auth.getSession()) ?? { data: { session: null } };
   const token = data.session?.access_token;
-  if (!token) return { ok: false, error: 'Sign in first.' };
+  if (!token && !signedOutToo) return { ok: false, error: 'Sign in first.', status: 401 };
   try {
     const res = await fetch(`${webUrl}${path}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify(body),
     });
     const json = (await res.json().catch(() => ({}))) as T & { error?: string };
-    if (!res.ok) return { ok: false, error: json.error ?? 'Something went wrong. Try again in a moment.' };
+    if (!res.ok) return { ok: false, error: json.error ?? 'Something went wrong. Try again in a moment.', status: res.status };
     return { ok: true, data: json };
   } catch {
     return { ok: false, error: 'We couldn’t reach Booksyde. Check your connection and try again.' };
@@ -45,17 +48,15 @@ export function MoreWays({ term, headline }: { term: string; headline: boolean }
       <View style={{ gap: spacing[1] }}>
         <Text style={[styles.kicker, { color: theme.textSecondary }]}>{headline ? 'STILL NOT IT?' : 'NOT FINDING IT?'}</Text>
         <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.heading, { color: theme.text }]}>
-          Ask the <Text style={{ fontFamily: DisplayFonts.italic, color: theme.accent }}>librarian</Text>
+          Leave it <Text style={{ fontFamily: DisplayFonts.italic, color: theme.accent }}>with us</Text>
         </Text>
         <Text style={{ color: theme.textSecondary, fontSize: 15, lineHeight: 22 }}>
-          Can’t remember the title? Describe it. Know exactly what it is, but nobody has catalogued it yet? Place a hold and we’ll keep looking.
+          Know exactly what it is, but nobody has catalogued it yet? Place a hold and we’ll keep looking. Can’t remember the title? Type what you do
+          remember in the search box: the plot, a character, the cover.
         </Text>
       </View>
       {loading ? null : (
-        <>
-          <TipOfTongue signedIn={signedIn} />
-          <HoldSlip term={term} signedIn={signedIn} />
-        </>
+        <HoldSlip term={term} signedIn={signedIn} />
       )}
     </View>
   );
@@ -105,71 +106,98 @@ function Field(props: React.ComponentProps<typeof TextInput> & { label: string }
   );
 }
 
-/* ------------------------------------------------------- Tip of my tongue */
+/* ------------------------------------------------------ Ask the librarian */
 
-function TipOfTongue({ signedIn }: { signedIn: boolean }) {
+type Answer = { status: 'idle' } | { status: 'asking' } | { status: 'sign-in' } | { status: 'error'; error: string } | { status: 'answered'; suggestions: TipSuggestion[] };
+
+/**
+ * Puts the search to our librarian (Claude). With `automatic` it asks by
+ * itself once the reader stops typing; otherwise it's one tap, for when search
+ * found books but not the right one. Render it with `key={term}`: a new search
+ * is a new question.
+ */
+export function Librarian({ term, automatic }: { term: string; automatic: boolean }) {
   const theme = useTheme();
-  const [description, setDescription] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [suggestions, setSuggestions] = useState<TipSuggestion[] | null>(null);
+  const [answer, setAnswer] = useState<Answer>({ status: automatic ? 'asking' : 'idle' });
+  const gone = useRef(false);
 
-  async function ask() {
-    const parsed = tipAskSchema.safeParse({ description });
-    if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? 'Tell us a little more.');
-    setBusy(true);
-    setError(null);
-    const result = await callWeb<{ suggestions: TipSuggestion[] }>('/api/tip-of-tongue', parsed.data);
-    setBusy(false);
-    if (!result.ok) return setError(result.error);
-    setSuggestions(result.data.suggestions);
+  const ask = useCallback(async () => {
+    const result = await callWeb<{ suggestions: TipSuggestion[] }>('/api/tip-of-tongue', { description: term }, { signedOutToo: true });
+    if (gone.current) return;
+    if (!result.ok) return setAnswer(result.status === 401 ? { status: 'sign-in' } : { status: 'error', error: result.error });
+    setAnswer({ status: 'answered', suggestions: result.data.suggestions });
+    capture(AnalyticsEvent.LibrarianAnswered, { query: term, automatic, suggestions: result.data.suggestions.length });
+  }, [term, automatic]);
+
+  useEffect(() => {
+    gone.current = false;
+    // Results follow keystrokes; wait for a pause so half a sentence isn't asked.
+    const timer = automatic ? setTimeout(ask, LIBRARIAN_PAUSE_MS) : null;
+    return () => {
+      gone.current = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [automatic, ask]);
+
+  const askNow = () => {
+    setAnswer({ status: 'asking' });
+    void ask();
+  };
+
+  if (answer.status === 'idle') {
+    return (
+      <View style={[styles.card, { borderColor: theme.border, backgroundColor: theme.backgroundElement, alignItems: 'flex-start' }]}>
+        <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.cardTitle, { color: theme.text }]}>Not it?</Text>
+        <Text style={{ color: theme.textSecondary, fontSize: 14, lineHeight: 20 }}>
+          If you were describing a book, our AI librarian can guess which one.
+        </Text>
+        <PrimaryButton label="Ask the librarian" busyLabel="Asking…" busy={false} onPress={askNow} />
+      </View>
+    );
   }
 
   return (
-    <View style={[styles.card, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}>
-      <Text style={[styles.cardKicker, { color: theme.accent }]}>TIP OF MY TONGUE</Text>
-      <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.cardTitle, { color: theme.text }]}>Describe it and we’ll guess</Text>
-      <TextInput
-        value={description}
-        onChangeText={setDescription}
-        multiline
-        maxLength={1000}
-        accessibilityLabel="What do you remember about the book?"
-        placeholder="A girl finds a door in a library that opens onto other years. Blue cover, came out a couple of years ago…"
-        placeholderTextColor={theme.textSecondary}
-        style={[styles.field, styles.textarea, { borderColor: theme.border, color: theme.text, backgroundColor: theme.background }]}
-      />
-      <Text style={{ color: theme.textSecondary, fontSize: 12 }}>Characters, plot, setting, the cover, when you read it: anything helps.</Text>
-      {signedIn ? (
-        <View style={{ gap: spacing[2], alignItems: 'flex-start' }}>
-          <PrimaryButton label="Find my book" busyLabel="Thinking…" busy={busy} onPress={ask} />
-          {error ? <Text style={{ color: theme.accent, fontSize: 14 }}>{error}</Text> : null}
+    <View style={{ gap: spacing[4] }}>
+      <View style={{ gap: spacing[1] }}>
+        <Text style={[styles.kicker, { color: theme.textSecondary }]}>SOUNDS LIKE YOU’RE DESCRIBING A BOOK</Text>
+        <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.heading, { color: theme.text }]}>
+          Ask the <Text style={{ fontFamily: DisplayFonts.italic, color: theme.accent }}>librarian</Text>
+        </Text>
+      </View>
+      {answer.status === 'asking' ? (
+        <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3] }}>
+          <ActivityIndicator color={theme.accent} />
+          <Text style={{ flex: 1, color: theme.textSecondary, fontSize: 15 }}>Asking the librarian… this can take a few seconds.</Text>
         </View>
-      ) : (
+      ) : answer.status === 'sign-in' ? (
         <SignInNote what="and our librarian will take a guess." />
-      )}
-      {suggestions ? (
-        suggestions.length === 0 ? (
-          <Text style={{ color: theme.textSecondary, fontSize: 14, lineHeight: 20 }}>
-            Nothing comes to mind from that. Add a detail or two (a character’s name, where it’s set, roughly when you read it) and try again.
+      ) : answer.status === 'error' ? (
+        <View style={{ gap: spacing[2], alignItems: 'flex-start' }}>
+          <Text style={{ color: theme.accent, fontSize: 14 }}>{answer.error}</Text>
+          <PrimaryButton label="Try again" busyLabel="Asking…" busy={false} onPress={askNow} />
+        </View>
+      ) : answer.suggestions.length === 0 ? (
+        <Text style={{ color: theme.textSecondary, fontSize: 14, lineHeight: 20 }}>
+          Nothing comes to mind from that. Add a detail or two to your search (a character’s name, where it’s set, roughly when you read it).
+        </Text>
+      ) : (
+        <>
+          <Text style={{ color: theme.text, fontWeight: '700' }}>
+            Could it be… <Text style={{ color: theme.textSecondary, fontWeight: '400' }}>(guesses by AI)</Text>
           </Text>
-        ) : (
-          <View style={{ gap: spacing[4], marginTop: spacing[2] }}>
-            <Text style={{ color: theme.text, fontWeight: '700' }}>Could it be…</Text>
-            {suggestions.map((s) => (
-              <View key={`${s.title}|${s.author}`} style={{ gap: spacing[2] }}>
-                {s.olid || s.workId ? <RequestSlip book={asSlip(s)} /> : <UncataloguedGuess suggestion={s} />}
-                <Text style={{ color: theme.textSecondary, fontSize: 14, lineHeight: 20 }}>
-                  <Text style={{ fontWeight: '700', color: s.confidence === 'high' ? palette.green : theme.text }}>
-                    {s.confidence === 'high' ? 'Strong match · ' : s.confidence === 'medium' ? 'Good fit · ' : 'A guess · '}
-                  </Text>
-                  {s.why}
+          {answer.suggestions.map((s) => (
+            <View key={`${s.title}|${s.author}`} style={{ gap: spacing[2] }}>
+              {s.olid || s.workId ? <RequestSlip book={asSlip(s)} /> : <UncataloguedGuess suggestion={s} />}
+              <Text style={{ color: theme.textSecondary, fontSize: 14, lineHeight: 20 }}>
+                <Text style={{ fontWeight: '700', color: s.confidence === 'high' ? theme.accent : theme.text }}>
+                  {s.confidence === 'high' ? 'Strong match · ' : s.confidence === 'medium' ? 'Good fit · ' : 'A guess · '}
                 </Text>
-              </View>
-            ))}
-          </View>
-        )
-      ) : null}
+                {s.why}
+              </Text>
+            </View>
+          ))}
+        </>
+      )}
     </View>
   );
 }
@@ -235,7 +263,7 @@ function UncataloguedGuess({ suggestion: s }: { suggestion: TipSuggestion }) {
 function HoldSlip({ term, signedIn }: { term: string; signedIn: boolean }) {
   const theme = useTheme();
   const isbnish = /^[\d\s-]{10,17}[\dXx]?$/.test(term.trim());
-  const [title, setTitle] = useState(isbnish ? '' : term);
+  const [title, setTitle] = useState(isbnish || looksLikeDescription(term) ? '' : term);
   const [author, setAuthor] = useState('');
   const [isbn, setIsbn] = useState(isbnish ? term : '');
   const [busy, setBusy] = useState(false);
@@ -311,7 +339,6 @@ const styles = StyleSheet.create({
   cardKicker: { fontSize: 12, fontWeight: '700', letterSpacing: 2 },
   cardTitle: { fontFamily: DisplayFonts.regular, fontSize: 26, lineHeight: 29 },
   field: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, fontSize: 16 },
-  textarea: { minHeight: 96, textAlignVertical: 'top' },
   note: { borderRadius: 12, paddingHorizontal: spacing[3], paddingVertical: spacing[2] },
   button: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], borderRadius: radii.pill, paddingHorizontal: 16, paddingVertical: 8 },
   buttonText: { fontWeight: '600', fontSize: 15 },

@@ -173,6 +173,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"tip_answers": {
+                  Row: {
+                    "created_at": string,"description_hash": string,"guesses": Json
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"description_hash": string,"guesses": Json
+                  }
+                  Update: {
+                    "created_at"?: string,"description_hash"?: string,"guesses"?: Json
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"tip_asks": {
                   Row: {
                     "created_at": string,"description": string,"found": number,"id": number,"suggested": number,"user_id": string

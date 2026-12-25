@@ -1,13 +1,12 @@
 "use server";
 
-import { holdInputSchema, type TipSuggestion, tipAskSchema } from "@booksyde/shared";
+import { holdInputSchema } from "@booksyde/shared";
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { checkHoldQuietly, placeHold } from "@/lib/holds";
 import { importOpenLibraryWork } from "@/lib/open-library-import";
 import { createClient } from "@/lib/supabase/server";
-import { askTip } from "@/lib/tip-of-tongue";
 
 export type ImportState = { error?: string };
 
@@ -60,22 +59,6 @@ export async function cancelHoldAction(holdId: string): Promise<{ error?: string
   const supabase = await createClient();
   const { error } = await supabase.from("book_holds").delete().eq("id", holdId);
   return error ? { error: "We couldn’t cancel it. Try again." } : {};
-}
-
-/* ------------------------------------------------------ Tip of my tongue */
-
-export type TipState = { error?: string; description?: string; suggestions?: TipSuggestion[] };
-
-/** "Tip of my tongue": Claude's best guesses for a book the reader describes (see lib/tip-of-tongue.ts). */
-export async function askTipAction(_prev: TipState, form: FormData): Promise<TipState> {
-  const raw = String(form.get("description") ?? "");
-  const user = await currentUserId();
-  if (!user) return { description: raw, error: "Sign in to ask our librarian." };
-  const parsed = tipAskSchema.safeParse({ description: raw });
-  if (!parsed.success) return { description: raw, error: parsed.error.issues[0]?.message };
-  const result = await askTip(user, parsed.data.description);
-  if (!result.ok) return { description: raw, error: result.error };
-  return { description: raw, suggestions: result.suggestions };
 }
 
 async function currentUserId() {

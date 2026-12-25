@@ -79,7 +79,7 @@ export function SearchBox({ autoFocus = false }: { autoFocus?: boolean }) {
               const q = e.target.value;
               timer.current = setTimeout(() => go(q), 320);
             }}
-            placeholder="A title, an author, an ISBN, a feeling…"
+            placeholder="A title, an author, a plot you half remember…"
             className="min-w-0 flex-1 bg-transparent py-3 font-mono text-lg tracking-tight text-ink outline-none placeholder:text-[#8A7F72] sm:text-xl [&::-webkit-search-cancel-button]:hidden"
           />
           {tags ? <input type="hidden" name="tags" value={tags} /> : null}

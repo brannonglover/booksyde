@@ -169,7 +169,7 @@ const TAG = /^[a-z0-9-]{1,40}$/;
 /** Read `?q=…&tags=a,b` into a clean query (at most 5 well-formed tag slugs). */
 export function parseSearch(params: Record<string, string | string[] | undefined>) {
   const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
-  const q = first(params.q).trim().slice(0, 120);
+  const q = first(params.q).trim().slice(0, 300); // room for a description, for the librarian
   const tags = [
     ...new Set(
       first(params.tags)

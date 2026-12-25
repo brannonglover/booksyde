@@ -5,10 +5,13 @@ import {
   compactCount,
   formatRating,
   type BrowseDrawer,
+  canAskLibrarian,
   getBrowseDrawers,
   getTagDrawers,
   heldAlready,
   lifeYears,
+  looksLikeDescription,
+  namesBook,
   type OpenLibraryBook,
   searchAuthors,
   searchCatalog,
@@ -28,7 +31,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/avatar';
 import { BookCover } from '@/components/book-cover';
 import { CoverFan } from '@/components/cover-fan';
-import { MoreWays } from '@/components/more-ways';
+import { Librarian, MoreWays } from '@/components/more-ways';
 import { RequestSlip } from '@/components/request-slip';
 import { SeriesLine } from '@/components/series-line';
 import { ThemedView } from '@/components/themed-view';
@@ -163,6 +166,17 @@ export default function SearchScreen() {
     };
   }, [term, stacksWanted]);
   const stacksNow = stacksWanted && stacks?.term === term ? stacks : null;
+  // A search that reads like a description, when neither we nor Open Library have a book
+  // by that name, goes to the librarian by itself; any other gets a button (as on the website).
+  const describing =
+    !!results &&
+    !results.error &&
+    results.books.length === 0 &&
+    !!stacksNow?.books &&
+    looksLikeDescription(term) &&
+    !stacksNow.books.some((b) => namesBook(term, { title: b.title, authors: b.authors.map((a) => a.name) }));
+  const librarian =
+    results && !results.error && stacksNow && canAskLibrarian(term) ? <Librarian key={`librarian-${term}`} term={term} automatic={describing} /> : null;
   const tagName = (slug: string) => drawers.find((d) => d.slug === slug)?.name ?? slug;
   // One chip at a time: tapping a chip swaps it in; tapping the chosen one clears it.
   const toggleTag = (slug: string) => setTags((t) => (t.includes(slug) ? t.filter((x) => x !== slug) : [slug]));
@@ -251,7 +265,7 @@ export default function SearchScreen() {
             What are you <Text style={{ fontFamily: DisplayFonts.italic, color: theme.accent }}>{'looking for'}</Text>?
           </Text>
           <Text style={[styles.lede, { color: theme.textSecondary }]}>
-            A title, an author, an ISBN off the back cover, or just a feeling. We forgive typos.
+            A title, an author, an ISBN off the back cover, or whatever you remember of the plot. We forgive typos.
           </Text>
 
           {/* Brass label holder with a typed slip inside */}
@@ -264,7 +278,7 @@ export default function SearchScreen() {
               <TextInput
                 value={q}
                 onChangeText={setQ}
-                placeholder="Title, author, ISBN, feeling…"
+                placeholder="Title, author, ISBN, plot…"
                 placeholderTextColor="#8A7F72"
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -358,11 +372,13 @@ export default function SearchScreen() {
                 </>
               )}
 
+              {describing ? librarian : null}
+
               {results && stacksWanted ? (
                 <WiderStacks
                   stacks={stacksNow}
                   onFile={results.books.map((b) => ({ title: b.title, authors: authorNames(b) }))}
-                  headline={results.books.length === 0}
+                  headline={results.books.length === 0 && !describing}
                   empty={
                     results.authors.length + results.readers.length === 0 ? (
                       <EmptyDrawer term={term} stacksChecked hasTags={false} onClear={() => setQ('')} />
@@ -370,6 +386,8 @@ export default function SearchScreen() {
                   }
                 />
               ) : null}
+
+              {describing ? null : librarian}
 
               {results && stacksWanted && !results.error ? (
                 <MoreWays key={term} term={term} headline={results.books.length === 0} />
@@ -570,7 +588,7 @@ function EmptyDrawer({
           ? 'We couldn’t reach the catalogue. Check your connection and try again.'
           : `${term ? `We couldn’t find “${term}” ${stacksChecked ? 'here or on Open Library' : 'on Booksyde'}. ` : ''}${
               hasTags ? 'Try another mood or genre, or clear the filter.' : stacksChecked
-                ? 'Try a shorter word or an author’s surname, or ask the librarian below.'
+                ? 'Try a shorter word or an author’s surname, or describe what you remember of the book.'
                 : 'Try a shorter word, an author’s surname, or the ISBN on the back.'
             }`}
       </Text>

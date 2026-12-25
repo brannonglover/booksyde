@@ -1,21 +1,25 @@
 "use client";
 
-import type { TipSuggestion } from "@booksyde/shared";
+import { AnalyticsEvent, LIBRARIAN_PAUSE_MS, looksLikeDescription, type TipSuggestion } from "@booksyde/shared";
 import Link from "next/link";
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
+import { captureEvent } from "@/components/analytics";
 import type { WiderStacksBook } from "@/lib/catalog";
-import { askTipAction, cancelHoldAction, type HoldState, placeHoldAction, type TipState } from "./actions";
+import { cancelHoldAction, type HoldState, placeHoldAction } from "./actions";
 import { RequestSlip } from "./request-slip";
 
 /*
- * What a reader can do when the book isn't here or on Open Library:
- * describe it to our librarian (Tip of my tongue), or place a hold and we'll
- * keep looking and write when it turns up.
+ * What a reader can do when the book isn't here or on Open Library: have our
+ * librarian guess it from their description (the search itself), or place a
+ * hold and we'll keep looking and write when it turns up.
  */
 
 const field =
   "w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-base text-text placeholder:text-muted/70 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25";
+
+const primary =
+  "inline-flex shrink-0 items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-text transition hover:opacity-90";
 
 function Submit({ idle, busy }: { idle: string; busy: string }) {
   const { pending } = useFormStatus();
@@ -53,52 +57,113 @@ export function MoreWays({ q, signedIn, headline }: { q: string; signedIn: boole
     <section aria-labelledby="more-ways" className={headline ? "mt-12" : "mt-20 border-t border-border pt-12"}>
       <p className="text-xs font-semibold uppercase tracking-[0.25em] text-muted">{headline ? "Still not it?" : "Not finding it?"}</p>
       <h2 id="more-ways" className="mt-2 font-display text-4xl leading-none sm:text-5xl">
-        Ask the <em className="text-accent">librarian</em>
+        Leave it <em className="text-accent">with us</em>
       </h2>
       <p className="mt-3 max-w-xl text-muted">
-        Can’t remember the title? Describe it. Know exactly what it is, but nobody has catalogued it yet? Place a hold and we’ll keep looking.
+        Know exactly what it is, but nobody has catalogued it yet? Place a hold and we’ll keep looking. Can’t remember the title? Type what you do
+        remember in the search box: the plot, a character, the cover.
       </p>
-      <div className="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-[1.4fr_1fr]">
-        <TipOfTongue q={q} signedIn={signedIn} />
+      <div className="mt-8 max-w-xl">
         <HoldSlip q={q} signedIn={signedIn} />
       </div>
     </section>
   );
 }
 
-/* ------------------------------------------------------- Tip of my tongue */
+/* ------------------------------------------------------ Ask the librarian */
 
-function TipOfTongue({ q, signedIn }: { q: string; signedIn: boolean }) {
-  const [state, action] = useActionState<TipState, FormData>(askTipAction, {});
+type Answer = { status: "idle" } | { status: "asking" } | { status: "sign-in" } | { status: "error"; error: string } | { status: "answered"; suggestions: TipSuggestion[] };
+
+/**
+ * Puts the search to our librarian (Claude). With `automatic` it asks by
+ * itself once the reader stops typing; otherwise it's one tap, for when search
+ * found books but not the right one. Render it with `key={q}`: a new search is
+ * a new question.
+ */
+export function Librarian({ q, signedIn, automatic }: { q: string; signedIn: boolean; automatic: boolean }) {
+  const [answer, setAnswer] = useState<Answer>({ status: automatic ? "asking" : "idle" });
+  const asking = useRef<AbortController | null>(null);
+
+  const ask = useCallback(async () => {
+    asking.current?.abort();
+    const controller = new AbortController();
+    asking.current = controller;
+    let next: Answer;
+    try {
+      const res = await fetch("/api/tip-of-tongue", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ description: q }),
+        signal: controller.signal,
+      });
+      const json = (await res.json().catch(() => ({}))) as { suggestions?: TipSuggestion[]; error?: string };
+      if (res.status === 401) next = { status: "sign-in" };
+      else if (!res.ok || !json.suggestions) next = { status: "error", error: json.error ?? "Our librarian is stumped right now. Try again in a moment." };
+      else {
+        next = { status: "answered", suggestions: json.suggestions };
+        captureEvent(AnalyticsEvent.LibrarianAnswered, { query: q, automatic, suggestions: json.suggestions.length });
+      }
+    } catch {
+      next = { status: "error", error: "We couldn’t reach the librarian. Check your connection and try again." };
+    }
+    if (!controller.signal.aborted) setAnswer(next);
+  }, [q, automatic]);
+
+  useEffect(() => {
+    // Results follow keystrokes; wait for a pause so half a sentence isn't asked.
+    const timer = automatic ? setTimeout(ask, LIBRARIAN_PAUSE_MS) : null;
+    return () => {
+      if (timer) clearTimeout(timer);
+      asking.current?.abort();
+    };
+  }, [automatic, ask]);
+
+  const askNow = () => {
+    setAnswer({ status: "asking" });
+    void ask();
+  };
+
+  if (answer.status === "idle") {
+    return (
+      <div className="mt-12 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-surface p-5">
+        <p className="min-w-0 text-sm text-muted">
+          <span className="font-display text-2xl leading-tight text-text">Not it?</span>
+          <br />
+          If you were describing a book, our AI librarian can guess which one.
+        </p>
+        <button type="button" onClick={askNow} className={primary}>
+          Ask the librarian
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">Tip of my tongue</p>
-      <h3 className="mt-1 font-display text-3xl leading-tight">Describe it and we’ll guess</h3>
-      <form action={action} className="mt-4 flex flex-col gap-3">
-        <label htmlFor="tip-description" className="sr-only">
-          What do you remember about the book?
-        </label>
-        <textarea
-          id="tip-description"
-          name="description"
-          rows={3}
-          maxLength={1000}
-          required
-          defaultValue={state.description ?? ""}
-          placeholder="A girl finds a door in a library that opens onto other years. Blue cover, came out a couple of years ago…"
-          className={`${field} resize-y`}
-        />
-        <p className="text-xs text-muted">Characters, plot, setting, the cover, when you read it: anything helps.</p>
-        {signedIn ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <Submit idle="Find my book" busy="Thinking…" />
-            {state.error ? <p className="text-sm text-accent">{state.error}</p> : null}
+    <section aria-labelledby="librarian" className="mt-10">
+      <p className="text-xs font-semibold uppercase tracking-[0.25em] text-muted">Sounds like you’re describing a book</p>
+      <h2 id="librarian" className="mt-2 font-display text-4xl leading-none sm:text-5xl">
+        Ask the <em className="text-accent">librarian</em>
+      </h2>
+      <div aria-live="polite">
+        {answer.status === "asking" ? (
+          <p className="mt-6 flex items-center gap-3 text-muted">
+            <span aria-hidden className="size-4 animate-spin rounded-full border-2 border-border border-t-accent" />
+            Asking the librarian… this can take a few seconds.
+          </p>
+        ) : answer.status === "sign-in" ? (
+          <SignInNote q={q} what={signedIn ? "again and our librarian will take a guess." : "and our librarian will take a guess."} />
+        ) : answer.status === "error" ? (
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <p className="text-sm text-accent">{answer.error}</p>
+            <button type="button" onClick={askNow} className={primary}>
+              Try again
+            </button>
           </div>
-        ) : null}
-      </form>
-      {signedIn ? null : <SignInNote q={q} what="and our librarian will take a guess." />}
-      {state.suggestions ? <Suggestions suggestions={state.suggestions} signedIn={signedIn} q={q} /> : null}
-    </div>
+        ) : (
+          <Suggestions suggestions={answer.suggestions} signedIn={signedIn} q={q} />
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -106,14 +171,16 @@ function Suggestions({ suggestions, signedIn, q }: { suggestions: TipSuggestion[
   if (suggestions.length === 0) {
     return (
       <p className="mt-6 rounded-xl border border-dashed border-border p-4 text-sm text-muted">
-        Nothing comes to mind from that. Add a detail or two (a character’s name, where it’s set, roughly when you read it) and try again.
+        Nothing comes to mind from that. Add a detail or two to your search (a character’s name, where it’s set, roughly when you read it).
       </p>
     );
   }
   return (
     <div className="mt-6">
-      <p className="text-sm font-semibold">Could it be…</p>
-      <ol className="mt-3 flex flex-col gap-4">
+      <p className="text-sm font-semibold">
+        Could it be… <span className="font-normal text-muted">(guesses by AI)</span>
+      </p>
+      <ol className="mt-3 grid grid-cols-1 gap-x-4 gap-y-6 md:grid-cols-2">
         {suggestions.map((s) => (
           <li key={`${s.title}|${s.author}`} className="flex flex-col gap-2">
             {s.olid || s.workId ? (
@@ -238,7 +305,7 @@ function HoldSlip({ q, signedIn }: { q: string; signedIn: boolean }) {
       </div>
       <label className="flex flex-col gap-1 text-sm font-medium">
         Title
-        <input name="title" required maxLength={300} defaultValue={isbnish ? "" : q} className={field} />
+        <input name="title" required maxLength={300} defaultValue={isbnish || looksLikeDescription(q) ? "" : q} className={field} />
       </label>
       <label className="flex flex-col gap-1 text-sm font-medium">
         Author

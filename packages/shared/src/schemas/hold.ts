@@ -41,11 +41,12 @@ export type HoldInput = z.input<typeof holdInputSchema>;
 export type Hold = z.output<typeof holdInputSchema>;
 
 /*
- * "Tip of my tongue": a reader describes a book they can't name, and Claude
- * suggests the likely ones.
+ * "Ask the librarian": a reader describes a book they can't name, and Claude
+ * suggests the likely ones. It's part of search: a search that reads like a
+ * description and finds nothing is asked by itself, any other with a button.
  */
 
-/** Asks a reader may make a day. */
+/** New asks a reader may make a day (answers we already have don't count). */
 export const MAX_TIP_ASKS_PER_DAY = 20;
 
 export const tipAskSchema = z.object({
@@ -55,6 +56,42 @@ export const tipAskSchema = z.object({
     .min(12, "Tell us a little more: a character, the plot, the cover, roughly when you read it.")
     .max(1000, "That’s plenty to go on; keep it under 1,000 characters."),
 });
+
+/** How long a search must sit still before the librarian is asked by itself: each new ask costs money. */
+export const LIBRARIAN_PAUSE_MS = 1500;
+
+const wordsOf = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f'’]/g, "")
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+
+/** Whether a search is long enough to put to the librarian at all (titles, names and moods mostly aren't). */
+export function canAskLibrarian(q: string) {
+  return !q.trim().startsWith("@") && wordsOf(q).filter((w) => /\p{L}/u.test(w)).length >= 3 && tipAskSchema.safeParse({ description: q }).success;
+}
+
+/** Whether a search reads like a description of a book ("two kids hide in a museum"): five words or more. */
+export function looksLikeDescription(q: string) {
+  return canAskLibrarian(q) && wordsOf(q).filter((w) => /\p{L}/u.test(w)).length >= 5;
+}
+
+const SMALL_WORDS = new Set("a an and at by for from in into is it of on or the to with".split(" "));
+
+/**
+ * Whether a search seems to name this book: most of its words are in the title
+ * or the authors' names. Open Library answers a description with whatever
+ * mentions those words somewhere, which isn't the same thing.
+ */
+export function namesBook(q: string, book: { title: string; authors: string[] }) {
+  const typed = [...new Set(wordsOf(q))];
+  const telling = typed.filter((w) => !SMALL_WORDS.has(w));
+  const wanted = telling.length ? telling : typed;
+  const held = new Set(wordsOf([book.title, ...book.authors].join(" ")));
+  return wanted.length > 0 && wanted.filter((w) => held.has(w)).length / wanted.length >= 0.6;
+}
 
 /** One suggestion, as the website returns it (to the page and to the app). */
 export type TipSuggestion = {

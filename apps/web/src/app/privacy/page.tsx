@@ -23,7 +23,8 @@ import { SUPPORT_EMAIL } from "@/lib/site";
  * - Resend: the monthly "next read" email.
  * - Bookshop.org (website and app) and Amazon (website only): affiliate links on book pages.
  *   Nothing is sent unless a reader follows one.
- * - Claude (Anthropic): reads book details to suggest starting moods. No reader data.
+ * - Claude (Anthropic): reads book details to suggest starting moods, and the text of searches put
+ *   to the librarian (lib/tip-of-tongue.ts). No reader identity.
  */
 
 const LAST_UPDATED = "December 24, 2026";
@@ -206,8 +207,9 @@ export default function PrivacyPage() {
               shelves is sent, and visitors who didn’t come from our ads never load Meta’s code.
             </li>
             <li>
-              <strong>Anthropic</strong> helps suggest a book’s starting moods from its description. It only sees
-              details about books, never anything about you.
+              <strong>Anthropic</strong> helps suggest a book’s starting moods from its description, and answers when you
+              ask our librarian. If you’re signed in and a search reads like a description of a book we can’t find, the
+              librarian is asked automatically. Anthropic sees the words you searched for, not who you are.
             </li>
           </ul>
           <p>

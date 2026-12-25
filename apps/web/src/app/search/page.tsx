@@ -2,11 +2,14 @@ import {
   type BookLike,
   type BrowseDrawer,
   bookSeries,
+  canAskLibrarian,
   type CatalogBook,
   compactCount,
   formatRating,
   heldAlready,
   lifeYears,
+  looksLikeDescription,
+  namesBook,
   seriesLabel,
   tagBlurbs,
 } from "@booksyde/shared";
@@ -23,9 +26,9 @@ import { ShelfBook } from "@/components/shelf-book";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { AnalyticsEvent, track } from "@/lib/analytics";
 import { DEFAULT_INK, inkBorder, inkVars } from "@/lib/inks";
-import { getBrowseDrawers, getDrawers, parseSearch, searchEverything, searchWiderStacks } from "@/lib/catalog";
+import { getBrowseDrawers, getDrawers, parseSearch, searchEverything, searchWiderStacks, type WiderStacksBook } from "@/lib/catalog";
 import { createClient } from "@/lib/supabase/server";
-import { MoreWays } from "./more-ways";
+import { Librarian, MoreWays } from "./more-ways";
 import { RequestSlip } from "./request-slip";
 import { SearchBox } from "./search-box";
 
@@ -47,7 +50,7 @@ export default function SearchPage({ searchParams }: { searchParams: Promise<Par
             What are you <em className="text-accent">looking for</em>?
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-lg text-muted">
-            Ask for a title, an author, an ISBN off the back cover, or just a feeling. We forgive typos.
+            Ask for a title, an author, an ISBN off the back cover, or whatever you remember of the plot. We forgive typos.
           </p>
           <div className="mt-8 text-left">
             <Suspense fallback={<SearchBoxFallback />}>
@@ -160,6 +163,7 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
             q={q}
             onFile={books.map((b) => ({ title: b.title, authors: authorNames(b) }))}
             headline={books.length === 0}
+            signedIn={signedIn}
           />
         </Suspense>
       ) : null}
@@ -192,12 +196,36 @@ function StacksSkeleton() {
   );
 }
 
-/** Open Library results we don't hold yet, as request slips that add them to the catalogue. */
-async function WiderStacks({ q, onFile, headline }: { q: string; onFile: BookLike[]; headline: boolean }) {
+/**
+ * Beyond our own shelves: Open Library's matches, and our librarian. A search
+ * that reads like a description, when neither we nor Open Library have a book
+ * by that name, goes to the librarian by itself; any other gets a button.
+ */
+async function WiderStacks({ q, onFile, headline, signedIn }: { q: string; onFile: BookLike[]; headline: boolean; signedIn: boolean }) {
   const found = await searchWiderStacks(q);
   const books = (found ?? []).filter((b) => !heldAlready(b, onFile)).slice(0, 6);
-  if (found && books.length === 0) return headline ? <NoCards q={q} tags={[]} stacksChecked /> : null;
+  const describing =
+    headline &&
+    found !== null &&
+    looksLikeDescription(q) &&
+    !found.some((b) => namesBook(q, { title: b.title, authors: b.authors.map((a) => a.name) }));
+  const librarian = canAskLibrarian(q) ? <Librarian key={q} q={q} signedIn={signedIn} automatic={describing} /> : null;
 
+  return (
+    <>
+      {describing ? librarian : null}
+      {found && books.length === 0 ? (
+        headline && !describing ? <NoCards q={q} tags={[]} stacksChecked /> : null
+      ) : (
+        <StacksShelf q={q} found={found} books={books} headline={headline && !describing} />
+      )}
+      {describing ? null : librarian}
+    </>
+  );
+}
+
+/** Open Library results we don't hold yet, as request slips that add them to the catalogue. */
+function StacksShelf({ q, found, books, headline }: { q: string; found: WiderStacksBook[] | null; books: WiderStacksBook[]; headline: boolean }) {
   return (
     <section aria-labelledby="wider-stacks" className={headline ? "mt-10" : "mt-20 border-t border-border pt-12"}>
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
@@ -296,7 +324,7 @@ function NoCards({ q, tags, stacksChecked = false }: { q: string; tags: string[]
         {tags.length
           ? "Try another mood or genre, or clear the filter."
           : stacksChecked
-            ? "Try a shorter word or an author’s surname, or ask the librarian below."
+            ? "Try a shorter word or an author’s surname, or describe what you remember of the book."
             : "Try a shorter word, an author’s surname, or the ISBN on the back."}
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-3 text-sm font-semibold">
