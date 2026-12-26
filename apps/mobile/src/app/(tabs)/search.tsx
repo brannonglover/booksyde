@@ -11,9 +11,9 @@ import {
   heldAlready,
   lifeYears,
   logSearchMiss,
-  looksLikeDescription,
+  describesBook,
+  LIBRARIAN_STACKS_WAIT_MS,
   namedInStacks,
-  namesBook,
   namesExactly,
   searchAuthors,
   searchCatalog,
@@ -194,17 +194,33 @@ export default function SearchScreen() {
   const namedOurs = stacksWanted ? (results?.books ?? []).filter((_, i) => namesExactly(term, onFile[i])) : [];
   const otherOurs = (results?.books ?? []).filter((b) => !namedOurs.includes(b));
   const namedStacks = results?.books.length ? namedInStacks(term, stacksNow?.books ?? [], onFile) : [];
-  // A search that reads like a description, when neither we nor Open Library have a book
-  // by that name, goes to the librarian by itself; any other gets a button (as on the website).
-  const describing =
+  // Maybe the plot of a book: the wider stacks have a moment to know it by name, and if they
+  // don't the librarian goes first, above "no cards" and loose matches (as on the website).
+  const maybeDescribing =
     !!results &&
     !results.error &&
-    results.books.length === 0 &&
-    !!stacksNow?.books &&
-    looksLikeDescription(term) &&
-    !stacksNow.books.some((b) => namesBook(term, { title: b.title, authors: b.authors.map((a) => a.name) }));
-  const librarian =
-    results && !results.error && stacksNow && canAskLibrarian(term) ? <Librarian key={`librarian-${term}`} term={term} automatic={describing} /> : null;
+    stacksWanted &&
+    describesBook(term, [
+      ...results.books.map((b) => ({ title: b.title, authors: authorNames(b), series: bookSeries(b)?.name })),
+      ...results.authors.map((a) => ({ title: '', authors: [a.name] })),
+    ]);
+  // Settled once per search, so an answer under way isn't lost when slow stacks turn up.
+  const [verdict, setVerdict] = useState<{ term: string; describing: boolean } | null>(null);
+  if (maybeDescribing && stacksNow && verdict?.term !== term) {
+    setVerdict({ term, describing: describesBook(term, (stacksNow.books ?? []).map((b) => ({ title: b.title, authors: b.authors.map((a) => a.name) }))) });
+  }
+  useEffect(() => {
+    if (!maybeDescribing) return;
+    const timer = setTimeout(() => setVerdict((v) => (v?.term === term ? v : { term, describing: true })), LIBRARIAN_STACKS_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [term, maybeDescribing]);
+  const settled = verdict?.term === term ? verdict : null;
+  const describing = maybeDescribing && !!settled?.describing;
+  const listening = maybeDescribing && !settled;
+  const askButton =
+    results && !results.error && stacksNow && !describing && !listening && canAskLibrarian(term) ? (
+      <Librarian key={`librarian-${term}`} term={term} automatic={false} />
+    ) : null;
   const tagName = (slug: string) => drawers.find((d) => d.slug === slug)?.name ?? slug;
   // One chip at a time: tapping a chip swaps it in; tapping the chosen one clears it.
   const toggleTag = (slug: string) => setTags((t) => (t.includes(slug) ? t.filter((x) => x !== slug) : [slug]));
@@ -325,55 +341,65 @@ export default function SearchScreen() {
 
           {browsing ? (
             <Browse drawers={browse} onAsk={setQ} onDrawer={(slug) => setTags([slug])} />
+          ) : listening ? (
+            <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3] }}>
+              <ActivityIndicator color={theme.accent} />
+              <Text style={{ flex: 1, color: theme.textSecondary, fontSize: 15 }}>Looking for your book…</Text>
+            </View>
           ) : (
             <View style={{ gap: spacing[6] }}>
-              <View style={[styles.summary, { borderBottomColor: theme.border }]}>
-                <Text style={[styles.summaryText, { color: theme.textSecondary }]}>
-                  {results
-                    ? `${[
-                        results.books.length ? `${results.books.length} ${results.books.length === 1 ? 'CARD' : 'CARDS'}` : 'NO CARDS',
-                        results.readers.length ? `${results.readers.length} ${results.readers.length === 1 ? 'READER' : 'READERS'}` : null,
-                        results.authors.length ? `${results.authors.length} ${results.authors.length === 1 ? 'AUTHOR' : 'AUTHORS'}` : null,
-                      ]
+              {describing ? <Librarian key={`librarian-${term}`} term={term} automatic /> : null}
+
+              {/* Under the librarian, "No cards" and chips with nothing to narrow only get in the way. */}
+              {describing && !results?.books.length ? null : (
+                <View style={[styles.summary, { borderBottomColor: theme.border }]}>
+                  <Text style={[styles.summaryText, { color: theme.textSecondary }]}>
+                    {results
+                      ? `${[
+                          results.books.length ? `${results.books.length} ${results.books.length === 1 ? 'CARD' : 'CARDS'}` : 'NO CARDS',
+                          results.readers.length ? `${results.readers.length} ${results.readers.length === 1 ? 'READER' : 'READERS'}` : null,
+                          results.authors.length ? `${results.authors.length} ${results.authors.length === 1 ? 'AUTHOR' : 'AUTHORS'}` : null,
+                        ]
+                          .filter(Boolean)
+                          .join(', ')} FILED UNDER `
+                      : 'LEAFING THROUGH THE DRAWERS… '}
+                    <Text style={{ color: theme.text }}>
+                      {[term ? `“${term.toUpperCase()}”` : null, ...tags.map((t) => tagName(t).toUpperCase())]
                         .filter(Boolean)
-                        .join(', ')} FILED UNDER `
-                    : 'LEAFING THROUGH THE DRAWERS… '}
-                  <Text style={{ color: theme.text }}>
-                    {[term ? `“${term.toUpperCase()}”` : null, ...tags.map((t) => tagName(t).toUpperCase())]
-                      .filter(Boolean)
-                      .join(' + ')}
+                        .join(' + ')}
+                    </Text>
                   </Text>
-                </Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-                  {drawers
-                    .filter((d) => (d.kind === 'mood' || d.kind === 'genre') && (d.works > 0 || tags.includes(d.slug)))
-                    .sort((a, b) => Number(tags.includes(b.slug)) - Number(tags.includes(a.slug)))
-                    .map((d) => {
-                      const on = tags.includes(d.slug);
-                      const ink = genreColor(d.slug);
-                      return (
-                        <Pressable
-                          key={d.slug}
-                          onPress={() => toggleTag(d.slug)}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected: on }}
-                          style={[
-                            styles.chip,
-                            on
-                              ? { backgroundColor: ink.bg, borderColor: ink.bg }
-                              : { backgroundColor: 'transparent', borderColor: theme.border },
-                          ]}
-                        >
-                          <View style={[styles.chipDot, { backgroundColor: ink.dot }]} />
-                          <Text style={[styles.chipLabel, { color: on ? ink.fg : theme.textSecondary, fontWeight: on ? '700' : '500' }]}>
-                            {d.name}
-                            {on ? '  ✕' : ''}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                </ScrollView>
-              </View>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+                    {drawers
+                      .filter((d) => (d.kind === 'mood' || d.kind === 'genre') && (d.works > 0 || tags.includes(d.slug)))
+                      .sort((a, b) => Number(tags.includes(b.slug)) - Number(tags.includes(a.slug)))
+                      .map((d) => {
+                        const on = tags.includes(d.slug);
+                        const ink = genreColor(d.slug);
+                        return (
+                          <Pressable
+                            key={d.slug}
+                            onPress={() => toggleTag(d.slug)}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected: on }}
+                            style={[
+                              styles.chip,
+                              on
+                                ? { backgroundColor: ink.bg, borderColor: ink.bg }
+                                : { backgroundColor: 'transparent', borderColor: theme.border },
+                            ]}
+                          >
+                            <View style={[styles.chipDot, { backgroundColor: ink.dot }]} />
+                            <Text style={[styles.chipLabel, { color: on ? ink.fg : theme.textSecondary, fontWeight: on ? '700' : '500' }]}>
+                              {d.name}
+                              {on ? '  ✕' : ''}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                  </ScrollView>
+                </View>
+              )}
 
               {!results ? (
                 <ActivityIndicator color={theme.accent} style={{ marginTop: spacing[6] }} />
@@ -419,8 +445,6 @@ export default function SearchScreen() {
                 </>
               )}
 
-              {describing ? librarian : null}
-
               {results && stacksWanted ? (
                 <WiderStacks
                   term={term}
@@ -435,7 +459,7 @@ export default function SearchScreen() {
                 />
               ) : null}
 
-              {describing ? null : librarian}
+              {askButton}
 
               {results && stacksWanted && !results.error ? (
                 <MoreWays key={term} term={term} headline={results.books.length === 0} />

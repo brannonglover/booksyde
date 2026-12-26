@@ -139,7 +139,7 @@ export function Librarian({ q, signedIn, automatic }: { q: string; signedIn: boo
   }
 
   return (
-    <section aria-labelledby="librarian" className="mt-10">
+    <section aria-labelledby="librarian" className={automatic ? "" : "mt-12"}>
       <p className="text-xs font-semibold uppercase tracking-[0.25em] text-muted">Sounds like you’re describing a book</p>
       <h2 id="librarian" className="mt-2 font-display text-4xl leading-none sm:text-5xl">
         Ask the <em className="text-accent">librarian</em>

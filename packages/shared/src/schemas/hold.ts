@@ -93,6 +93,18 @@ export function namesBook(q: string, book: { title: string; authors: string[] })
   return wanted.length > 0 && wanted.filter((w) => held.has(w)).length / wanted.length >= 0.6;
 }
 
+/** How long a search that may be a description waits for the wider stacks before going to the librarian. */
+export const LIBRARIAN_STACKS_WAIT_MS = 3000;
+
+/**
+ * Whether a search describes a book instead of naming one: it reads like a
+ * description, and none of what it found is what it names. Then the librarian
+ * goes first, above "no books" and loose matches. A series counts as a name.
+ */
+export function describesBook(q: string, found: { title: string; authors: string[]; series?: string | null }[]) {
+  return looksLikeDescription(q) && !found.some((b) => namesBook(q, { title: `${b.title} ${b.series ?? ""}`, authors: b.authors }));
+}
+
 const ARTICLES = new Set(["the", "a", "an"]);
 
 /** A title or search as plain words, "&" as "and", without a leading article. */

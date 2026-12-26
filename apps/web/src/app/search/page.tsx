@@ -8,9 +8,9 @@ import {
   formatRating,
   heldAlready,
   lifeYears,
-  looksLikeDescription,
+  describesBook,
+  LIBRARIAN_STACKS_WAIT_MS,
   namedInStacks,
-  namesBook,
   namesExactly,
   seriesLabel,
   tagBlurbs,
@@ -105,6 +105,61 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
   const drawers = await getDrawers();
 
   const [{ books, authors, readers }, signedIn] = await Promise.all([searchEverything(q, tags), isSignedIn()]);
+  const body = { q, tags, drawers, books, authors, readers, signedIn };
+  // Maybe the plot of a book: the wider stacks have a moment to know it by name, and if they don't the librarian goes first.
+  const named = [
+    ...books.map((b) => ({ title: b.title, authors: authorNames(b), series: bookSeries(b)?.name })),
+    ...authors.map((a) => ({ title: "", authors: [a.name] })),
+  ];
+  const maybeDescribing = tags.length === 0 && describesBook(q, named);
+
+  return (
+    <div className="mt-16">
+      <TrackSearch query={q} tags={tags} books={books.length} authors={authors.length} readers={readers.length} signedIn={signedIn} />
+      {maybeDescribing ? (
+        <Suspense fallback={<ListeningSkeleton />}>
+          <DescribedResults {...body} />
+        </Suspense>
+      ) : (
+        <ResultsBody {...body} describing={false} />
+      )}
+    </div>
+  );
+}
+
+type Body = {
+  q: string;
+  tags: string[];
+  drawers: Drawer[];
+  signedIn: boolean;
+} & Pick<Awaited<ReturnType<typeof searchEverything>>, "books" | "authors" | "readers">;
+
+/** The wider stacks' answer, or null if it's slow: a description shouldn't wait long for it. */
+function promptStacks(q: string) {
+  return Promise.race([searchWiderStacks(q), new Promise<null>((done) => setTimeout(done, LIBRARIAN_STACKS_WAIT_MS, null))]);
+}
+
+async function DescribedResults(props: Body) {
+  const found = await promptStacks(props.q);
+  const describing = describesBook(
+    props.q,
+    (found ?? []).map((b) => ({ title: b.title, authors: b.authors.map((a) => a.name) })),
+  );
+  return <ResultsBody {...props} describing={describing} />;
+}
+
+/** While we find out whether a search names a book or describes one. */
+function ListeningSkeleton() {
+  return (
+    <p role="status" className="flex items-center gap-3 text-muted">
+      <span aria-hidden className="size-4 animate-spin rounded-full border-2 border-border border-t-accent" />
+      Looking for your book…
+    </p>
+  );
+}
+
+/** What a search found. `describing`: it's the plot of a book, so our librarian answers above everything else. */
+function ResultsBody({ q, tags, drawers, books, authors, readers, signedIn, describing }: Body & { describing: boolean }) {
   const tagName = (slug: string) => drawers.find((d) => d.slug === slug)?.name ?? slug;
   const filedUnder = [q ? `“${q}”` : null, ...tags.map(tagName)].filter(Boolean).join(" + ");
   const nothing = books.length === 0 && authors.length === 0 && readers.length === 0;
@@ -124,23 +179,25 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
   ].filter(Boolean);
 
   return (
-    <div className="mt-16">
-      <TrackSearch query={q} tags={tags} books={books.length} authors={authors.length} readers={readers.length} signedIn={signedIn} />
-      {/* Summary + the narrowing chips */}
-      <div className="flex flex-col gap-5 border-b border-border pb-6">
-        <p className="text-muted">
-          <span className="font-display text-3xl text-text">{books.length === 0 ? "No" : books.length}</span>{" "}
-          {books.length === 1 ? "book" : "books"}
-          {alsoFound.length ? `, ${alsoFound.join(", ")}` : null} for <span className="font-semibold text-text">{filedUnder}</span>
-        </p>
-        {peopleFirst ? (
-          <div className="grid grid-cols-1 gap-10 py-2 md:grid-cols-2">
-            {readers.length ? <ReaderList readers={readers} /> : null}
-            {authors.length ? <AuthorList authors={authors} /> : null}
-          </div>
-        ) : null}
-        <Narrow q={q} tags={tags} drawers={drawers} />
-      </div>
+    <>
+      {describing ? <Librarian key={q} q={q} signedIn={signedIn} automatic /> : null}
+      {/* Summary + the narrowing chips. Under the librarian, "No books" and chips with nothing to narrow only get in the way. */}
+      {describing && nothing ? null : (
+        <div className={`flex flex-col gap-5 border-b border-border pb-6 ${describing ? "mt-20" : ""}`}>
+          <p className="text-muted">
+            <span className="font-display text-3xl text-text">{books.length === 0 ? "No" : books.length}</span>{" "}
+            {books.length === 1 ? "book" : "books"}
+            {alsoFound.length ? `, ${alsoFound.join(", ")}` : null} for <span className="font-semibold text-text">{filedUnder}</span>
+          </p>
+          {peopleFirst ? (
+            <div className="grid grid-cols-1 gap-10 py-2 md:grid-cols-2">
+              {readers.length ? <ReaderList readers={readers} /> : null}
+              {authors.length ? <AuthorList authors={authors} /> : null}
+            </div>
+          ) : null}
+          {describing && books.length === 0 ? null : <Narrow q={q} tags={tags} drawers={drawers} />}
+        </div>
+      )}
 
       {nothing ? (
         // A plain text search goes straight to the wider stacks below; they show the empty card if they come up dry too.
@@ -172,12 +229,13 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
             onFile={onFile}
             headline={books.length === 0}
             signedIn={signedIn}
+            describing={describing}
           />
         </Suspense>
       ) : null}
 
       {q && tags.length === 0 ? <MoreWays q={q} signedIn={signedIn} headline={books.length === 0} /> : null}
-    </div>
+    </>
   );
 }
 
@@ -235,32 +293,26 @@ function StacksSkeleton() {
 }
 
 /**
- * Beyond our own shelves: Open Library's (and Google Books') matches, and our librarian. A search
- * that reads like a description, when neither we nor Open Library have a book
- * by that name, goes to the librarian by itself; any other gets a button.
+ * Beyond our own shelves: Open Library's (and Google Books') matches, and a
+ * button to ask our librarian, unless the search was a description and she's
+ * answering it at the top already.
  */
-async function WiderStacks({ q, onFile, headline, signedIn }: { q: string; onFile: BookLike[]; headline: boolean; signedIn: boolean }) {
+async function WiderStacks({ q, onFile, headline, signedIn, describing }: { q: string; onFile: BookLike[]; headline: boolean; signedIn: boolean; describing: boolean }) {
   const found = await searchWiderStacks(q);
   const named = namedInStacks(q, found ?? [], onFile);
   const rest = (found ?? []).filter((b) => !named.includes(b) && !heldAlready(b, onFile));
   // With books of ours above, the ones named are up there already (see NamedInStacks).
   const books = (onFile.length ? rest : [...named, ...rest]).slice(0, 6);
-  const describing =
-    headline &&
-    found !== null &&
-    looksLikeDescription(q) &&
-    !found.some((b) => namesBook(q, { title: b.title, authors: b.authors.map((a) => a.name) }));
-  const librarian = canAskLibrarian(q) ? <Librarian key={q} q={q} signedIn={signedIn} automatic={describing} /> : null;
+  const librarian = !describing && canAskLibrarian(q) ? <Librarian key={q} q={q} signedIn={signedIn} automatic={false} /> : null;
 
   return (
     <>
-      {describing ? librarian : null}
       {found && books.length === 0 ? (
         headline && !describing ? <NoCards q={q} tags={[]} stacksChecked /> : null
       ) : (
         <StacksShelf q={q} found={found} books={books} headline={headline && !describing} />
       )}
-      {describing ? null : librarian}
+      {librarian}
     </>
   );
 }

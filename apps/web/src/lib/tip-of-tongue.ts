@@ -115,6 +115,13 @@ async function locate(g: Guess): Promise<TipSuggestion> {
   return { ...g, olid, coverId, workId };
 }
 
+const CONFIDENCE = { high: 0, medium: 1, low: 2 };
+
+/** Every guess with where it lives, the surest first (Claude's own order isn't always). */
+function locateAll(guesses: Guess[]) {
+  return Promise.all([...guesses].sort((a, b) => CONFIDENCE[a.confidence] - CONFIDENCE[b.confidence]).map(locate));
+}
+
 /** The same description however it's capitalised, spaced or punctuated. */
 function hashOf(description: string) {
   const plain = description.normalize("NFC").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -137,7 +144,7 @@ export async function askTip(userId: string | null, description: string): Promis
   if (!supabaseUrl || !secretKey) return { ok: false, error: "This isn’t switched on yet.", status: 503 };
   const hash = hashOf(description);
   const kept = await keptAnswer(hash);
-  if (kept) return { ok: true, suggestions: await Promise.all(kept.map(locate)) };
+  if (kept) return { ok: true, suggestions: await locateAll(kept) };
 
   if (!userId) return { ok: false, error: "Sign in to ask.", status: 401 };
   if (!canAskTip) return { ok: false, error: "This isn’t switched on yet.", status: 503 };
@@ -160,7 +167,7 @@ export async function askTip(userId: string | null, description: string): Promis
     .from("tip_answers")
     .upsert({ description_hash: hash, guesses, created_at: new Date().toISOString() });
   if (keepError) console.error("[tip] keeping an answer failed", keepError);
-  const suggestions = await Promise.all(guesses.map(locate));
+  const suggestions = await locateAll(guesses);
 
   await db.from("tip_asks").insert({
     user_id: userId,

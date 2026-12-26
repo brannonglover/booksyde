@@ -32,6 +32,7 @@ import {
 } from "@booksyde/shared";
 import type { WiderStacksBook } from "@booksyde/shared";
 import { cacheLife, cacheTag } from "next/cache";
+import { connection } from "next/server";
 import { bestsellerAsFeatured, bestsellerOfTheDay } from "./bestsellers";
 import { supabaseKey, supabaseUrl } from "./supabase/env";
 
@@ -234,6 +235,7 @@ export async function getBrowseDrawers() {
  * it's slow Google is asked meanwhile, and the book named isn't kept waiting.
  */
 export async function searchWiderStacks(q: string) {
+  await connection(); // Timers and the clock below: only for a real request, never while prerendering.
   const asked = openLibraryStacks(q);
   const slow = Symbol("slow");
   let timer: ReturnType<typeof setTimeout> | undefined;
