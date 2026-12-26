@@ -1,6 +1,7 @@
 import { radii, spacing } from '@booksyde/theme';
 import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { FireworkBurst } from '@/components/fireworks';
 import { HollySprig } from '@/components/holly';
 import { MapleLeaf } from '@/components/leaves';
 import { ChromeMaxScale, DisplayFonts, DisplayMaxScale } from '@/constants/theme';
@@ -13,7 +14,7 @@ import { useTheme } from '@/hooks/use-theme';
  * headings, the centred page header, dashed empty notes and pill buttons.
  */
 
-/** The fleuron between two gilt rules; a maple leaf through November, a sprig of holly through December. */
+/** The fleuron between two gilt rules; a maple leaf through November, a sprig of holly up to 26 December, a firework at New Year. */
 export function Ornament({ center = false }: { center?: boolean }) {
   const theme = useTheme();
   const season = useSeason();
@@ -26,6 +27,8 @@ export function Ornament({ center = false }: { center?: boolean }) {
         <View style={{ transform: [{ rotate: '-12deg' }] }}>
           <MapleLeaf color={theme.accent} size={20} />
         </View>
+      ) : season === 'newyear' ? (
+        <FireworkBurst color={theme.highlight} size={24} />
       ) : (
         <Text style={{ color: theme.highlight, fontSize: 16 }}>❦</Text>
       )}

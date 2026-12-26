@@ -1,9 +1,10 @@
 import { getMyProfile } from "@booksyde/shared";
-import { christmas, thanksgiving } from "@booksyde/theme";
+import { christmas, newYear, thanksgiving } from "@booksyde/theme";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AccountMenu } from "@/components/account-menu";
+import { FireworkBurst, FireworksStrip } from "@/components/fireworks";
 import { Garland, HollySprig } from "@/components/holly";
 import { LeafStrip, MapleLeaf } from "@/components/leaves";
 import { IdentifyReader } from "@/components/analytics";
@@ -75,6 +76,11 @@ export function SiteHeader({ showSearch = true }: { showSearch?: boolean }) {
           <div className="h-[3px] bg-green" />
           <div className="h-px bg-gilt/70" />
         </div>
+        {/* New Year: midnight blue and champagne gold. */}
+        <div aria-hidden className="hidden newyear:block">
+          <div className="h-[3px] bg-[#2B3F6B]" />
+          <div className="h-px bg-[#D9B25F]" />
+        </div>
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
           <Link href="/" className="text-[1.7rem] leading-none sm:text-3xl">
             <Wordmark />
@@ -133,6 +139,8 @@ export function SiteHeader({ showSearch = true }: { showSearch?: boolean }) {
       <Garland className="relative -mt-[10px]" />
       {/* November: fallen leaves along the foot of the header, likewise in their own room. */}
       <LeafStrip className="mt-1" />
+      {/* New Year: fireworks and confetti, likewise. */}
+      <FireworksStrip className="mt-1" />
     </>
   );
 }
@@ -152,6 +160,7 @@ export function SiteFooter() {
               {" "}
               {christmas.greeting}
             </span>
+            <span className="hidden newyear:inline"> {newYear.greeting}</span>
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -170,7 +179,7 @@ export function SiteFooter() {
   );
 }
 
-/** The fleuron between two gilt rules; a sprig of holly through December. */
+/** The fleuron between two gilt rules; a maple leaf, a sprig of holly or a firework in season. */
 export function Ornament({ className = "" }: { className?: string }) {
   return (
     <div
@@ -178,9 +187,10 @@ export function Ornament({ className = "" }: { className?: string }) {
       className={`flex items-center gap-3 text-highlight ${className}`}
     >
       <span className="h-px w-10 bg-current opacity-60" />
-      <span className="text-lg leading-none christmas:hidden thanksgiving:hidden">❦</span>
+      <span className="text-lg leading-none christmas:hidden newyear:hidden thanksgiving:hidden">❦</span>
       <MapleLeaf className="hidden -rotate-12 text-[1.4rem] text-accent thanksgiving:block" />
       <HollySprig className="hidden text-[1.35rem] christmas:block" />
+      <FireworkBurst className="hidden text-[1.6rem] newyear:block" />
       <span className="h-px w-10 bg-current opacity-60" />
     </div>
   );

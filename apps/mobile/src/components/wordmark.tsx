@@ -3,6 +3,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import { christmas, thanksgiving } from '@booksyde/theme';
 
+import { FireworkBurst } from '@/components/fireworks';
 import { HollySprig } from '@/components/holly';
 import { MapleLeaf } from '@/components/leaves';
 import { DisplayFonts } from '@/constants/theme';
@@ -14,7 +15,8 @@ import { useTheme } from '@/hooks/use-theme';
  * The Booksyde wordmark: the "oo" is a pair of reading glasses (matches the web
  * header). Frames are ink on the light theme and gilt on the dark theme; the
  * closing period is gilt. Through November a maple leaf rests on the bridge and
- * the period turns rust; through December it's a sprig of holly and a red berry.
+ * the period turns rust; up to 26 December it's a sprig of holly and a red berry;
+ * at New Year a gold firework goes off above it.
  */
 export function Wordmark({ size = 30 }: { size?: number }) {
   const theme = useTheme();
@@ -23,6 +25,7 @@ export function Wordmark({ size = 30 }: { size?: number }) {
   const isChristmas = season === 'christmas';
   const leaf = size * 0.6;
   const sprig = size * 0.46;
+  const burst = size * 0.62;
   return (
     <Text
       accessible
@@ -44,6 +47,11 @@ export function Wordmark({ size = 30 }: { size?: number }) {
         {season === 'thanksgiving' ? (
           <View style={{ position: 'absolute', top: -size * 0.44, left: (size * 1.09 - leaf) / 2, transform: [{ rotate: '18deg' }] }}>
             <MapleLeaf color={dark ? '#F09A62' : thanksgiving.rust} size={leaf} />
+          </View>
+        ) : null}
+        {season === 'newyear' ? (
+          <View style={{ position: 'absolute', top: -size * 0.5, left: (size * 1.09 - burst) / 2 }}>
+            <FireworkBurst color={theme.highlight} size={burst} />
           </View>
         ) : null}
       </View>

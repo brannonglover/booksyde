@@ -202,3 +202,4 @@ export function toCssVariables(): string {
 export * from "./season";
 export * from "./garland";
 export * from "./leaves";
+export * from "./fireworks";

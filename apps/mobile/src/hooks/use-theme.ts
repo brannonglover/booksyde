@@ -32,7 +32,7 @@ const Seasonal = Object.fromEntries(
   SEASONS.map((s) => [s, { light: withSeason(Colors.light, seasonColors[s].light), dark: withSeason(Colors.dark, seasonColors[s].dark) }]),
 ) as Record<Season, { light: AppColors; dark: AppColors }>;
 
-/** The app's colours for light or dark, in the season's colours through November and December. */
+/** The app's colours for light or dark, in the season's colours when there is one. */
 export function useTheme(): AppColors {
   const scheme = useColorScheme();
   const season = useSeason();

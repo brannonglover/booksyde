@@ -17,7 +17,7 @@ import { getFeaturedBook, inCatalogue } from "./catalog";
  * December's pair for the home page (see SeasonPicks in @booksyde/shared).
  * Worked out from mid-November to mid-January (server time), so the section is
  * ready whichever time zone a reader's December starts in; the pages
- * themselves show it only while it's December on the reader's clock.
+ * themselves show it only while it's Christmas (1 to 26 December) on the reader's clock.
  */
 
 /** Whether the picks are worth fetching today: November, December or January. */

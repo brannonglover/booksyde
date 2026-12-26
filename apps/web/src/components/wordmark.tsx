@@ -1,3 +1,4 @@
+import { FireworkBurst } from "@/components/fireworks";
 import { HollySprig } from "@/components/holly";
 import { MapleLeaf } from "@/components/leaves";
 
@@ -6,7 +7,8 @@ import { MapleLeaf } from "@/components/leaves";
  *
  * Frames are drawn in ink on the light theme and gilt on the dark theme, and the
  * closing period is gilt. Through November a maple leaf rests on the bridge and
- * the period turns rust; through December it's a sprig of holly and a red berry. Sized in em, so set the size with font-size.
+ * the period turns rust; up to 26 December it's a sprig of holly and a red berry; at New Year
+ * a gold firework goes off above it. Sized in em, so set the size with font-size.
  */
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
@@ -18,6 +20,8 @@ export function Wordmark({ className = "" }: { className?: string }) {
         {/* November: a maple leaf fallen onto the bridge. */}
         <MapleLeaf className="absolute top-[-0.44em] left-1/2 hidden -translate-x-1/2 rotate-[18deg] text-[0.6em] text-[#B4532A] thanksgiving:block dark:text-[#F09A62]" />
         <HollySprig className="absolute top-[-0.36em] left-1/2 hidden -translate-x-1/2 -rotate-[8deg] text-[0.46em] text-[#2F5D46] christmas:block dark:text-[#8DB88F]" />
+        {/* New Year: a firework over the bridge. */}
+        <FireworkBurst className="absolute top-[-0.5em] left-1/2 hidden -translate-x-1/2 text-[0.62em] text-highlight newyear:block" />
       </span>
       <span aria-hidden>
         {/* The full stop is gilt; a holly berry through December. */}

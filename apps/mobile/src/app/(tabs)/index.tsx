@@ -13,7 +13,7 @@ import {
   toFeatured,
   type YearInBooks,
 } from '@booksyde/shared';
-import { coverUrl, seasonCopy, genreColor, palette, radii, spacing } from '@booksyde/theme';
+import { coverUrl, seasonCopy, genreColor, newYear, palette, radii, spacing } from '@booksyde/theme';
 import { Link } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -25,6 +25,7 @@ import { AppearancePicker } from '@/components/appearance-picker';
 import { BookCover } from '@/components/book-cover';
 import { BookObject } from '@/components/book-object';
 import { ContinueReading } from '@/components/continue-reading';
+import { FireworksStrip } from '@/components/fireworks';
 import { Grid } from '@/components/grid';
 import { Garland, HollySprig } from '@/components/holly';
 import { LeafStrip } from '@/components/leaves';
@@ -468,6 +469,13 @@ export default function HomeScreen() {
             <View style={{ height: 1, backgroundColor: palette.gilt, opacity: 0.7 }} />
           </View>
         ) : null}
+        {/* New Year: midnight blue and champagne gold. */}
+        {season === 'newyear' ? (
+          <View accessible={false}>
+            <View style={{ height: 3, backgroundColor: newYear.midnight }} />
+            <View style={{ height: 1, backgroundColor: newYear.gold }} />
+          </View>
+        ) : null}
         <View style={[styles.masthead, { borderBottomColor: theme.border, paddingLeft: spacing[4] + WindowControlsInset }]}>
           <Wordmark />
           <View style={styles.mastheadActions}>
@@ -502,6 +510,8 @@ export default function HomeScreen() {
         {isChristmas ? <Garland style={styles.mastheadGarland} /> : null}
         {/* November: fallen leaves along the foot of the masthead, likewise in their own room. */}
         {season === 'thanksgiving' ? <LeafStrip style={styles.mastheadLeaves} /> : null}
+        {/* New Year: fireworks and confetti, likewise. */}
+        {season === 'newyear' ? <FireworksStrip style={styles.mastheadLeaves} /> : null}
 
         <View style={[styles.content, { maxWidth: contentWidth }]}>
           {readerFirst ? (
@@ -593,7 +603,7 @@ export default function HomeScreen() {
           <View style={styles.quote}>
             <Ornament center />
             <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.quoteText, { color: theme.text }]}>
-              {/* Austen most of the year; Brontë in November; Dickens in December. */}
+              {/* Austen most of the year; Brontë in November; Dickens up to 26 December; Tennyson at New Year. */}
               {copy ? `“${copy.quote.text}”` : '“I declare after all there is no enjoyment like reading!”'}
             </Text>
             <Text style={[styles.label, { color: theme.textSecondary, textAlign: 'center' }]}>

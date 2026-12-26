@@ -1,4 +1,4 @@
-import { christmas, colors, palette, seasonColors, seasonOn, thanksgiving } from "@booksyde/theme";
+import { colors, palette, seasonColors, seasonCopy, seasonOn, thanksgiving } from "@booksyde/theme";
 
 /*
  * The welcome letter a reader gets once, right after joining: as HTML and
@@ -62,7 +62,7 @@ export function renderWelcome(letter: WelcomeLetter): { subject: string; prehead
   const season = seasonOn(letter.date ?? new Date());
   const scheme = { ...colors.light, ...(season ? seasonColors[season].light : {}) };
   const stop = season === "thanksgiving" ? thanksgiving.rust : scheme.highlight;
-  const greeting = season === "christmas" ? christmas.greeting : season === "thanksgiving" ? thanksgiving.greeting : "Happy reading.";
+  const greeting = season ? seasonCopy[season].greeting : "Happy reading.";
 
   const subject = letter.name ? `Welcome to Booksyde, ${letter.name}` : "Welcome to Booksyde";
   const preheader = "We’re so glad you’re here. A few good places to start, and how to reach us.";

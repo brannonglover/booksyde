@@ -10,7 +10,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
-import { christmas, coverUrl, genreColor, thanksgiving } from "@booksyde/theme";
+import { christmas, coverUrl, genreColor, newYear, thanksgiving } from "@booksyde/theme";
 import { BookCover } from "@/components/book-cover";
 import { BookObject } from "@/components/book-object";
 import { FeatureBento } from "@/components/feature-bento";
@@ -67,15 +67,16 @@ export default function Home() {
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-24 px-4 pb-24 sm:px-6">
         {/* Hero */}
-        <section className="grid items-center gap-14 pt-14 thanksgiving:pt-10 christmas:pt-6 sm:pt-20 sm:thanksgiving:pt-14 sm:christmas:pt-10 lg:grid-cols-[1.25fr_1fr]">
+        <section className="grid items-center gap-14 pt-14 thanksgiving:pt-10 christmas:pt-6 newyear:pt-10 sm:pt-20 sm:thanksgiving:pt-14 sm:christmas:pt-10 sm:newyear:pt-14 lg:grid-cols-[1.25fr_1fr]">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-accent">
-              <span className="christmas:hidden thanksgiving:hidden">Est. 2026 &middot; A reading room for everyone</span>
+              <span className="christmas:hidden newyear:hidden thanksgiving:hidden">Est. 2026 &middot; A reading room for everyone</span>
               <span className="hidden thanksgiving:inline">{thanksgiving.kicker}</span>
               <span className="hidden christmas:inline">{christmas.kicker}</span>
+              <span className="hidden newyear:inline">{newYear.kicker}</span>
             </p>
             <h1 className="mt-5 font-display text-6xl leading-[0.95] tracking-tight sm:text-8xl">
-              <span className="christmas:hidden thanksgiving:hidden">
+              <span className="christmas:hidden newyear:hidden thanksgiving:hidden">
                 Settle in with your next <em className="text-accent">favorite</em> book.
               </span>
               <span className="hidden thanksgiving:inline">
@@ -85,6 +86,10 @@ export default function Home() {
               <span className="hidden christmas:inline">
                 {christmas.headline.before} <em className="text-accent">{christmas.headline.accent}</em>{" "}
                 {christmas.headline.after}
+              </span>
+              <span className="hidden newyear:inline">
+                {newYear.headline.before} <em className="text-accent">{newYear.headline.accent}</em>{" "}
+                {newYear.headline.after}
               </span>
             </h1>
             <Ornament className="mt-7" />
@@ -423,8 +428,8 @@ function LaterSections({ nightstand, year }: { nightstand: NightstandBooks | nul
 
       <figure className="mx-auto max-w-2xl text-center">
         <Ornament className="justify-center" />
-        {/* Austen most of the year; Brontë's falling leaves through November; Dickens through December. */}
-        <div className="christmas:hidden thanksgiving:hidden">
+        {/* Austen most of the year; Brontë's falling leaves through November; Dickens up to 26 December; Tennyson at New Year. */}
+        <div className="christmas:hidden newyear:hidden thanksgiving:hidden">
           <blockquote className="mt-6 font-display text-3xl italic leading-snug sm:text-4xl">
             &ldquo;I declare after all there is no enjoyment like reading!&rdquo;
           </blockquote>
@@ -446,6 +451,14 @@ function LaterSections({ nightstand, year }: { nightstand: NightstandBooks | nul
           </blockquote>
           <figcaption className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-muted">
             {christmas.quote.author}, <span className="normal-case italic tracking-normal">{christmas.quote.work}</span>
+          </figcaption>
+        </div>
+        <div className="hidden newyear:block">
+          <blockquote className="mt-6 font-display text-3xl italic leading-snug sm:text-4xl">
+            &ldquo;{newYear.quote.text}&rdquo;
+          </blockquote>
+          <figcaption className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-muted">
+            {newYear.quote.author}, <span className="normal-case italic tracking-normal">{newYear.quote.work}</span>
           </figcaption>
         </div>
       </figure>

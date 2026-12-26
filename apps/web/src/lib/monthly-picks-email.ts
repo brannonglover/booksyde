@@ -1,4 +1,4 @@
-import { christmas, colors, mixHex, palette, type Season, seasonColors, seasonOn, thanksgiving } from "@booksyde/theme";
+import { colors, mixHex, palette, type Season, seasonColors, seasonCopy, seasonOn, thanksgiving } from "@booksyde/theme";
 
 /*
  * The monthly "next read" letter: the email itself, as HTML and plain text.
@@ -54,9 +54,10 @@ export function upcomingIssue(date: Date = new Date()): string {
   return `${next.getUTCFullYear()}-${String(next.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
+/** The season as the issue's month begins, so January's letter is dressed for New Year. */
 function seasonFor(issue: string): Season | null {
   const [year, month] = issue.split("-").map(Number);
-  return seasonOn(new Date(year, month - 1, 15));
+  return seasonOn(new Date(year, month - 1, 1));
 }
 
 function escape(value: string): string {
@@ -145,7 +146,7 @@ export function renderMonthlyPicks(letter: MonthlyPicksLetter): { subject: strin
   const season = seasonFor(letter.issue);
   const scheme = { ...colors.light, ...(season ? seasonColors[season].light : {}) };
   const stop = season === "thanksgiving" ? thanksgiving.rust : scheme.highlight;
-  const greeting = season === "christmas" ? christmas.greeting : season === "thanksgiving" ? thanksgiving.greeting : "Happy reading from all of us at Booksyde.";
+  const greeting = season ? seasonCopy[season].greeting : "Happy reading from all of us at Booksyde.";
 
   const subject = `Your next read: ${letter.picks.length} ideas for ${month}`;
   const first = letter.picks[0];

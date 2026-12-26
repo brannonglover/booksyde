@@ -7,19 +7,29 @@ import type { SchemeColors } from "./index";
  *
  * - Thanksgiving, all of November: harvest colours (rust, amber, cinnamon) and
  *   autumn leaves on the logo, the ornaments and a strip under the header.
- * - Christmas, all of December: holly on the logo and ornaments, a holly-red
+ * - Christmas, 1 to 26 December: holly on the logo and ornaments, a holly-red
  *   accent, an evergreen garland, today's pick gift-wrapped, and December's
  *   bestseller-and-Christmas-book pair on the home page.
+ * - New Year, 27 December to 1 January: midnight blue and champagne gold, with
+ *   fireworks on the logo, the ornaments and a strip under the header.
  */
 
-export type Season = "thanksgiving" | "christmas";
+export type Season = "thanksgiving" | "christmas" | "newyear";
 
-export const SEASONS: readonly Season[] = ["thanksgiving", "christmas"];
+export const SEASONS: readonly Season[] = ["thanksgiving", "christmas", "newyear"];
 
-/** The season on a given day: Thanksgiving through November, Christmas through December. */
+/** Christmas's last day in December (New Year takes over the day after), and New Year's last day in January. */
+export const CHRISTMAS_LAST_DAY = 26;
+export const NEW_YEAR_LAST_DAY = 1;
+
+/** The season on a given day: Thanksgiving through November, Christmas to 26 December, New Year to 1 January. */
 export function seasonOn(date: Date = new Date()): Season | null {
   const month = date.getMonth();
-  return month === 10 ? "thanksgiving" : month === 11 ? "christmas" : null;
+  const day = date.getDate();
+  if (month === 10) return "thanksgiving";
+  if (month === 11) return day <= CHRISTMAS_LAST_DAY ? "christmas" : "newyear";
+  if (month === 0 && day <= NEW_YEAR_LAST_DAY) return "newyear";
+  return null;
 }
 
 /** Accepts a season's name or "off" to force it (for previewing); anything else means follow the calendar. */
@@ -140,11 +150,52 @@ export const bowArt = {
   knot: { cx: 50, cy: 31, rx: 7.5, ry: 8 },
 } as const;
 
+export const newYear = {
+  kicker: "New year, new chapters · Happy New Year from Booksyde",
+  /** The hero headline, with its italic accent word. */
+  headline: { before: "Turn the page to a", accent: "brand new", after: "year." },
+  greeting: "Happy New Year & happy reading.",
+  quote: {
+    text: "Ring out the old, ring in the new, ring, happy bells, across the snow.",
+    author: "Alfred, Lord Tennyson",
+    work: "In Memoriam A.H.H.",
+  },
+  /** The night sky at twelve, and the champagne gold beside it: the header's rule, and ribbons in emails. */
+  midnight: "#2B3F6B",
+  gold: "#D9B25F",
+} as const;
+
+/** New Year's palette: midnight blue and champagne gold; the dark theme is the night sky itself. */
+export const newYearColors: { light: Partial<SchemeColors>; dark: Partial<SchemeColors> } = {
+  light: {
+    background: "#F5EFE1",
+    surface: "#FBF7EC",
+    surfaceRaised: "#FFFDF6",
+    border: "#DDD2B8",
+    primary: "#24345A",
+    primaryText: "#FBF7EC",
+    accent: "#85590F",
+    highlight: "#B8893A",
+  },
+  dark: {
+    background: "#262D42",
+    surface: "#313952",
+    surfaceRaised: "#3C4562",
+    textMuted: "#C2C4D2",
+    border: "#4F5977",
+    primary: "#EBCF95",
+    primaryText: "#1C2235",
+    accent: "#F0C97C",
+    highlight: "#E6C084",
+  },
+};
+
 /** Each season's colour tokens, over the light and dark defaults. */
 export const seasonColors: Record<Season, { light: Partial<SchemeColors>; dark: Partial<SchemeColors> }> = {
   thanksgiving: thanksgivingColors,
   christmas: christmasColors,
+  newyear: newYearColors,
 };
 
 /** Each season's words (kicker, headline, greeting, quote), for code that picks by season. */
-export const seasonCopy = { thanksgiving, christmas } satisfies Record<Season, unknown>;
+export const seasonCopy = { thanksgiving, christmas, newyear: newYear } satisfies Record<Season, unknown>;

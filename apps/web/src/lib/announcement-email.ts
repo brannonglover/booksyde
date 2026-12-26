@@ -1,4 +1,4 @@
-import { christmas, colors, palette, seasonColors, seasonOn, thanksgiving } from "@booksyde/theme";
+import { christmas, colors, newYear, palette, seasonColors, seasonCopy, seasonOn, thanksgiving } from "@booksyde/theme";
 
 /*
  * A one-off note to every reader (a service notice, say), as HTML and plain
@@ -78,7 +78,7 @@ export function renderAnnouncement(note: Announcement, letter: AnnouncementLette
   const season = seasonOn(letter.date ?? new Date());
   const scheme = { ...colors.light, ...(season ? seasonColors[season].light : {}) };
   const stop = season === "thanksgiving" ? thanksgiving.rust : scheme.highlight;
-  const greeting = season === "christmas" ? christmas.greeting : season === "thanksgiving" ? thanksgiving.greeting : "Happy reading.";
+  const greeting = season ? seasonCopy[season].greeting : "Happy reading.";
 
   const track = (path: string) => {
     const url = `${letter.siteUrl}${path}`;
@@ -89,8 +89,8 @@ export function renderAnnouncement(note: Announcement, letter: AnnouncementLette
   const cta = note.cta ? { label: note.cta.label, url: track(note.cta.path) } : null;
 
   const launch = note.launch;
-  // The ribbon: holly red at Christmas, harvest rust at Thanksgiving, oxblood otherwise.
-  const ribbon = season === "christmas" ? christmas.ribbon : season === "thanksgiving" ? thanksgiving.rust : palette.oxblood;
+  // The ribbon: holly red at Christmas, harvest rust at Thanksgiving, midnight blue at New Year, oxblood otherwise.
+  const ribbon = season === "christmas" ? christmas.ribbon : season === "thanksgiving" ? thanksgiving.rust : season === "newyear" ? newYear.midnight : palette.oxblood;
   const gilt = palette.gilt;
   const cream = palette.cream;
 

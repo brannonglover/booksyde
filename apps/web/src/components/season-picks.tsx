@@ -7,7 +7,7 @@ import { getSeasonPicks } from "@/lib/season-picks";
 /**
  * December on the home page: this week's bestseller beside a Christmas book
  * readers are picking up. Rendered from mid-November to mid-January, but only
- * shown while it's December on the reader's clock (the `christmas:` variant).
+ * shown while it's Christmas (1 to 26 December) on the reader's clock (the `christmas:` variant).
  */
 export async function SeasonPicksSection() {
   const picks = await getSeasonPicks().catch(() => null);
