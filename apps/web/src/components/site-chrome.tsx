@@ -4,7 +4,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AccountMenu } from "@/components/account-menu";
-import { FireworkBurst, FireworksStrip } from "@/components/fireworks";
+import { ClinkingGlasses, FireworkBurst, FireworksStrip } from "@/components/fireworks";
 import { Garland, HollySprig } from "@/components/holly";
 import { LeafStrip, MapleLeaf } from "@/components/leaves";
 import { IdentifyReader } from "@/components/analytics";
@@ -82,8 +82,13 @@ export function SiteHeader({ showSearch = true }: { showSearch?: boolean }) {
           <div className="h-px bg-[#D9B25F]" />
         </div>
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
-          <Link href="/" className="text-[1.7rem] leading-none sm:text-3xl">
+          <Link href="/" className="flex items-center gap-2 text-[1.7rem] leading-none sm:gap-3 sm:text-3xl">
             <Wordmark />
+            {/* New Year: a toast beside the logo. Left out on phones too narrow
+                for it, which is sooner on pages with the search button. */}
+            <ClinkingGlasses
+              className={`hidden shrink-0 text-[2.1rem] text-text sm:text-[2.6rem] ${showSearch ? "min-[410px]:newyear:block" : "min-[360px]:newyear:block"}`}
+            />
           </Link>
           <nav className="flex items-center gap-0.5 text-sm font-semibold sm:gap-2">
             <Link

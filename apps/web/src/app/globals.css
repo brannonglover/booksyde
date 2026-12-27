@@ -78,6 +78,21 @@ body {
   }
 }
 
+/* Bubbles in New Year's glasses (components/fireworks.tsx: ClinkingGlasses). */
+@keyframes bubble {
+  0% {
+    opacity: 0;
+    transform: translateY(1px);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
 /* A faint vellum texture over everything, so the page feels like paper. */
 body::after {
   content: "";
