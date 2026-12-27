@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
+import { markVisitor } from "@/lib/visitor";
 
 export async function proxy(request: NextRequest) {
   // skipTrailingSlashRedirect keeps PostHog's /ingest/ paths intact, but it also lets
@@ -10,7 +11,9 @@ export async function proxy(request: NextRequest) {
     url.pathname = pathname.replace(/\/+$/, "") || "/";
     return NextResponse.redirect(url, 308);
   }
-  return updateSession(request);
+  const response = await updateSession(request);
+  markVisitor(request, response);
+  return response;
 }
 
 export const config = {

@@ -11,6 +11,7 @@ import { SUPPORT_EMAIL } from "@/lib/site";
  * What it reflects today:
  * - Supabase: accounts, profiles, reading activity, posts, and profile photos
  *   (the public "avatars" bucket).
+ * - A "been here before" cookie (lib/visitor.ts), so the bot check on search can skip readers.
  * - Supabase auth cookies on the website; theme and analytics id in localStorage.
  * - Sign-in: email codes, passwords, Sign in with Apple and Sign in with Google
  *   (name, email and photo only; Google's Limited Use wording is required for its review).
@@ -27,7 +28,7 @@ import { SUPPORT_EMAIL } from "@/lib/site";
  *   to the librarian (lib/tip-of-tongue.ts). No reader identity.
  */
 
-const LAST_UPDATED = "December 24, 2026";
+const LAST_UPDATED = "December 27, 2026";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
@@ -224,9 +225,10 @@ export default function PrivacyPage() {
 
         <Section title="Cookies">
           <p>
-            The website uses cookies to keep you signed in. It also keeps a few things in your browser’s storage: your
-            light or dark theme, and an identifier our analytics uses to count visits. If you came from one of our
-            Facebook or Instagram ads, Meta’s code also sets its own cookies. To switch analytics, Meta’s code and visit
+            The website uses cookies to keep you signed in, and one to remember that you’ve been here before, so our check
+            for bots doesn’t interrupt your searches. It also keeps a few things in your browser’s storage: your light
+            or dark theme, and an identifier our analytics uses to count visits. If you came from one of our Facebook or
+            Instagram ads, Meta’s code also sets its own cookies. To switch analytics, Meta’s code and visit
             recording off in your browser, visit{" "}
             <Link href="/?notrack" className="text-accent underline underline-offset-4">
               booksyde.co/?notrack
