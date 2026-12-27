@@ -255,6 +255,31 @@ export async function getEditionCovers(
   return rankEditionCovers(await fetchEditions(olid, init), workTitle, currentCover);
 }
 
+/**
+ * `getEditionCovers`, plus the ISBNs of the English editions Open Library has
+ * no cover for: often the e-book, which is the one publishers send Google Books
+ * full-size art for. An edition with no language on record counts as English
+ * only when its title is the work's.
+ */
+export async function getEditionCoversAndIsbns(
+  olid: string,
+  workTitle: string,
+  currentCover: number | null = null,
+  init?: RequestInit,
+): Promise<{ covers: EditionCover[]; coverlessIsbns: string[] }> {
+  const entries = await fetchEditions(olid, init);
+  const workIdentity = bookIdentity(workTitle);
+  const coverlessIsbns = entries.flatMap((e) => {
+    if (e.covers?.some((c) => c > 0)) return [];
+    const english = e.languages?.length
+      ? e.languages.some((l) => l.key === "/languages/eng")
+      : Boolean(e.title && bookIdentity(e.title) === workIdentity);
+    const isbn = english ? firstIsbn13([...(e.isbn_13 ?? []), ...(e.isbn_10 ?? [])]) : null;
+    return isbn ? [isbn] : [];
+  });
+  return { covers: rankEditionCovers(entries, workTitle, currentCover), coverlessIsbns };
+}
+
 function rankEditionCovers(entries: EditionDoc[], workTitle: string, currentCover: number | null) {
   const workIdentity = bookIdentity(workTitle);
   const seen = new Set<number>();

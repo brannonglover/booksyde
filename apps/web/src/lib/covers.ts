@@ -29,7 +29,13 @@ export const GOOD_HEIGHT = 400;
  * but is no sharper than Open Library's art. Only publisher-size art ends the Google
  * search early; a thumbnail stays in the running while the next ISBN is tried.
  */
-const PUBLISHER_HEIGHT = 1000;
+export const PUBLISHER_HEIGHT = 1000;
+/** ISBNs `pickCover` looks up on Google Books per work. */
+const GOOGLE_ISBNS = 2;
+/** Further ISBNs `findPublisherArt` looks up; each costs two calls of the day's Google quota. */
+const MORE_GOOGLE_ISBNS = 3;
+/** How alike two images must be (-1 to 1, see `coverLikeness`) to be the same cover design. */
+const SAME_DESIGN = 0.85;
 /** Average colour spread per channel; real covers score 15+, a blank or black frame ~1. */
 const MIN_CONTRAST = 8;
 /** Downloads per work, so one book can't stall an import. */
@@ -123,7 +129,7 @@ export async function pickCover({
   if (googleKey) {
     const tried = new Set<string>();
     for (const isbn of [...isbns, ...editions.map((e) => e.isbn13)]) {
-      if (!isbn || tried.has(isbn) || tried.size >= 2) continue;
+      if (!isbn || tried.has(isbn) || tried.size >= GOOGLE_ISBNS) continue;
       tried.add(isbn);
       // A failed lookup (quota, network) just means we fall through to Open Library.
       const urls = await getGoogleBooksCovers(isbn, googleKey, init).catch((e: unknown) => {
@@ -142,4 +148,75 @@ export async function pickCover({
     if (await consider(openLibraryCoverUrl(coverId), "open_library")) return best;
   }
   return best;
+}
+
+/** An image as a small grey thumbnail with its brightness and contrast evened out, or null if it can't be read. */
+async function fingerprint(url: string, init?: RequestInit): Promise<number[] | null> {
+  try {
+    const res = await fetch(url, { ...init, signal: AbortSignal.timeout(10_000) });
+    if (!res.ok) return null;
+    const grey = await sharp(Buffer.from(await res.arrayBuffer()))
+      .removeAlpha()
+      .greyscale()
+      .resize(24, 36, { fit: "fill" })
+      .raw()
+      .toBuffer();
+    const mean = grey.reduce((sum, v) => sum + v, 0) / grey.length;
+    const spread = Math.sqrt(grey.reduce((sum, v) => sum + (v - mean) ** 2, 0));
+    return spread ? Array.from(grey, (v) => (v - mean) / spread) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** How alike two covers look, from -1 to 1 (the same design at any size, or in a darker scan, is close to 1). Null if either can't be read. */
+export async function coverLikeness(a: string, b: string, init?: RequestInit): Promise<number | null> {
+  const [x, y] = await Promise.all([fingerprint(a, init), fingerprint(b, init)]);
+  return x && y ? x.reduce((sum, v, i) => sum + v * y[i], 0) : null;
+}
+
+/**
+ * Publisher-size art for a cover we only have small: tries the ISBNs `pickCover`
+ * didn't get to, including editions Open Library has no cover for. Another
+ * edition can have a different design, so only one that looks like `like` is
+ * returned; with no `like`, the first that passes the checks.
+ */
+export async function findPublisherArt({
+  isbns,
+  editions,
+  coverlessIsbns,
+  like,
+  googleKey,
+  init,
+  onGoogleError,
+}: {
+  /** The same `isbns` and `editions` given to `pickCover`, so its lookups aren't repeated. */
+  isbns: (string | null | undefined)[];
+  editions: EditionCover[];
+  coverlessIsbns: string[];
+  like: string | null;
+  googleKey: string;
+  init?: RequestInit;
+  onGoogleError?: (error: unknown) => void;
+}): Promise<PickedCover | null> {
+  const known = [...new Set([...isbns, ...editions.map((e) => e.isbn13)].filter((i): i is string => Boolean(i)))];
+  const tried = known.slice(0, GOOGLE_ISBNS);
+  const rest = [...new Set([...coverlessIsbns, ...known])].filter((i) => !tried.includes(i));
+  for (const isbn of rest.slice(0, MORE_GOOGLE_ISBNS)) {
+    let urls: string[];
+    try {
+      urls = await getGoogleBooksCovers(isbn, googleKey, init);
+    } catch (e) {
+      onGoogleError?.(e);
+      return null;
+    }
+    // The largest size can 404 on some volumes; the next one down is still fine.
+    for (const url of urls.slice(0, 2)) {
+      const check = await inspectCover(url, init);
+      if (!check.ok || check.height < PUBLISHER_HEIGHT) continue;
+      if (like && ((await coverLikeness(like, url, init)) ?? 0) < SAME_DESIGN) break;
+      return { url, source: "google_books", width: check.width, height: check.height };
+    }
+  }
+  return null;
 }

@@ -1,7 +1,7 @@
 import "server-only";
 
-import { createBooksydeClient, type EditionCover, getEditionCovers } from "@booksyde/shared";
-import { type CoverSource, GOOD_HEIGHT, inspectCover, pickCover } from "./covers";
+import { createBooksydeClient, getEditionCoversAndIsbns } from "@booksyde/shared";
+import { type CoverSource, findPublisherArt, GOOD_HEIGHT, inspectCover, pickCover, PUBLISHER_HEIGHT } from "./covers";
 import { supabaseUrl } from "./supabase/env";
 
 /*
@@ -13,7 +13,8 @@ import { supabaseUrl } from "./supabase/env";
  *
  * It only ever upgrades: the publisher's art from Google Books when it checks
  * out and is at least as big, or, for a cover too small to look sharp, a clearly larger one from
- * another Open Library edition. It never
+ * another Open Library edition. A cover that's still only a thumbnail is swapped for full-size art
+ * from any English edition, as long as it's the same design. It never
  * clears a cover or touches a hand-picked one (cover_source 'manual'), and a
  * pale, minimal design that the checks call "blank" is only replaced by the
  * publisher's own art.
@@ -92,21 +93,22 @@ export async function refreshCovers({
     }
 
     const currentId = Number(work.cover_url?.match(/covers\.openlibrary\.org\/b\/id\/(\d+)-/)?.[1]) || null;
-    const editions: EditionCover[] = work.open_library_id
-      ? await getEditionCovers(work.open_library_id, work.title, currentId, init).catch(() => [])
-      : [];
-    const picked = await pickCover({
-      isbns: work.editions.map((e) => e.isbn_13),
+    const { covers: editions, coverlessIsbns } = work.open_library_id
+      ? await getEditionCoversAndIsbns(work.open_library_id, work.title, currentId, init)
+      : { covers: [], coverlessIsbns: [] };
+    const isbns = work.editions.map((e) => e.isbn_13);
+    const onGoogleError = (e: unknown) => {
+      if (isQuota(e)) googleRefused = true;
+    };
+    let picked = await pickCover({
+      isbns,
       editions,
       googleKey,
       init,
-      onGoogleError: (e) => {
-        if (isQuota(e)) googleRefused = true;
-      },
+      onGoogleError,
     });
     // Not judged without Google: the caller waits and tries again.
     if (googleRefused) return "google refused";
-    refusedInARow = 0;
 
     let better = false;
     if (picked && picked.url !== work.cover_url) {
@@ -121,6 +123,19 @@ export async function refreshCovers({
           (current.height < GOOD_HEIGHT && picked.height >= current.height * MUCH_BIGGER);
       }
     }
+
+    // Whatever the book ends up with, if it's still small, look for the same design at full size.
+    const settled = better ? picked : current?.ok ? { url: work.cover_url, height: current.height } : null;
+    // A "blank" cover is a real, pale design that stays unless the publisher's art turned up above.
+    if (googleKey && (settled?.height ?? 0) < PUBLISHER_HEIGHT && (better || !current || current.ok)) {
+      const art = await findPublisherArt({ isbns, editions, coverlessIsbns, like: settled?.url ?? null, googleKey, init, onGoogleError });
+      if (googleRefused) return "google refused";
+      if (art) {
+        picked = art;
+        better = true;
+      }
+    }
+    refusedInARow = 0;
 
     const now = new Date().toISOString();
     if (better && picked) {
