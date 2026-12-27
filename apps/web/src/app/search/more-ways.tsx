@@ -1,6 +1,6 @@
 "use client";
 
-import { AnalyticsEvent, LIBRARIAN_PAUSE_MS, looksLikeDescription, type TipSuggestion } from "@booksyde/shared";
+import { AnalyticsEvent, LIBRARIAN_PAUSE_MS, looksLikeDescription, type TipKind, type TipSuggestion, wishFor } from "@booksyde/shared";
 import Link from "next/link";
 import { useActionState, useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
@@ -11,7 +11,8 @@ import { RequestSlip } from "./request-slip";
 
 /*
  * What a reader can do when the book isn't here or on Open Library: have our
- * librarian guess it from their description (the search itself), or place a
+ * librarian guess it from their description (the search itself), or recommend
+ * something when that's what they asked for, or place a
  * hold and we'll keep looking and write when it turns up.
  */
 
@@ -72,15 +73,18 @@ export function MoreWays({ q, signedIn, headline }: { q: string; signedIn: boole
 
 /* ------------------------------------------------------ Ask the librarian */
 
-type Answer = { status: "idle" } | { status: "asking" } | { status: "sign-in" } | { status: "error"; error: string } | { status: "answered"; suggestions: TipSuggestion[] };
+type Answer = { status: "idle" } | { status: "asking" } | { status: "sign-in" } | { status: "error"; error: string } | { status: "answered"; kind: TipKind; suggestions: TipSuggestion[] };
 
 /**
  * Puts the search to our librarian (Claude). With `automatic` it asks by
  * itself once the reader stops typing; otherwise it's one tap, for when search
- * found books but not the right one. Render it with `key={q}`: a new search is
- * a new question.
+ * found books but not the right one. `tags` are the moods or
+ * genres picked. Render it with a key of both: a new search is a new question.
  */
-export function Librarian({ q, signedIn, automatic }: { q: string; signedIn: boolean; automatic: boolean }) {
+export function Librarian({ q, tags, signedIn, automatic }: { q: string; tags: string[]; signedIn: boolean; automatic: boolean }) {
+  const picked = tags.join(",");
+  // What it looks like until she says.
+  const looksLike: TipKind = wishFor(q) ? "wanting" : "remembering";
   const [answer, setAnswer] = useState<Answer>({ status: automatic ? "asking" : "idle" });
   const asking = useRef<AbortController | null>(null);
 
@@ -93,21 +97,28 @@ export function Librarian({ q, signedIn, automatic }: { q: string; signedIn: boo
       const res = await fetch("/api/tip-of-tongue", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ description: q }),
+        body: JSON.stringify({ description: q, tags: picked ? picked.split(",") : [] }),
         signal: controller.signal,
       });
-      const json = (await res.json().catch(() => ({}))) as { suggestions?: TipSuggestion[]; error?: string };
+      const json = (await res.json().catch(() => ({}))) as { kind?: TipKind; suggestions?: TipSuggestion[]; error?: string };
       if (res.status === 401) next = { status: "sign-in" };
       else if (!res.ok || !json.suggestions) next = { status: "error", error: json.error ?? "Our librarian is stumped right now. Try again in a moment." };
       else {
-        next = { status: "answered", suggestions: json.suggestions };
-        captureEvent(AnalyticsEvent.LibrarianAnswered, { query: q, automatic, suggestions: json.suggestions.length });
+        const kind = json.kind ?? looksLike;
+        next = { status: "answered", kind, suggestions: json.suggestions };
+        captureEvent(AnalyticsEvent.LibrarianAnswered, {
+          query: q,
+          tags: picked ? picked.split(",") : [],
+          automatic,
+          kind,
+          suggestions: json.suggestions.length,
+        });
       }
     } catch {
       next = { status: "error", error: "We couldn’t reach the librarian. Check your connection and try again." };
     }
     if (!controller.signal.aborted) setAnswer(next);
-  }, [q, automatic]);
+  }, [q, picked, looksLike, automatic]);
 
   useEffect(() => {
     // Results follow keystrokes; wait for a pause so half a sentence isn't asked.
@@ -129,7 +140,7 @@ export function Librarian({ q, signedIn, automatic }: { q: string; signedIn: boo
         <p className="min-w-0 text-sm text-muted">
           <span className="font-display text-2xl leading-tight text-text">Not it?</span>
           <br />
-          If you were describing a book, our AI librarian can guess which one.
+          Describing a book, or after something to read? Our AI librarian can guess which one, or recommend a few.
         </p>
         <button type="button" onClick={askNow} className={primary}>
           Ask the librarian
@@ -138,9 +149,14 @@ export function Librarian({ q, signedIn, automatic }: { q: string; signedIn: boo
     );
   }
 
+  const wanting = (answer.status === "answered" ? answer.kind : looksLike) === "wanting";
+  const willDo = wanting ? "will pick some for you." : "will take a guess.";
+
   return (
     <section aria-labelledby="librarian" className={automatic ? "" : "mt-12"}>
-      <p className="text-xs font-semibold uppercase tracking-[0.25em] text-muted">Sounds like you’re describing a book</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.25em] text-muted">
+        {wanting ? "Sounds like you’re after something to read" : "Sounds like you’re describing a book"}
+      </p>
       <h2 id="librarian" className="mt-2 font-display text-4xl leading-none sm:text-5xl">
         Ask the <em className="text-accent">librarian</em>
       </h2>
@@ -151,7 +167,7 @@ export function Librarian({ q, signedIn, automatic }: { q: string; signedIn: boo
             Asking the librarian… this can take a few seconds.
           </p>
         ) : answer.status === "sign-in" ? (
-          <SignInNote q={q} what={signedIn ? "again and our librarian will take a guess." : "and our librarian will take a guess."} />
+          <SignInNote q={q} what={`${signedIn ? "again " : ""}and our librarian ${willDo}`} />
         ) : answer.status === "error" ? (
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <p className="text-sm text-accent">{answer.error}</p>
@@ -160,25 +176,28 @@ export function Librarian({ q, signedIn, automatic }: { q: string; signedIn: boo
             </button>
           </div>
         ) : (
-          <Suggestions suggestions={answer.suggestions} signedIn={signedIn} q={q} />
+          <Suggestions kind={answer.kind} suggestions={answer.suggestions} signedIn={signedIn} q={q} />
         )}
       </div>
     </section>
   );
 }
 
-function Suggestions({ suggestions, signedIn, q }: { suggestions: TipSuggestion[]; signedIn: boolean; q: string }) {
+function Suggestions({ kind, suggestions, signedIn, q }: { kind: TipKind; suggestions: TipSuggestion[]; signedIn: boolean; q: string }) {
+  const wanting = kind === "wanting";
   if (suggestions.length === 0) {
     return (
       <p className="mt-6 rounded-xl border border-dashed border-border p-4 text-sm text-muted">
-        Nothing comes to mind from that. Add a detail or two to your search (a character’s name, where it’s set, roughly when you read it).
+        Nothing comes to mind from that. Add a detail or two to your search (
+        {wanting ? "a genre, a mood, a book you loved" : "a character’s name, where it’s set, roughly when you read it"}).
       </p>
     );
   }
   return (
     <div className="mt-6">
       <p className="text-sm font-semibold">
-        Could it be… <span className="font-normal text-muted">(guesses by AI)</span>
+        {wanting ? "You might like… " : "Could it be… "}
+        <span className="font-normal text-muted">{wanting ? "(picked by AI)" : "(guesses by AI)"}</span>
       </p>
       <ol className="mt-3 grid grid-cols-1 gap-x-4 gap-y-6 md:grid-cols-2">
         {suggestions.map((s) => (
@@ -189,7 +208,7 @@ function Suggestions({ suggestions, signedIn, q }: { suggestions: TipSuggestion[
               <UncataloguedGuess suggestion={s} signedIn={signedIn} q={q} />
             )}
             <p className="px-1 text-sm text-muted">
-              <Confidence level={s.confidence} /> {s.why}
+              {wanting ? null : <Confidence level={s.confidence} />} {s.why}
             </p>
           </li>
         ))}
@@ -305,7 +324,7 @@ function HoldSlip({ q, signedIn }: { q: string; signedIn: boolean }) {
       </div>
       <label className="flex flex-col gap-1 text-sm font-medium">
         Title
-        <input name="title" required maxLength={300} defaultValue={isbnish || looksLikeDescription(q) ? "" : q} className={field} />
+        <input name="title" required maxLength={300} defaultValue={isbnish || looksLikeDescription(q) || wishFor(q) ? "" : q} className={field} />
       </label>
       <label className="flex flex-col gap-1 text-sm font-medium">
         Author

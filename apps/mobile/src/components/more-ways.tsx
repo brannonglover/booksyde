@@ -1,4 +1,4 @@
-import { AnalyticsEvent, holdInputSchema, LIBRARIAN_PAUSE_MS, looksLikeDescription, type OpenLibraryBook, type TipSuggestion } from '@booksyde/shared';
+import { AnalyticsEvent, holdInputSchema, LIBRARIAN_PAUSE_MS, looksLikeDescription, type OpenLibraryBook, type TipKind, type TipSuggestion, wishFor } from '@booksyde/shared';
 import { palette, radii, spacing } from '@booksyde/theme';
 import { Link } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -14,7 +14,8 @@ import { webUrl } from '@/lib/web-url';
 
 /*
  * When the book isn't here or on Open Library: our librarian guesses it from
- * the reader's description (the search itself), or they place a hold and we
+ * the reader's description (the search itself), or recommends something when
+ * that's what they asked for, or they place a hold and we
  * keep looking and email when it turns up. Both go through the website (/api/tip-of-tongue, /api/holds),
  * signed in with the reader's own access token. The web search page has the same.
  */
@@ -108,26 +109,41 @@ function Field(props: React.ComponentProps<typeof TextInput> & { label: string }
 
 /* ------------------------------------------------------ Ask the librarian */
 
-type Answer = { status: 'idle' } | { status: 'asking' } | { status: 'sign-in' } | { status: 'error'; error: string } | { status: 'answered'; suggestions: TipSuggestion[] };
+type Answer = { status: 'idle' } | { status: 'asking' } | { status: 'sign-in' } | { status: 'error'; error: string } | { status: 'answered'; kind: TipKind; suggestions: TipSuggestion[] };
 
 /**
  * Puts the search to our librarian (Claude). With `automatic` it asks by
  * itself once the reader stops typing; otherwise it's one tap, for when search
- * found books but not the right one. Render it with `key={term}`: a new search
- * is a new question.
+ * found books but not the right one. `tags` are the
+ * moods or genres picked. Render it with a key of both: a new search is a new question.
  */
-export function Librarian({ term, automatic }: { term: string; automatic: boolean }) {
+export function Librarian({ term, tags, automatic }: { term: string; tags: string[]; automatic: boolean }) {
+  const picked = tags.join(',');
+  // What it looks like until she says.
+  const looksLike: TipKind = wishFor(term) ? 'wanting' : 'remembering';
   const theme = useTheme();
   const [answer, setAnswer] = useState<Answer>({ status: automatic ? 'asking' : 'idle' });
   const gone = useRef(false);
 
   const ask = useCallback(async () => {
-    const result = await callWeb<{ suggestions: TipSuggestion[] }>('/api/tip-of-tongue', { description: term }, { signedOutToo: true });
+    const result = await callWeb<{ kind?: TipKind; suggestions: TipSuggestion[] }>(
+      '/api/tip-of-tongue',
+      { description: term, tags: picked ? picked.split(',') : [] },
+      { signedOutToo: true },
+    );
     if (gone.current) return;
     if (!result.ok) return setAnswer(result.status === 401 ? { status: 'sign-in' } : { status: 'error', error: result.error });
-    setAnswer({ status: 'answered', suggestions: result.data.suggestions });
-    capture(AnalyticsEvent.LibrarianAnswered, { query: term, automatic, suggestions: result.data.suggestions.length });
-  }, [term, automatic]);
+    // A website from before it could recommend doesn't say.
+    const kind = result.data.kind ?? looksLike;
+    setAnswer({ status: 'answered', kind, suggestions: result.data.suggestions });
+    capture(AnalyticsEvent.LibrarianAnswered, {
+      query: term,
+      tags: picked ? picked.split(',') : [],
+      automatic,
+      kind,
+      suggestions: result.data.suggestions.length,
+    });
+  }, [term, picked, looksLike, automatic]);
 
   useEffect(() => {
     gone.current = false;
@@ -149,17 +165,21 @@ export function Librarian({ term, automatic }: { term: string; automatic: boolea
       <View style={[styles.card, { borderColor: theme.border, backgroundColor: theme.backgroundElement, alignItems: 'flex-start' }]}>
         <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.cardTitle, { color: theme.text }]}>Not it?</Text>
         <Text style={{ color: theme.textSecondary, fontSize: 14, lineHeight: 20 }}>
-          If you were describing a book, our AI librarian can guess which one.
+          Describing a book, or after something to read? Our AI librarian can guess which one, or recommend a few.
         </Text>
         <PrimaryButton label="Ask the librarian" busyLabel="Asking…" busy={false} onPress={askNow} />
       </View>
     );
   }
 
+  const wanting = (answer.status === 'answered' ? answer.kind : looksLike) === 'wanting';
+
   return (
     <View style={{ gap: spacing[4] }}>
       <View style={{ gap: spacing[1] }}>
-        <Text style={[styles.kicker, { color: theme.textSecondary }]}>SOUNDS LIKE YOU’RE DESCRIBING A BOOK</Text>
+        <Text style={[styles.kicker, { color: theme.textSecondary }]}>
+          {wanting ? 'SOUNDS LIKE YOU’RE AFTER SOMETHING TO READ' : 'SOUNDS LIKE YOU’RE DESCRIBING A BOOK'}
+        </Text>
         <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.heading, { color: theme.text }]}>
           Ask the <Text style={{ fontFamily: DisplayFonts.italic, color: theme.accent }}>librarian</Text>
         </Text>
@@ -170,7 +190,7 @@ export function Librarian({ term, automatic }: { term: string; automatic: boolea
           <Text style={{ flex: 1, color: theme.textSecondary, fontSize: 15 }}>Asking the librarian… this can take a few seconds.</Text>
         </View>
       ) : answer.status === 'sign-in' ? (
-        <SignInNote what="and our librarian will take a guess." />
+        <SignInNote what={wanting ? 'and our librarian will pick some for you.' : 'and our librarian will take a guess.'} />
       ) : answer.status === 'error' ? (
         <View style={{ gap: spacing[2], alignItems: 'flex-start' }}>
           <Text style={{ color: theme.accent, fontSize: 14 }}>{answer.error}</Text>
@@ -178,20 +198,23 @@ export function Librarian({ term, automatic }: { term: string; automatic: boolea
         </View>
       ) : answer.suggestions.length === 0 ? (
         <Text style={{ color: theme.textSecondary, fontSize: 14, lineHeight: 20 }}>
-          Nothing comes to mind from that. Add a detail or two to your search (a character’s name, where it’s set, roughly when you read it).
+          Nothing comes to mind from that. Add a detail or two to your search ({wanting ? 'a genre, a mood, a book you loved' : 'a character’s name, where it’s set, roughly when you read it'}).
         </Text>
       ) : (
         <>
           <Text style={{ color: theme.text, fontWeight: '700' }}>
-            Could it be… <Text style={{ color: theme.textSecondary, fontWeight: '400' }}>(guesses by AI)</Text>
+            {wanting ? 'You might like… ' : 'Could it be… '}
+            <Text style={{ color: theme.textSecondary, fontWeight: '400' }}>{wanting ? '(picked by AI)' : '(guesses by AI)'}</Text>
           </Text>
           {answer.suggestions.map((s) => (
             <View key={`${s.title}|${s.author}`} style={{ gap: spacing[2] }}>
               {s.olid || s.workId ? <RequestSlip book={asSlip(s)} /> : <UncataloguedGuess suggestion={s} />}
               <Text style={{ color: theme.textSecondary, fontSize: 14, lineHeight: 20 }}>
-                <Text style={{ fontWeight: '700', color: s.confidence === 'high' ? theme.accent : theme.text }}>
-                  {s.confidence === 'high' ? 'Strong match · ' : s.confidence === 'medium' ? 'Good fit · ' : 'A guess · '}
-                </Text>
+                {wanting ? null : (
+                  <Text style={{ fontWeight: '700', color: s.confidence === 'high' ? theme.accent : theme.text }}>
+                    {s.confidence === 'high' ? 'Strong match · ' : s.confidence === 'medium' ? 'Good fit · ' : 'A guess · '}
+                  </Text>
+                )}
                 {s.why}
               </Text>
             </View>
@@ -263,7 +286,7 @@ function UncataloguedGuess({ suggestion: s }: { suggestion: TipSuggestion }) {
 function HoldSlip({ term, signedIn }: { term: string; signedIn: boolean }) {
   const theme = useTheme();
   const isbnish = /^[\d\s-]{10,17}[\dXx]?$/.test(term.trim());
-  const [title, setTitle] = useState(isbnish || looksLikeDescription(term) ? '' : term);
+  const [title, setTitle] = useState(isbnish || looksLikeDescription(term) || wishFor(term) ? '' : term);
   const [author, setAuthor] = useState('');
   const [isbn, setIsbn] = useState(isbnish ? term : '');
   const [busy, setBusy] = useState(false);

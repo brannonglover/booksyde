@@ -213,8 +213,9 @@ export default function PrivacyPage() {
             </li>
             <li>
               <strong>Anthropic</strong> helps suggest a book’s starting moods from its description, and answers when you
-              ask our librarian. If you’re signed in and a search reads like a description of a book we can’t find, the
-              librarian is asked automatically. Anthropic sees the words you searched for, not who you are.
+              ask our librarian. If you’re signed in and a search describes a book we can’t find, or the kind of book
+              you’d like, the librarian is asked automatically. Anthropic sees the words you searched for and any mood or
+              genre you picked, not who you are.
             </li>
           </ul>
           <p>

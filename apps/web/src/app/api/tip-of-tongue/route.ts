@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { askTip } from "@/lib/tip-of-tongue";
 
 /*
- * POST { description } → { suggestions }: "Ask the librarian", for the search
+ * POST { description, tags? } → { kind, suggestions }: "Ask the librarian", for the search
  * page and the iPhone app (see lib/tip-of-tongue.ts). The app sends
  * `Authorization: Bearer <supabase access token>`; the page has its session
  * cookie. Signed out, a description we've answered before still gets its
@@ -30,9 +30,9 @@ export async function POST(request: Request) {
   }
   const token = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
   const userId = token ? await userIdForAccessToken(token) : await sessionUserId();
-  const result = await askTip(userId, parsed.data.description);
+  const result = await askTip(userId, parsed.data.description, parsed.data.tags);
   if (!result.ok) return Response.json({ error: result.error }, { status: result.status, headers: cors });
-  return Response.json({ suggestions: result.suggestions }, { headers: cors });
+  return Response.json({ kind: result.kind, suggestions: result.suggestions }, { headers: cors });
 }
 
 async function sessionUserId() {

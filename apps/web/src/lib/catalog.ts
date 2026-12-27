@@ -13,6 +13,7 @@ import {
   getRatingDistribution,
   getSeriesShelf,
   getShelfCounts,
+  getWishBooks,
   getWork,
   getWiderStacksPicks as getWiderStacksPicksFor,
   getWorkReviews,
@@ -199,6 +200,14 @@ export async function searchEverything(q: string, tags: string[]) {
     q ? searchReaders(client, q) : [],
   ]);
   return { books, authors, readers };
+}
+
+/** Books for a reader who says how they'd like one to feel (see getWishBooks in @booksyde/shared). */
+export async function getWishShelf(tags: string[]) {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("catalog-drawers", "catalog-search");
+  return getWishBooks(publicClient(), tags);
 }
 
 /** The subject drawers (moods, genres, tropes…) and how full each one is. */

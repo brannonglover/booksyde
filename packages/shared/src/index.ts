@@ -8,6 +8,7 @@ export * from "./utils/isbn";
 export * from "./utils/bookshop";
 export * from "./utils/format";
 export * from "./utils/vibe";
+export * from "./utils/wish";
 export * from "./queries/auth";
 export * from "./schemas/auth";
 export * from "./queries/profile";

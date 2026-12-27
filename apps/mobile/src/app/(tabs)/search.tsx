@@ -8,11 +8,13 @@ import {
   canAskLibrarian,
   getBrowseDrawers,
   getTagDrawers,
+  getWishBooks,
   heldAlready,
   lifeYears,
   logSearchMiss,
   describesBook,
   LIBRARIAN_STACKS_WAIT_MS,
+  maybeForLibrarian,
   namedInStacks,
   namesExactly,
   searchAuthors,
@@ -22,6 +24,8 @@ import {
   seriesLabel,
   tagBlurbs,
   type WiderStacksBook,
+  wishFor,
+  wishTitle,
 } from '@booksyde/shared';
 import { genreColor, mixHex, palette, radii, spacing } from '@booksyde/theme';
 import { Image } from 'expo-image';
@@ -47,6 +51,7 @@ import { Grid } from '@/components/grid';
 import { useBreakpoint, useColumns } from '@/hooks/use-breakpoint';
 import { useTheme } from '@/hooks/use-theme';
 import { AnalyticsEvent, capture as captureEvent } from '@/lib/analytics';
+import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { webUrl } from '@/lib/web-url';
 
@@ -96,6 +101,7 @@ function parseTags(raw: string | string[] | undefined) {
 export default function SearchScreen() {
   const theme = useTheme();
   const quick = useQuickShelf();
+  const { session } = useSession();
   const router = useRouter();
   const scheme = useColorScheme();
   const insets = useSafeAreaInsets();
@@ -175,10 +181,12 @@ export default function SearchScreen() {
   }, [results]);
 
   // The wider stacks (Open Library and Google Books) for books we don't hold yet: plain text searches only.
+  // With a mood or genre picked they're only asked whether a search for the librarian names a book.
   const [stacks, setStacks] = useState<{ term: string; books: WiderStacksBook[] | null } | null>(null);
   const stacksWanted = term.length >= 2 && tags.length === 0;
+  const stacksAsked = stacksWanted || maybeForLibrarian(term);
   useEffect(() => {
-    if (!stacksWanted) return;
+    if (!stacksAsked) return;
     const abort = new AbortController();
     const timer = setTimeout(() => {
       void askStacks(term, abort.signal).then((books) => !abort.signal.aborted && setStacks({ term, books }));
@@ -187,41 +195,56 @@ export default function SearchScreen() {
       abort.abort();
       clearTimeout(timer);
     };
-  }, [term, stacksWanted]);
-  const stacksNow = stacksWanted && stacks?.term === term ? stacks : null;
+  }, [term, stacksAsked]);
+  const stacksNow = stacksAsked && stacks?.term === term ? stacks : null;
   // The book named goes first wherever it is: ours, then the wider stacks', then our looser matches (as on the website).
   const onFile = (results?.books ?? []).map((b) => ({ title: b.title, authors: authorNames(b) }));
   const namedOurs = stacksWanted ? (results?.books ?? []).filter((_, i) => namesExactly(term, onFile[i])) : [];
   const otherOurs = (results?.books ?? []).filter((b) => !namedOurs.includes(b));
   const namedStacks = results?.books.length ? namedInStacks(term, stacksNow?.books ?? [], onFile) : [];
-  // Maybe the plot of a book: the wider stacks have a moment to know it by name, and if they
+  // Maybe the plot of a book, or the kind wanted: the wider stacks have a moment to know it by name, and if they
   // don't the librarian goes first, above "no cards" and loose matches (as on the website).
   const maybeDescribing =
     !!results &&
     !results.error &&
-    stacksWanted &&
     describesBook(term, [
       ...results.books.map((b) => ({ title: b.title, authors: authorNames(b), series: bookSeries(b)?.name })),
       ...results.authors.map((a) => ({ title: '', authors: [a.name] })),
     ]);
   // Settled once per search, so an answer under way isn't lost when slow stacks turn up.
-  const [verdict, setVerdict] = useState<{ term: string; describing: boolean } | null>(null);
-  if (maybeDescribing && stacksNow && verdict?.term !== term) {
-    setVerdict({ term, describing: describesBook(term, (stacksNow.books ?? []).map((b) => ({ title: b.title, authors: b.authors.map((a) => a.name) }))) });
+  const [verdict, setVerdict] = useState<{ key: string; describing: boolean } | null>(null);
+  if (maybeDescribing && stacksNow && verdict?.key !== key) {
+    setVerdict({ key, describing: describesBook(term, (stacksNow.books ?? []).map((b) => ({ title: b.title, authors: b.authors.map((a) => a.name) }))) });
   }
   useEffect(() => {
     if (!maybeDescribing) return;
-    const timer = setTimeout(() => setVerdict((v) => (v?.term === term ? v : { term, describing: true })), LIBRARIAN_STACKS_WAIT_MS);
+    const timer = setTimeout(() => setVerdict((v) => (v?.key === key ? v : { key, describing: true })), LIBRARIAN_STACKS_WAIT_MS);
     return () => clearTimeout(timer);
-  }, [term, maybeDescribing]);
-  const settled = verdict?.term === term ? verdict : null;
+  }, [key, maybeDescribing]);
+  const settled = verdict?.key === key ? verdict : null;
   const describing = maybeDescribing && !!settled?.describing;
   const listening = maybeDescribing && !settled;
   const askButton =
-    results && !results.error && stacksNow && !describing && !listening && canAskLibrarian(term) ? (
-      <Librarian key={`librarian-${term}`} term={term} automatic={false} />
+    results && !results.error && (stacksNow || !stacksWanted) && !describing && !listening && canAskLibrarian(term) ? (
+      <Librarian key={`librarian-${key}`} term={term} tags={tags} automatic={false} />
     ) : null;
   const tagName = (slug: string) => drawers.find((d) => d.slug === slug)?.name ?? slug;
+  // When it's the kind of book wanted, a shelf of ours that fits goes with the librarian: above
+  // her for a visitor who'd have to sign in to ask, below her otherwise (as on the website).
+  const wish = describing ? wishFor(term, tags) : null;
+  const wishShelf = wish?.tags.length ? (
+    <WishShelf
+      key={`wish-${wish.tags.join(',')}`}
+      tags={wish.tags}
+      tagName={tagName}
+      columns={bookColumns}
+      onLongPress={quick.open}
+      onMore={(slugs) => {
+        setQ('');
+        setTags(slugs);
+      }}
+    />
+  ) : null;
   // One chip at a time: tapping a chip swaps it in; tapping the chosen one clears it.
   const toggleTag = (slug: string) => setTags((t) => (t.includes(slug) ? t.filter((x) => x !== slug) : [slug]));
 
@@ -348,27 +371,31 @@ export default function SearchScreen() {
             </View>
           ) : (
             <View style={{ gap: spacing[6] }}>
-              {describing ? <Librarian key={`librarian-${term}`} term={term} automatic /> : null}
+              {describing && !session ? wishShelf : null}
+              {describing && canAskLibrarian(term) ? <Librarian key={`librarian-${key}`} term={term} tags={tags} automatic /> : null}
+              {describing && session ? wishShelf : null}
 
-              {/* Under the librarian, "No cards" and chips with nothing to narrow only get in the way. */}
-              {describing && !results?.books.length ? null : (
+              {/* Under the librarian, "No cards" and chips with nothing to narrow only get in the way; a picked one stays, to clear. */}
+              {describing && !results?.books.length && !tags.length ? null : (
                 <View style={[styles.summary, { borderBottomColor: theme.border }]}>
-                  <Text style={[styles.summaryText, { color: theme.textSecondary }]}>
-                    {results
-                      ? `${[
-                          results.books.length ? `${results.books.length} ${results.books.length === 1 ? 'CARD' : 'CARDS'}` : 'NO CARDS',
-                          results.readers.length ? `${results.readers.length} ${results.readers.length === 1 ? 'READER' : 'READERS'}` : null,
-                          results.authors.length ? `${results.authors.length} ${results.authors.length === 1 ? 'AUTHOR' : 'AUTHORS'}` : null,
-                        ]
+                  {describing && !results?.books.length ? null : (
+                    <Text style={[styles.summaryText, { color: theme.textSecondary }]}>
+                      {results
+                        ? `${[
+                            results.books.length ? `${results.books.length} ${results.books.length === 1 ? 'CARD' : 'CARDS'}` : 'NO CARDS',
+                            results.readers.length ? `${results.readers.length} ${results.readers.length === 1 ? 'READER' : 'READERS'}` : null,
+                            results.authors.length ? `${results.authors.length} ${results.authors.length === 1 ? 'AUTHOR' : 'AUTHORS'}` : null,
+                          ]
+                            .filter(Boolean)
+                            .join(', ')} FILED UNDER `
+                        : 'LEAFING THROUGH THE DRAWERS… '}
+                      <Text style={{ color: theme.text }}>
+                        {[term ? `“${term.toUpperCase()}”` : null, ...tags.map((t) => tagName(t).toUpperCase())]
                           .filter(Boolean)
-                          .join(', ')} FILED UNDER `
-                      : 'LEAFING THROUGH THE DRAWERS… '}
-                    <Text style={{ color: theme.text }}>
-                      {[term ? `“${term.toUpperCase()}”` : null, ...tags.map((t) => tagName(t).toUpperCase())]
-                        .filter(Boolean)
-                        .join(' + ')}
+                          .join(' + ')}
+                      </Text>
                     </Text>
-                  </Text>
+                  )}
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
                     {drawers
                       .filter((d) => (d.kind === 'mood' || d.kind === 'genre') && (d.works > 0 || tags.includes(d.slug)))
@@ -398,6 +425,11 @@ export default function SearchScreen() {
                         );
                       })}
                   </ScrollView>
+                  {describing && !results?.books.length ? (
+                    <Pressable onPress={() => setTags([])} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'flex-start' }}>
+                      <Text style={{ color: theme.accent, fontWeight: '700', fontSize: 15 }}>Search for this without the filter</Text>
+                    </Pressable>
+                  ) : null}
                 </View>
               )}
 
@@ -405,7 +437,7 @@ export default function SearchScreen() {
                 <ActivityIndicator color={theme.accent} style={{ marginTop: spacing[6] }} />
               ) : results.books.length + results.authors.length + results.readers.length === 0 ? (
                 // Plain text searches go straight to the wider stacks, which show the empty card if they come up dry.
-                stacksWanted && !results.error ? null : <EmptyDrawer
+                (stacksWanted || describing) && !results.error ? null : <EmptyDrawer
                   term={term}
                   error={results.error}
                   onClear={() => (tags.length ? setTags([]) : setQ(''))}
@@ -478,6 +510,53 @@ function authorNames(book: CatalogBook) {
     .filter((c) => c.role === 'author')
     .sort((a, b) => a.position - b.position)
     .map((c) => c.authors.name);
+}
+
+/** Our own books for a reader who says how they'd like one to feel, found by mood and genre: no AI, no sign-in. */
+function WishShelf({
+  tags,
+  tagName,
+  columns,
+  onLongPress,
+  onMore,
+}: {
+  tags: string[];
+  tagName: (slug: string) => string;
+  columns: number;
+  onLongPress: (book: CatalogBook) => void;
+  onMore: (tags: string[]) => void;
+}) {
+  const theme = useTheme();
+  const [shelf, setShelf] = useState<Awaited<ReturnType<typeof getWishBooks>> | null>(null);
+  const wanted = tags.join(',');
+  useEffect(() => {
+    if (!supabase) return;
+    let gone = false;
+    getWishBooks(supabase, wanted.split(','))
+      .then((s) => !gone && setShelf(s))
+      .catch(() => {});
+    return () => {
+      gone = true;
+    };
+  }, [wanted]);
+  if (!shelf?.books.length) return null;
+  return (
+    <View style={{ gap: spacing[4] }}>
+      <View style={{ gap: spacing[1] }}>
+        <Text style={[styles.summaryText, { color: theme.textSecondary }]}>FROM OUR SHELVES</Text>
+        <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.cabinetTitle, { color: theme.text }]}>{wishTitle(shelf.tags)}</Text>
+        <Text style={{ color: theme.textSecondary, fontSize: 15, lineHeight: 22 }}>Filed under {shelf.tags.map(tagName).join(' + ')}</Text>
+      </View>
+      <Grid columns={columns} gap={spacing[4]}>
+        {shelf.books.map((book) => (
+          <CatalogueCard key={book.id} book={book} onLongPress={() => onLongPress(book)} />
+        ))}
+      </Grid>
+      <Pressable onPress={() => onMore(shelf.tags)} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'flex-start' }}>
+        <Text style={{ color: theme.accent, fontWeight: '700', fontSize: 15 }}>See more like these</Text>
+      </Pressable>
+    </View>
+  );
 }
 
 function WiderStacks({

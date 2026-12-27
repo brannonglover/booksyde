@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { isValidIsbn13, isbn10To13, normalizeIsbn } from "../utils/isbn";
+import { wishFor } from "../utils/wish";
+import { wordsOf } from "../utils/words";
 
 /*
  * "Place a hold": a book nobody has catalogued yet, which we keep looking for
@@ -41,8 +43,8 @@ export type HoldInput = z.input<typeof holdInputSchema>;
 export type Hold = z.output<typeof holdInputSchema>;
 
 /*
- * "Ask the librarian": a reader describes a book they can't name, and Claude
- * suggests the likely ones. It's part of search: a search that reads like a
+ * "Ask the librarian": a reader describes a book they can't name, or the kind
+ * they'd like to read, and Claude suggests some. It's part of search: a search that reads like a
  * description and finds nothing is asked by itself, any other with a button.
  */
 
@@ -55,18 +57,12 @@ export const tipAskSchema = z.object({
     .trim()
     .min(12, "Tell us a little more: a character, the plot, the cover, roughly when you read it.")
     .max(1000, "That’s plenty to go on; keep it under 1,000 characters."),
+  /** The moods or genres picked alongside the search, which narrow what it's asking for. */
+  tags: z.array(z.string().regex(/^[a-z0-9-]{1,40}$/)).max(5).default([]),
 });
 
 /** How long a search must sit still before the librarian is asked by itself: each new ask costs money. */
 export const LIBRARIAN_PAUSE_MS = 1500;
-
-const wordsOf = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f'’]/g, "")
-    .toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean);
 
 /** Whether a search is long enough to put to the librarian at all (titles, names and moods mostly aren't). */
 export function canAskLibrarian(q: string) {
@@ -96,12 +92,20 @@ export function namesBook(q: string, book: { title: string; authors: string[] })
 /** How long a search that may be a description waits for the wider stacks before going to the librarian. */
 export const LIBRARIAN_STACKS_WAIT_MS = 3000;
 
+/** Whether a search might be for the librarian, before we know what it finds: a description, or a wish for something to read. */
+export function maybeForLibrarian(q: string) {
+  return looksLikeDescription(q) || wishFor(q) !== null;
+}
+
 /**
- * Whether a search describes a book instead of naming one: it reads like a
- * description, and none of what it found is what it names. Then the librarian
- * goes first, above "no books" and loose matches. A series counts as a name.
+ * Whether a search describes a book, or the kind of book wanted, instead of
+ * naming one: it reads that way, and none of what it found is what it names.
+ * Then the librarian goes first, above "no books" and loose matches. A series
+ * counts as a name.
  */
 export function describesBook(q: string, found: { title: string; authors: string[]; series?: string | null }[]) {
+  // A wish shares its words with plenty of titles ("books like Fourth Wing"), so only an exact name rules it out.
+  if (wishFor(q)) return !found.some((b) => namesExactly(q, b));
   return looksLikeDescription(q) && !found.some((b) => namesBook(q, { title: `${b.title} ${b.series ?? ""}`, authors: b.authors }));
 }
 
@@ -149,12 +153,15 @@ export function namesExactly(q: string, book: { title: string; authors: string[]
   });
 }
 
+/** What the librarian took a search for: a book half remembered, or a wish for something to read. */
+export type TipKind = "remembering" | "wanting";
+
 /** One suggestion, as the website returns it (to the page and to the app). */
 export type TipSuggestion = {
   title: string;
   author: string;
   year: number | null;
-  /** Why Claude thinks it's this one, in a sentence, for the reader. */
+  /** Why Claude thinks it's this one (or that they'd like it), in a sentence, for the reader. */
   why: string;
   /** How sure Claude is. */
   confidence: "high" | "medium" | "low";

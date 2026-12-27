@@ -33,6 +33,22 @@ export async function searchCatalog(client: BooksydeClient, { q = "", tags = [],
 
 export type CatalogBook = Awaited<ReturnType<typeof searchCatalog>>[number];
 
+/** Fewer books than this in every drawer asked for, and we settle for the last mood or genre alone. */
+const ENOUGH_FOR_A_WISH = 3;
+
+/**
+ * Books from the drawers a wish asks for (see wishFor), best known first: ones
+ * in all of them, else in the last (what was typed, rather than picked). The
+ * tags that came back are the drawers the books are really from.
+ */
+export async function getWishBooks(client: BooksydeClient, tags: string[], limit = 6): Promise<{ tags: string[]; books: CatalogBook[] }> {
+  if (!tags.length) return { tags, books: [] };
+  const books = await searchCatalog(client, { tags, limit });
+  if (tags.length === 1 || books.length >= ENOUGH_FOR_A_WISH) return { tags, books };
+  const last = tags.slice(-1);
+  return { tags: last, books: await searchCatalog(client, { tags: last, limit }) };
+}
+
 /**
  * Authors by name (typo- and accent-tolerant), with how many of their books we
  * hold and their portrait. The search_authors RPC doesn't return portraits, so

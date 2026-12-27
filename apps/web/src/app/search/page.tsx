@@ -10,10 +10,13 @@ import {
   lifeYears,
   describesBook,
   LIBRARIAN_STACKS_WAIT_MS,
+  maybeForLibrarian,
   namedInStacks,
   namesExactly,
   seriesLabel,
   tagBlurbs,
+  wishFor,
+  wishTitle,
 } from "@booksyde/shared";
 import { genreColor, mixHex, palette } from "@booksyde/theme";
 import type { Metadata } from "next";
@@ -28,7 +31,7 @@ import { ShelfBook } from "@/components/shelf-book";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { AnalyticsEvent, track } from "@/lib/analytics";
 import { DEFAULT_INK, inkBorder, inkVars } from "@/lib/inks";
-import { getBrowseDrawers, getDrawers, parseSearch, searchEverything, searchWiderStacks, type WiderStacksBook } from "@/lib/catalog";
+import { getBrowseDrawers, getDrawers, getWishShelf, parseSearch, searchEverything, searchWiderStacks, type WiderStacksBook } from "@/lib/catalog";
 import { createClient } from "@/lib/supabase/server";
 import { Librarian, MoreWays } from "./more-ways";
 import { RequestSlip } from "./request-slip";
@@ -104,14 +107,19 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
 
   const drawers = await getDrawers();
 
-  const [{ books, authors, readers }, signedIn] = await Promise.all([searchEverything(q, tags), isSignedIn()]);
+  const [{ books, authors, readers }, signedIn, everywhere] = await Promise.all([
+    searchEverything(q, tags),
+    isSignedIn(),
+    // With a mood or genre picked, the book named may be one of ours in another drawer.
+    tags.length && maybeForLibrarian(q) ? searchEverything(q, []).then((r) => r.books).catch(() => []) : [],
+  ]);
   const body = { q, tags, drawers, books, authors, readers, signedIn };
-  // Maybe the plot of a book: the wider stacks have a moment to know it by name, and if they don't the librarian goes first.
+  // Maybe the plot of a book, or the kind wanted: the wider stacks have a moment to know it by name, and if they don't the librarian goes first.
   const named = [
-    ...books.map((b) => ({ title: b.title, authors: authorNames(b), series: bookSeries(b)?.name })),
+    ...[...books, ...everywhere].map((b) => ({ title: b.title, authors: authorNames(b), series: bookSeries(b)?.name })),
     ...authors.map((a) => ({ title: "", authors: [a.name] })),
   ];
-  const maybeDescribing = tags.length === 0 && describesBook(q, named);
+  const maybeDescribing = describesBook(q, named);
 
   return (
     <div className="mt-16">
@@ -158,7 +166,12 @@ function ListeningSkeleton() {
   );
 }
 
-/** What a search found. `describing`: it's the plot of a book, so our librarian answers above everything else. */
+/**
+ * What a search found. `describing`: it's the plot of a book, or the kind
+ * wanted, so our librarian answers above everything else. When it's the kind
+ * wanted, a shelf of ours that fits goes with her: above her for a visitor
+ * who'd have to sign in to ask, below her otherwise.
+ */
 function ResultsBody({ q, tags, drawers, books, authors, readers, signedIn, describing }: Body & { describing: boolean }) {
   const tagName = (slug: string) => drawers.find((d) => d.slug === slug)?.name ?? slug;
   const filedUnder = [q ? `“${q}”` : null, ...tags.map(tagName)].filter(Boolean).join(" + ");
@@ -178,11 +191,36 @@ function ResultsBody({ q, tags, drawers, books, authors, readers, signedIn, desc
     authors.length ? `${authors.length} ${authors.length === 1 ? "author" : "authors"}` : null,
   ].filter(Boolean);
 
+  const wish = describing ? wishFor(q, tags) : null;
+  const shelf = wish?.tags.length ? (
+    <Suspense fallback={null}>
+      <WishShelf tags={wish.tags} tagName={tagName} first={!signedIn} />
+    </Suspense>
+  ) : null;
+  const librarian = canAskLibrarian(q) ? (
+    <Librarian key={`${q}|${tags.join(",")}`} q={q} tags={tags} signedIn={signedIn} automatic={describing} />
+  ) : null;
+
   return (
     <>
-      {describing ? <Librarian key={q} q={q} signedIn={signedIn} automatic /> : null}
+      {describing ? (
+        <div className="flex flex-col gap-16">
+          {signedIn ? null : shelf}
+          {librarian}
+          {signedIn ? shelf : null}
+        </div>
+      ) : null}
       {/* Summary + the narrowing chips. Under the librarian, "No books" and chips with nothing to narrow only get in the way. */}
-      {describing && nothing ? null : (
+      {describing && nothing ? (
+        tags.length ? (
+          <div className="mt-16 border-t border-border pt-6">
+            <Narrow q={q} tags={tags} drawers={drawers} />
+            <Link href={hrefFor(q, [])} className="mt-4 inline-block text-sm font-semibold text-accent underline underline-offset-4">
+              Search for this without the filter
+            </Link>
+          </div>
+        ) : null
+      ) : (
         <div className={`flex flex-col gap-5 border-b border-border pb-6 ${describing ? "mt-20" : ""}`}>
           <p className="text-muted">
             <span className="font-display text-3xl text-text">{books.length === 0 ? "No" : books.length}</span>{" "}
@@ -201,7 +239,7 @@ function ResultsBody({ q, tags, drawers, books, authors, readers, signedIn, desc
 
       {nothing ? (
         // A plain text search goes straight to the wider stacks below; they show the empty card if they come up dry too.
-        q && tags.length === 0 ? null : <NoCards q={q} tags={tags} />
+        (q && tags.length === 0) || describing ? null : <NoCards q={q} tags={tags} />
       ) : books.length ? (
         <div className={`mt-10 grid grid-cols-1 gap-12 ${people && !peopleFirst ? "lg:grid-cols-[1fr_18rem]" : ""}`}>
           <section aria-label="Books" className="flex flex-col gap-4">
@@ -228,11 +266,13 @@ function ResultsBody({ q, tags, drawers, books, authors, readers, signedIn, desc
             q={q}
             onFile={onFile}
             headline={books.length === 0}
-            signedIn={signedIn}
             describing={describing}
           />
         </Suspense>
       ) : null}
+
+      {/* A button to ask her, unless the search was a description and she's answering it at the top already. */}
+      {describing ? null : librarian}
 
       {q && tags.length === 0 ? <MoreWays q={q} signedIn={signedIn} headline={books.length === 0} /> : null}
     </>
@@ -248,6 +288,29 @@ function CardList({ books, className }: { books: CatalogBook[]; className: strin
         </li>
       ))}
     </ol>
+  );
+}
+
+/** Our own books for a reader who says how they'd like one to feel, found by mood and genre: no AI, no sign-in. */
+async function WishShelf({ tags, tagName, first }: { tags: string[]; tagName: (slug: string) => string; first: boolean }) {
+  const { tags: drawers, books } = await getWishShelf(tags);
+  if (!books.length) return null;
+  return (
+    <section aria-labelledby="wish-shelf" className={first ? "" : "border-t border-border pt-12"}>
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-muted">From our shelves</p>
+          <h2 id="wish-shelf" className="mt-2 font-display text-4xl leading-none sm:text-5xl">
+            {wishTitle(drawers)}
+          </h2>
+          <p className="mt-3 text-muted">Filed under {drawers.map(tagName).join(" + ")}</p>
+        </div>
+        <Link href={hrefFor("", drawers)} className="text-sm font-semibold text-accent underline underline-offset-4">
+          See more like these
+        </Link>
+      </div>
+      <CardList books={books} className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" />
+    </section>
   );
 }
 
@@ -292,29 +355,15 @@ function StacksSkeleton() {
   );
 }
 
-/**
- * Beyond our own shelves: Open Library's (and Google Books') matches, and a
- * button to ask our librarian, unless the search was a description and she's
- * answering it at the top already.
- */
-async function WiderStacks({ q, onFile, headline, signedIn, describing }: { q: string; onFile: BookLike[]; headline: boolean; signedIn: boolean; describing: boolean }) {
+/** Beyond our own shelves: Open Library's (and Google Books') matches. */
+async function WiderStacks({ q, onFile, headline, describing }: { q: string; onFile: BookLike[]; headline: boolean; describing: boolean }) {
   const found = await searchWiderStacks(q);
   const named = namedInStacks(q, found ?? [], onFile);
   const rest = (found ?? []).filter((b) => !named.includes(b) && !heldAlready(b, onFile));
   // With books of ours above, the ones named are up there already (see NamedInStacks).
   const books = (onFile.length ? rest : [...named, ...rest]).slice(0, 6);
-  const librarian = !describing && canAskLibrarian(q) ? <Librarian key={q} q={q} signedIn={signedIn} automatic={false} /> : null;
-
-  return (
-    <>
-      {found && books.length === 0 ? (
-        headline && !describing ? <NoCards q={q} tags={[]} stacksChecked /> : null
-      ) : (
-        <StacksShelf q={q} found={found} books={books} headline={headline && !describing} />
-      )}
-      {librarian}
-    </>
-  );
+  if (found && books.length === 0) return headline && !describing ? <NoCards q={q} tags={[]} stacksChecked /> : null;
+  return <StacksShelf q={q} found={found} books={books} headline={headline && !describing} />;
 }
 
 /** Open Library results we don't hold yet, as request slips that add them to the catalogue. */
