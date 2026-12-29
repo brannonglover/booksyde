@@ -1,4 +1,4 @@
-import { deleteMyReview, getMyReview, upsertReview } from '@booksyde/shared';
+import { deleteMyReview, getMyReview, OWN_BOOK, upsertReview } from '@booksyde/shared';
 import type { ReadingStatus } from '@booksyde/types';
 import { radii, spacing } from '@booksyde/theme';
 import { useEffect, useState } from 'react';
@@ -87,8 +87,8 @@ export function YourReview({
       setBody(text);
       setWriting(false);
       onReviewed?.();
-    } catch {
-      setNote('That didn’t save. Please try again.');
+    } catch (e) {
+      setNote(e instanceof Error && e.message === OWN_BOOK ? OWN_BOOK : 'That didn’t save. Please try again.');
     } finally {
       setBusy(false);
     }

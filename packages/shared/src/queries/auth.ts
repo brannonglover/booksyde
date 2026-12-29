@@ -48,7 +48,7 @@ export async function getMyProfile(client: BooksydeClient) {
   if (!auth.user) return null;
   const { data, error } = await client
     .from("profiles")
-    .select("id, username, display_name, avatar_url, theme_color")
+    .select("id, username, display_name, avatar_url, theme_color, role")
     .eq("id", auth.user.id)
     .maybeSingle();
   if (error) throw error;

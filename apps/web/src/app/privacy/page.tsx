@@ -21,14 +21,18 @@ import { SUPPORT_EMAIL } from "@/lib/site";
  * - Meta Pixel + Conversions API: only for visitors who arrived from our Facebook/Instagram
  *   ads (lib/meta.ts): page views, App Store hand-off, sign-up start, and a new account
  *   (hashed email and id). Honours ?notrack.
- * - Resend: the monthly "next read" email.
+ * - Resend: the monthly "next read" email, and letters about author claims.
+ * - Author claims (author_claims): evidence seen by the claimant and admins only; author pages'
+ *   pictures are in the public "author-media" bucket. Book requests (catalog_requests) are seen
+ *   by the sender and librarians.
+ * - author_views_daily, work_buy_clicks_daily: totals per day, nothing about who.
  * - Bookshop.org (website and app) and Amazon (website only): affiliate links on book pages.
  *   Nothing is sent unless a reader follows one.
  * - Claude (Anthropic): reads book details to suggest starting moods, and the text of searches put
  *   to the librarian (lib/tip-of-tongue.ts). No reader identity.
  */
 
-const LAST_UPDATED = "December 27, 2026";
+const LAST_UPDATED = "December 29, 2026";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
@@ -91,6 +95,16 @@ export default function PrivacyPage() {
             <li>
               <strong>Books you import.</strong> If you bring a Goodreads export, we read the books, shelves and ratings
               from it into your account.
+            </li>
+            <li>
+              <strong>Author pages.</strong> If you claim an author’s page, the links, email address and notes you send
+              to show it’s you. Only the people at Booksyde who check claims see them. What you then add to the page (photo,
+              biography, links) is public, but we don’t show readers which account is behind it. Books and corrections you
+              send are seen by our librarians, and by everyone once they’re added to the catalogue.
+            </li>
+            <li>
+              <strong>Daily totals.</strong> We count how often each author’s page is opened and each book’s shop links are
+              followed. These are plain numbers for the day, with nothing about who was looking.
             </li>
             <li>
               <strong>How Booksyde is used.</strong> On booksyde.co we count page views, searches and clicks, and

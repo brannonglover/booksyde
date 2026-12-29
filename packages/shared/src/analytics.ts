@@ -40,6 +40,17 @@ export const AnalyticsEvent = {
   /** Following an author, to hear about their new books and news. */
   AuthorFollowed: "author_followed",
   AuthorUnfollowed: "author_unfollowed",
+  /** Someone chose an author to claim, or to ask for a new one (`new_author`). */
+  AuthorClaimStarted: "author_claim_started",
+  AuthorClaimSubmitted: "author_claim_submitted",
+  /** Sent for the claimant, when an admin approves. */
+  AuthorClaimApproved: "author_claim_approved",
+  /** The first save that leaves the page with a photo, a biography and a link. */
+  AuthorProfileCompleted: "author_profile_completed",
+  /** An author's page copied or shared (`method`: "copy" or "share", `location`). */
+  AuthorProfileShared: "author_profile_shared",
+  /** An author asked us to add or correct a book (`kind`: "new_book" or "correction", `upcoming` when it isn't out yet). */
+  AuthorBookSubmitted: "author_book_submitted",
   /** A "start a club" button or starter idea on the Clubs page (`location`, and `idea` for a starter). */
   StartClubClicked: "start_club_clicked",
   /** Once a new club exists. */
@@ -56,7 +67,7 @@ export const AnalyticsEvent = {
   GoodreadsBatchImported: "goodreads_batch_imported",
   /** A story in "This week in books" (a chart move or a new release). */
   NewsClicked: "news_clicked",
-  /** A "buy it on…" affiliate link on a book's page: `store` is "bookshop.org" or "amazon" (website only), `opens` is "book" or "search". */
+  /** A "buy it on…" affiliate link on a book's page: `store` is "bookshop.org", "amazon" (website only) or "author" (a link the author added), `opens` is "book" or "search". */
   BuyLinkClicked: "buy_link_clicked",
   /** Website: the /app page, on its way to the App Store (see apps/web/src/app/app/route.ts). */
   AppStoreClicked: "app_store_clicked",

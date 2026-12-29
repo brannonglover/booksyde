@@ -75,6 +75,7 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="book/[id]" options={{ title: '' }} />
         <Stack.Screen name="author/[id]" options={{ title: '' }} />
+        <Stack.Screen name="following" options={{ title: 'Authors you follow' }} />
         <Stack.Screen name="u/[username]" options={{ title: '' }} />
         <Stack.Screen name="follows/[username]" options={{ title: '' }} />
         <Stack.Screen name="shelf/[status]" options={{ title: '' }} />

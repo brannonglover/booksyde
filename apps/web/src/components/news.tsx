@@ -11,8 +11,8 @@ const SHOWN = 6;
 
 /**
  * "This week in books": moves on the bestseller lists, prizes, screen
- * adaptations, and news and new books from the authors on the reader's
- * shelves (theirs first). Nothing at all until the
+ * adaptations, and news and new books from the authors the reader
+ * shelves or follows (theirs first). Nothing at all until the
  * daily news job has written something.
  */
 export async function NewsSection() {
@@ -36,7 +36,7 @@ export async function NewsSection() {
         </div>
         <p className="hidden max-w-xs shrink-0 text-right text-sm text-muted sm:block">
           {personal
-            ? "The bestseller lists, prizes and screen adaptations, and what’s new from the authors you read."
+            ? "The bestseller lists, prizes and screen adaptations, and what’s new from the authors you read and follow."
             : "What’s moving on the bestseller lists, which books are winning prizes, and which are coming to the screen."}
         </p>
       </div>

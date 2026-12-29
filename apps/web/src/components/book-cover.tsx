@@ -3,6 +3,7 @@
 import { coverUrl, mixHex, palette } from "@booksyde/theme";
 import Image from "next/image";
 import { useState } from "react";
+import { isOurCover } from "@/lib/our-covers";
 
 type BookCoverProps = {
   title: string;
@@ -46,6 +47,7 @@ export function BookCover({
           fill
           sizes={sizes}
           priority={priority}
+          unoptimized={isOurCover(url)}
           className="object-cover"
           onError={() => setFailedUrl(url)}
         />

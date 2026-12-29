@@ -1,4 +1,4 @@
-import {
+import { authorPath, isAuthorMedia,
   type BookLike,
   type BrowseDrawer,
   bookSeries,
@@ -26,8 +26,10 @@ import { Suspense } from "react";
 import { TrackSearch } from "@/components/analytics";
 import { Avatar } from "@/components/avatar";
 import { BookCover } from "@/components/book-cover";
+import { isOurCover } from "@/lib/our-covers";
 import { SeriesLine } from "@/components/series-line";
 import { ShelfBook } from "@/components/shelf-book";
+import { VerifiedBadge } from "@/components/verified-badge";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { AnalyticsEvent, track } from "@/lib/analytics";
 import { DEFAULT_INK, inkBorder, inkVars } from "@/lib/inks";
@@ -520,8 +522,8 @@ function CatalogueCard({ book }: { book: CatalogBook }) {
         className="w-24 shrink-0 self-start transition duration-300 group-hover:-rotate-2 group-hover:scale-[1.04] sm:w-28"
       />
       <div className="flex min-w-0 flex-1 flex-col">
-        {book.first_published_year ? (
-          <p className="text-xs font-medium tabular-nums text-muted">{book.first_published_year}</p>
+        {book.coming || book.first_published_year ? (
+          <p className="text-xs font-medium tabular-nums text-muted">{book.coming ?? book.first_published_year}</p>
         ) : null}
         <h3 className="mt-0.5 line-clamp-2 font-display text-[1.65rem] leading-[1.05] tracking-tight transition-colors group-hover:text-accent">
           {book.title}
@@ -580,7 +582,7 @@ function AuthorList({ authors }: { authors: Author[] }) {
           const n = a.works;
           return (
             <li key={a.id}>
-              <Link href={`/authors/${a.id}`} className="flex items-center gap-3 rounded-xl p-2 hover:bg-surface">
+              <Link href={authorPath(a)} className="flex items-center gap-3 rounded-xl p-2 hover:bg-surface">
                 <span
                   aria-hidden
                   className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-full border border-gilt/60 bg-surface font-display text-xl"
@@ -591,11 +593,14 @@ function AuthorList({ authors }: { authors: Author[] }) {
                     .slice(0, 2)
                     .join("")}
                   {a.photo_url ? (
-                    <Image src={a.photo_url} alt="" fill sizes="48px" className="object-cover object-top" />
+                    <Image src={a.photo_url} alt="" fill sizes="48px" unoptimized={isAuthorMedia(a.photo_url)} className="object-cover object-top" />
                   ) : null}
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate font-display text-xl leading-tight">{a.name}</span>
+                  <span className="block truncate font-display text-xl leading-tight">
+                    {a.name}
+                    {a.is_verified ? <VerifiedBadge /> : null}
+                  </span>
                   <span className="text-sm text-muted">
                     {[lifeYears(a.birth_date, a.death_date), `${n} ${n === 1 ? "book" : "books"} on file`]
                       .filter(Boolean)
@@ -752,7 +757,7 @@ function CoverFan({ covers, tint }: { covers: BrowseDrawer["covers"]; tint: stri
           className="relative -ml-3 block h-[52px] w-[35px] overflow-hidden rounded-[3px] ring-2 ring-surface first:ml-0"
           style={{ background: c?.cover_color ? mixHex(c.cover_color, palette.ink, 0.35) : mixHex(tint, palette.paper, i * 0.25), zIndex: 3 - i }}
         >
-          {c?.cover_url ? <Image src={c.cover_url} alt="" fill sizes="36px" className="object-cover" /> : null}
+          {c?.cover_url ? <Image src={c.cover_url} alt="" fill sizes="36px" unoptimized={isOurCover(c.cover_url)} className="object-cover" /> : null}
         </span>
       ))}
     </span>

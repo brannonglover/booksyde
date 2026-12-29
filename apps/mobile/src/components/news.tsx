@@ -13,7 +13,7 @@ import { supabase } from '@/lib/supabase';
 
 /**
  * "This week in books", as on the web: moves on the bestseller lists, and new
- * books from the authors on the reader's shelves (theirs first). Nothing at
+ * books from the authors the reader shelves or follows (theirs first). Nothing at
  * all until the daily news job has written something.
  */
 export function NewsSection({ readerId }: { readerId: string | null }) {

@@ -140,6 +140,11 @@ export async function importRelease(db: BooksydeClient, { title, volume, olid }:
   const workId =
     (olid ? await importOpenLibraryWork(olid, { coverUrl: volume.coverUrl, isbns: volume.isbns }) : null) ??
     (await importGoogleBooksVolume({ ...volume, title }));
+  // When it comes out, unless the catalogue already says (an author may have told us).
+  if (workId && volume.publishedDate) {
+    const { error } = await db.from("works").update({ release_date: volume.publishedDate }).eq("id", workId).is("release_date", null);
+    if (error) console.error("News: couldn't date", workId, error);
+  }
   if (!workId || !olid) return workId;
 
   // Open Library's records of new books are often bare: fill the gaps from Google.
