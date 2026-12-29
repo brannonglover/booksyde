@@ -1,4 +1,6 @@
 import type { BooksydeClient } from "../client";
+import { comingLabel } from "../utils/release";
+import { withOwnProfile } from "./authors";
 
 export type CatalogQuery = {
   /** Free text: a title, author, ISBN or subject. */
@@ -22,13 +24,13 @@ export async function searchCatalog(client: BooksydeClient, { q = "", tags = [],
   const { data, error } = await client
     .rpc("search_catalog", { q: q.trim(), tag_slugs: tags, max_results: limit })
     .select(
-      `id, title, subtitle, description, first_published_year, cover_url, cover_color, avg_rating, ratings_count, shelved_count,
+      `id, title, subtitle, description, first_published_year, cover_url, cover_color, avg_rating, ratings_count, shelved_count, release_date, release_confirmed,
        work_contributors ( role, position, authors ( id, name, birth_date, death_date ) ),
        work_tags ( votes, tags ( slug, name, kind ) ),
        series_works ( position, series ( id, name ) )`,
     );
   if (error) throw error;
-  return data ?? [];
+  return (data ?? []).map((b) => ({ ...b, coming: comingLabel(b) }));
 }
 
 export type CatalogBook = Awaited<ReturnType<typeof searchCatalog>>[number];
@@ -64,13 +66,16 @@ export async function searchAuthors(client: BooksydeClient, query: string, limit
   if (authors.length === 0) return [];
   const { data: photos } = await client
     .from("authors")
-    .select("id, photo_url")
+    .select("id, photo_url, is_verified, slug, author_profiles ( photo_path )")
     .in(
       "id",
       authors.map((a) => a.id),
     );
-  const photoById = new Map((photos ?? []).map((p) => [p.id, p.photo_url]));
-  return authors.map((a) => ({ ...a, photo_url: photoById.get(a.id) ?? null }));
+  const byId = new Map((photos ?? []).map((p) => [p.id, withOwnProfile(client, p)]));
+  return authors.map((a) => {
+    const more = byId.get(a.id);
+    return { ...a, photo_url: more?.photo_url ?? null, is_verified: more?.is_verified ?? false, slug: more?.slug ?? null };
+  });
 }
 
 /** Readers whose username or name contains the query. */

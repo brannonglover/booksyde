@@ -30,6 +30,11 @@ async function AccountArea() {
       .catch(() => ({ data: null }));
     const email =
       typeof data?.claims.email === "string" ? data.claims.email : undefined;
+    // Their own row only: admins could count everyone's.
+    const { count: managed } = await supabase
+      .from("author_managers")
+      .select("author_id", { count: "exact", head: true })
+      .eq("user_id", profile.id);
     return (
       <>
         <IdentifyReader
@@ -37,7 +42,7 @@ async function AccountArea() {
           username={profile.username}
           email={email}
         />
-        <AccountMenu profile={profile} />
+        <AccountMenu profile={profile} isAuthor={Boolean(managed)} adminHref={profile.role === "admin" ? "/admin" : profile.role === "librarian" ? "/admin/books" : null} />
       </>
     );
   }

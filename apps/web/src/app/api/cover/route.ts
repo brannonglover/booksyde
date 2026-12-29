@@ -7,11 +7,15 @@
  * reader for everyone. (The website uses next/image for the same job; this
  * avoids its monthly image limit and does no resizing.)
  *
- * Only the cover hosts next.config.ts already trusts are fetched, so this
+ * Only the cover hosts next.config.ts already trusts, and our own cover storage, are fetched, so this
  * can't be used to relay arbitrary URLs.
  */
 
-const ALLOWED = [
+/** Our own storage, for covers authors sent us (see app/admin/books/actions.ts). */
+const storage = process.env.NEXT_PUBLIC_SUPABASE_URL;
+
+const ALLOWED: { host: string; path?: string }[] = [
+  ...(storage ? [{ host: new URL(storage).hostname, path: "/storage/v1/object/public/catalog-covers/" }] : []),
   { host: "covers.openlibrary.org" },
   { host: "books.google.com", path: "/books/" },
   { host: "books.googleusercontent.com" },

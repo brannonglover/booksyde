@@ -67,13 +67,18 @@ export async function getSeriesBooks(seriesId: string) {
   return getSeriesShelf(publicClient(), seriesId);
 }
 
-/** An author and their books; null if there's no such author. Adding a book to the catalogue can add to it. */
+const AUTHOR_SLUG = /^[a-z0-9-]{1,80}$/;
+
+/** An author, by id or readable address, and their books; null if there's no such author. Adding a book to the catalogue can add to it. */
 export async function getAuthorPage(id: string) {
   "use cache";
   cacheLife("hours");
-  cacheTag(`author:${id}`, "catalog-search");
-  if (!UUID.test(id)) return null;
-  return getAuthorFor(publicClient(), id);
+  cacheTag("catalog-search");
+  if (!UUID.test(id) && !AUTHOR_SLUG.test(id)) return null;
+  const author = await getAuthorFor(publicClient(), id);
+  // Tagged by id whichever address was used, so a change reaches both.
+  if (author) cacheTag(`author:${author.id}`);
+  return author;
 }
 
 /** An author's current stories. The news job writes once a day. */

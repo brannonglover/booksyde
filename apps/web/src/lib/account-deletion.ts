@@ -1,6 +1,8 @@
 import "server-only";
 
 import { createBooksydeClient } from "@booksyde/shared";
+import { revalidateTag } from "next/cache";
+import { authorTags, clearAuthorMedia } from "./author-claims";
 import { supabaseUrl } from "./supabase/env";
 
 const secretKey = process.env.SUPABASE_SECRET_KEY ?? "";
@@ -24,13 +26,16 @@ export async function userIdForAccessToken(token: string): Promise<string | null
  *
  * Deleting the auth user cascades through `profiles` to shelves, reading
  * sessions, reviews, likes, comments, club posts, follows, activities and
- * email preferences. Two things don't follow on their own:
+ * email preferences. A few things don't follow on their own:
  *
  * - Clubs they own would cascade away too, taking everyone else's discussion
  *   with them. So each one passes to the next member first (a moderator if
  *   there is one, otherwise whoever joined earliest). A club with no one else
  *   in it goes with its owner.
  * - Their photos in the `avatars` bucket, which Postgres can't delete.
+ * - Author pages they manage. The author and the books are the catalogue's and
+ *   stay, but the biography, links and pictures they added go; the badge comes
+ *   off by itself.
  */
 export async function deleteAccount(userId: string) {
   if (!canDeleteAccounts) throw new Error("SUPABASE_SECRET_KEY is not set, so accounts can't be deleted.");
@@ -38,9 +43,12 @@ export async function deleteAccount(userId: string) {
 
   await handOverClubs(db, userId);
   await removeAvatars(db, userId);
+  const pages = await clearAuthorPages(db, userId);
 
   const { error } = await db.auth.admin.deleteUser(userId);
   if (error) throw error;
+  // Afterwards, so the badge is gone too. Not updateTag: the app deletes accounts through a route handler.
+  for (const tag of pages) revalidateTag(tag, { expire: 0 });
 }
 
 type Db = ReturnType<typeof adminClient>;
@@ -70,6 +78,20 @@ async function handOverClubs(db: Db, userId: string) {
       .eq("user_id", heir.user_id);
     if (roleError) throw roleError;
   }
+}
+
+/** Returns the cache tags of the pages that showed them. */
+async function clearAuthorPages(db: Db, userId: string): Promise<string[]> {
+  const tags: string[] = [];
+  const { data: managed, error } = await db.from("author_managers").select("author_id").eq("user_id", userId);
+  if (error) throw error;
+  for (const { author_id } of managed ?? []) {
+    await clearAuthorMedia(author_id);
+    const { error: profileError } = await db.from("author_profiles").delete().eq("author_id", author_id);
+    if (profileError) throw profileError;
+    tags.push(...(await authorTags(db, author_id)));
+  }
+  return tags;
 }
 
 async function removeAvatars(db: Db, userId: string) {

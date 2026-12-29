@@ -3,7 +3,7 @@ import type { BooksydeClient } from "../client";
 
 /*
  * "This week in books": bestseller-list moves, prizes and screen adaptations
- * for everyone, and news and new releases from the reader's own authors (see
+ * for everyone, and news and new releases from the authors the reader shelves or follows (see
  * the news migrations and the web's daily job). Both apps read the feed
  * straight from Supabase.
  */
@@ -45,7 +45,9 @@ export function describeNews(
   const title = item.title ?? item.headline;
   if (item.kind === "release" && item.happens_at) {
     const out = new Date(item.happens_at).getTime() <= now.getTime();
-    return { badge: out ? "Out now" : "Coming soon", title, line: `${out ? "Out" : "Coming"} ${dateLabel(item.happens_at, now)}`, coverTitle: title };
+    // The daily job says so in the headline while the date may still move.
+    const expected = item.headline.startsWith("Expected");
+    return { badge: out ? "Out now" : "Coming soon", title, line: `${out ? "Out" : expected ? "Expected" : "Coming"} ${dateLabel(item.happens_at, now)}`, coverTitle: title };
   }
   if (item.kind === "adaptation" && item.happens_at && new Date(item.happens_at).getTime() <= now.getTime()) {
     // Worded by the daily job, which may not have run since it came out.
@@ -72,11 +74,12 @@ const SHELF_TAGS: Record<NonNullable<NewsItem["shelf_status"]>, string> = {
 
 /**
  * The pill saying how a story touches the reader: which shelf the book is on,
- * or, for a book they don't have, that it's by an author they read. Null for
+ * or, for a book they don't have, that it's by an author they follow or read. Null for
  * stories that aren't theirs (and for visitors).
  */
 export function newsShelfTag(item: NewsItem): { text: string; onShelf: boolean } | null {
   if (item.shelf_status) return { text: SHELF_TAGS[item.shelf_status], onShelf: true };
+  if (item.for_you && item.followed) return { text: "An author you follow", onShelf: false };
   if (item.for_you) return { text: "An author you read", onShelf: false };
   return null;
 }

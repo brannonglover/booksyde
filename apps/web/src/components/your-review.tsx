@@ -1,6 +1,6 @@
 "use client";
 
-import { deleteMyReview, getMyReadingStatus, getMyReview, upsertReview } from "@booksyde/shared";
+import { deleteMyReview, getMyReadingStatus, getMyReview, OWN_BOOK, upsertReview } from "@booksyde/shared";
 import type { ReadingStatus } from "@booksyde/types";
 import { useEffect, useState, useTransition } from "react";
 import { reviewChanged } from "@/app/books/[id]/actions";
@@ -97,8 +97,8 @@ export function YourReview({ workId }: { workId: string }) {
       setBody(text);
       setWriting(false);
       startTransition(() => reviewChanged(workId));
-    } catch {
-      setNote("That didn't save. Please try again.");
+    } catch (e) {
+      setNote(e instanceof Error && e.message === OWN_BOOK ? OWN_BOOK : "That didn't save. Please try again.");
     } finally {
       setBusy(false);
     }

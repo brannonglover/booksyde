@@ -1,3 +1,4 @@
+import { authorPath } from "@booksyde/shared";
 import { siteUrl } from "@/lib/site";
 
 /*
@@ -45,6 +46,7 @@ type JsonLdBook = BookSignals & {
   subtitle: string | null;
   cover_url: string | null;
   first_published_year: number | null;
+  release_date: string | null;
   original_language: string | null;
   avg_rating: number | string;
   editions: {
@@ -56,7 +58,7 @@ type JsonLdBook = BookSignals & {
   }[];
 };
 
-export function bookJsonLd(book: JsonLdBook, authors: { id: string; name: string }[]) {
+export function bookJsonLd(book: JsonLdBook, authors: { id: string; name: string; slug: string | null; is_verified: boolean }[]) {
   const url = `${siteUrl}/books/${book.id}`;
   return {
     "@context": "https://schema.org",
@@ -65,10 +67,10 @@ export function bookJsonLd(book: JsonLdBook, authors: { id: string; name: string
     url,
     name: book.title,
     alternativeHeadline: book.subtitle ?? undefined,
-    author: authors.map((a) => ({ "@type": "Person", name: a.name, url: `${siteUrl}/authors/${a.id}` })),
+    author: authors.map((a) => ({ "@type": "Person", name: a.name, url: `${siteUrl}${authorPath(a)}` })),
     description: firstParagraph(book.description),
     image: absolute(book.cover_url),
-    datePublished: book.first_published_year ? String(book.first_published_year) : undefined,
+    datePublished: book.release_date ?? (book.first_published_year ? String(book.first_published_year) : undefined),
     inLanguage: book.original_language ?? undefined,
     workExample: book.editions
       .filter((e) => e.isbn_13)
@@ -96,6 +98,8 @@ export function bookJsonLd(book: JsonLdBook, authors: { id: string; name: string
 
 type JsonLdAuthor = {
   id: string;
+  slug: string | null;
+  is_verified: boolean;
   name: string;
   bio: string | null;
   photo_url: string | null;
@@ -104,7 +108,7 @@ type JsonLdAuthor = {
 };
 
 export function authorJsonLd(author: JsonLdAuthor) {
-  const url = `${siteUrl}/authors/${author.id}`;
+  const url = `${siteUrl}${authorPath(author)}`;
   return {
     "@context": "https://schema.org",
     "@type": "Person",
