@@ -93,6 +93,18 @@ export function renderBookLetter(letter: BookLetter) {
   });
 }
 
+/** To an author whose update an admin has taken down, with why. */
+export function renderTakenDownLetter(letter: { name: string | null; authorName: string; title: string; message: string; url: string; siteUrl: string }) {
+  return renderLetter({
+    ...letter,
+    subject: "We’ve taken down one of your updates",
+    headline: ["About an update", "you posted."],
+    body: `We’ve taken “${letter.title}” off ${letter.authorName}’s page, so readers can’t see it. Here’s why. If you’ve put it right, or think we’re mistaken, reply to this email.`,
+    cta: "Open the update",
+    why: "You’re getting this because you manage an author page on Booksyde.",
+  });
+}
+
 type Letter = {
   name: string | null;
   message: string | null;

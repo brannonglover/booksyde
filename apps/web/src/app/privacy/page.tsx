@@ -21,10 +21,13 @@ import { SUPPORT_EMAIL } from "@/lib/site";
  * - Meta Pixel + Conversions API: only for visitors who arrived from our Facebook/Instagram
  *   ads (lib/meta.ts): page views, App Store hand-off, sign-up start, and a new account
  *   (hashed email and id). Honours ?notrack.
- * - Resend: the monthly "next read" email, and letters about author claims.
+ * - Resend: the monthly "next read" email, letters about author claims, release reminders and (opt-in) news from followed authors.
  * - Author claims (author_claims): evidence seen by the claimant and admins only; author pages'
  *   pictures are in the public "author-media" bucket. Book requests (catalog_requests) are seen
  *   by the sender and librarians.
+ * - Author updates (author_announcements) are public. Reports of them (announcement_reports) are
+ *   seen by admins only. Notices (notifications) and release reminders are private to the reader;
+ *   notices go after 180 days.
  * - author_views_daily, work_buy_clicks_daily: totals per day, nothing about who.
  * - Bookshop.org (website and app) and Amazon (website only): affiliate links on book pages.
  *   Nothing is sent unless a reader follows one.
@@ -100,7 +103,17 @@ export default function PrivacyPage() {
               <strong>Author pages.</strong> If you claim an author’s page, the links, email address and notes you send
               to show it’s you. Only the people at Booksyde who check claims see them. What you then add to the page (photo,
               biography, links) is public, but we don’t show readers which account is behind it. Books and corrections you
-              send are seen by our librarians, and by everyone once they’re added to the catalogue.
+              send are seen by our librarians, and by everyone once they’re added to the catalogue. Updates you publish are
+              public.
+            </li>
+            <li>
+              <strong>Notifications and reminders.</strong> The books you ask us to tell you about, and the notices we put in
+              your inbox. Only you see them, and notices are deleted after 180 days. Authors see how many people follow
+              them, never who asked for a reminder.
+            </li>
+            <li>
+              <strong>Reports.</strong> If you report an author’s update, your reason and anything you add. Only the people
+              at Booksyde who look into it see that, not the author.
             </li>
             <li>
               <strong>Daily totals.</strong> We count how often each author’s page is opened and each book’s shop links are
@@ -255,8 +268,10 @@ export default function PrivacyPage() {
         <Section title="Your choices">
           <ul className="space-y-2">
             <li>Edit your profile, shelves and posts, or make your profile private, at any time.</li>
-            <li>Turn off the monthly email, and notes about books you searched for, in your email settings or with the link in
+            <li>Turn off the monthly email, and notes about books you searched for, in your notification settings or with the link in
               either email.</li>
+            <li>Choose what goes in your notifications, and turn off release reminders and author news by email, in the same
+              place.</li>
             <li>Ask us for a copy of your data, or to correct it, by writing to {mail}.</li>
             <li>
               Delete your account at any time from <em>Edit your bookplate</em>, in the app or on the website. That

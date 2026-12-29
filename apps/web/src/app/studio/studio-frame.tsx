@@ -7,6 +7,7 @@ const SECTIONS = [
   { key: "", label: "Overview" },
   { key: "/profile", label: "Profile" },
   { key: "/books", label: "My books" },
+  { key: "/announcements", label: "Announcements" },
 ] as const;
 
 /** Author Studio's heading, sections and author switcher, around whichever section is open. */

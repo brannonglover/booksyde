@@ -71,8 +71,17 @@ const questions: { q: string; a: ReactNode }[] = [
     q: "How do I stop the monthly email?",
     a: (
       <>
-        Turn off <em>Your next read, monthly</em> in your email settings, or use the unsubscribe link at the bottom of
+        Turn off <em>Your next read, monthly</em> in your notification settings, or use the unsubscribe link at the bottom of
         any of the emails.
+      </>
+    ),
+  },
+  {
+    q: "How do I hear when a book comes out?",
+    a: (
+      <>
+        Open a book that isn’t out yet and choose <em>Tell me when it’s out</em>. We’ll tell you on the day, in your
+        notifications and by email, even if the date moves. Follow its author to hear about their other books too.
       </>
     ),
   },

@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { BooksydeClient } from "@booksyde/shared";
-import { type ClaimLetterKind, renderBookLetter, renderClaimLetter } from "./claim-email";
+import { type ClaimLetterKind, renderBookLetter, renderClaimLetter, renderTakenDownLetter } from "./claim-email";
 import { adminClient } from "./monthly-picks";
 import { siteUrl, SUPPORT_EMAIL } from "./site";
 import { supabaseUrl } from "./supabase/env";
@@ -62,6 +62,16 @@ export function emailBookDecision(
   const path = letter.approved && workId ? `/books/${workId}` : `/studio/${authorId}/books`;
   return emailReader(userId, letter.approved ? "book approved" : "book turned down", (name) =>
     renderBookLetter({ ...letter, name, url: `${siteUrl}${path}`, siteUrl }),
+  );
+}
+
+/** Tells whoever manages an author that we've taken down one of their updates. Author Studio says the same. */
+export async function emailTakenDown(authorId: string, { id, ...letter }: { id: string; authorName: string; title: string; message: string }): Promise<boolean> {
+  if (!hasSecret) return false;
+  const { data } = await adminClient().from("author_managers").select("user_id").eq("author_id", authorId).maybeSingle();
+  if (!data) return false;
+  return emailReader(data.user_id, "update taken down", (name) =>
+    renderTakenDownLetter({ ...letter, name, url: `${siteUrl}/studio/${authorId}/announcements/${id}`, siteUrl }),
   );
 }
 

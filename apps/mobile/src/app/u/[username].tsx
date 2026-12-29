@@ -304,9 +304,14 @@ function Bookplate({
                 <Text style={{ color: text, fontWeight: '700' }}>Edit your bookplate</Text>
               </Pressable>
             </Link>
+            <Link href="/notifications" asChild>
+              <Pressable style={StyleSheet.flatten([styles.outlineButton, { borderColor: theme.border, marginTop: spacing[2] }])}>
+                <Text style={{ color: text, fontWeight: '700' }}>Notifications</Text>
+              </Pressable>
+            </Link>
             <Link href="/settings/email" asChild>
               <Pressable style={StyleSheet.flatten([styles.outlineButton, { borderColor: theme.border, marginTop: spacing[2] }])}>
-                <Text style={{ color: text, fontWeight: '700' }}>Email settings</Text>
+                <Text style={{ color: text, fontWeight: '700' }}>Notification settings</Text>
               </Pressable>
             </Link>
             <Link href="/settings/import" asChild>

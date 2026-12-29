@@ -51,6 +51,12 @@ export const AnalyticsEvent = {
   AuthorProfileShared: "author_profile_shared",
   /** An author asked us to add or correct a book (`kind`: "new_book" or "correction", `upcoming` when it isn't out yet). */
   AuthorBookSubmitted: "author_book_submitted",
+  /** An author published an update (`kind`, `has_book`, `has_picture`, `told`: how many followers' inboxes it reached). */
+  AuthorAnnouncementPublished: "author_announcement_published",
+  /** A reader asked to be told when a book comes out. */
+  AuthorReleaseReminderEnabled: "author_release_reminder_enabled",
+  /** A notice opened from the inbox (`kind`). */
+  NotificationOpened: "notification_opened",
   /** A "start a club" button or starter idea on the Clubs page (`location`, and `idea` for a starter). */
   StartClubClicked: "start_club_clicked",
   /** Once a new club exists. */

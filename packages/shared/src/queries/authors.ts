@@ -108,7 +108,7 @@ export async function getAuthorNews(client: BooksydeClient, authorId: string, li
     return [];
   }
   // On the author's own page, saying the reader follows them would be saying nothing.
-  return (data ?? []).map((n) => ({ ...n, followed: false }));
+  return (data ?? []).map((n) => ({ ...n, followed: false, announcement_id: null }));
 }
 
 /** Whether the signed-in reader follows this author; null when signed out. */

@@ -1,4 +1,4 @@
-import { comingLabel, type FollowedAuthor, getFollowedAuthors, getFollowedUpcoming, unfollowAuthor } from '@booksyde/shared';
+import { comingLabel, type FollowedAuthor, getFollowedAuthors, getFollowedUpcoming, getMyReminders, type Reminder, unfollowAuthor } from '@booksyde/shared';
 import { palette, radii, spacing } from '@booksyde/theme';
 import { Image } from 'expo-image';
 import { Link, useFocusEffect, useRouter } from 'expo-router';
@@ -6,6 +6,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BookCover } from '@/components/book-cover';
+import { ReminderButton } from '@/components/reminder-button';
 import { VerifiedBadge } from '@/components/verified-badge';
 import { BottomTabInset, DisplayFonts, DisplayMaxScale, MaxContentWidth } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
@@ -25,7 +26,12 @@ export default function FollowingScreen() {
   const { session } = useSession();
   const client = supabase;
   const { data, error, reload } = useAsync(
-    client && session ? async () => ({ authors: await getFollowedAuthors(client), upcoming: await getFollowedUpcoming(client) }) : null,
+    client && session
+      ? async () => {
+          const [authors, upcoming, reminders] = await Promise.all([getFollowedAuthors(client), getFollowedUpcoming(client), getMyReminders(client)]);
+          return { authors, upcoming, reminders };
+        }
+      : null,
     [session?.user.id ?? null],
   );
   // They may have followed or unfollowed on an author's screen opened from here.
@@ -47,7 +53,7 @@ export default function FollowingScreen() {
     );
   }
 
-  const { authors, upcoming } = data;
+  const { authors, upcoming, reminders } = data;
   const heading = (text: string) => (
     <Text
       accessibilityRole="header"
@@ -58,7 +64,7 @@ export default function FollowingScreen() {
     </Text>
   );
 
-  if (!authors.length) {
+  if (!authors.length && !reminders.length) {
     return (
       <View style={[styles.center, { backgroundColor: theme.background }]}>
         <Text style={{ color: theme.textSecondary, textAlign: 'center', fontSize: 16, lineHeight: 23 }}>
@@ -74,8 +80,8 @@ export default function FollowingScreen() {
   return (
     <ScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={styles.scroll}>
       <View style={styles.content}>
-        {heading('Coming up')}
-        {upcoming.length ? (
+        {authors.length ? heading('Coming up') : null}
+        {!authors.length ? null : upcoming.length ? (
           upcoming.map((b) => (
             <Link key={b.id} href={{ pathname: '/book/[id]', params: { id: b.id } }} push asChild>
               <Pressable style={styles.row}>
@@ -93,6 +99,15 @@ export default function FollowingScreen() {
             Nothing with a date yet. When one of them has a book on the way, it’ll be here and in your news.
           </Text>
         )}
+        {reminders.length ? (
+          <>
+            <View style={{ height: spacing[3] }} />
+            {heading('We’ll tell you when they’re out')}
+            {reminders.map((b) => (
+              <ReminderRow key={b.id} book={b} />
+            ))}
+          </>
+        ) : null}
         <View style={{ height: spacing[3] }} />
         {heading(`${authors.length} ${authors.length === 1 ? 'author' : 'authors'}`)}
         {authors.map((a) => (
@@ -100,6 +115,26 @@ export default function FollowingScreen() {
         ))}
       </View>
     </ScrollView>
+  );
+}
+
+/** A book they've asked us about, whoever wrote it. */
+function ReminderRow({ book: b }: { book: Reminder }) {
+  const theme = useTheme();
+  return (
+    <View style={{ gap: spacing[2] }}>
+      <Link href={{ pathname: '/book/[id]', params: { id: b.id } }} push asChild>
+        <Pressable style={styles.row}>
+          <BookCover title={b.title} author={b.author_name} src={b.cover_url} color={b.cover_color} width={56} />
+          <View style={styles.words}>
+            <Text style={[styles.title, { color: theme.text }]}>{b.title}</Text>
+            {b.author_name ? <Text style={{ color: theme.text, fontSize: 14 }}>{b.author_name}</Text> : null}
+            <Text style={{ color: theme.textSecondary, fontSize: 13 }}>{comingLabel(b)}</Text>
+          </View>
+        </Pressable>
+      </Link>
+      <ReminderButton workId={b.id} title={b.title} />
+    </View>
   );
 }
 

@@ -1,4 +1,4 @@
-import { getMyProfile } from "@booksyde/shared";
+import { countUnreadNotices, getMyProfile } from "@booksyde/shared";
 import { christmas, newYear, thanksgiving } from "@booksyde/theme";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -9,6 +9,7 @@ import { Garland, HollySprig } from "@/components/holly";
 import { LeafStrip, MapleLeaf } from "@/components/leaves";
 import { IdentifyReader } from "@/components/analytics";
 import { AnalyticsEvent, track } from "@/lib/analytics";
+import { NoticeBell } from "@/components/notice-bell";
 import { SiteMenu } from "@/components/site-menu";
 import { ThemePicker } from "@/components/theme-toggle";
 import { Wordmark } from "@/components/wordmark";
@@ -31,10 +32,10 @@ async function AccountArea() {
     const email =
       typeof data?.claims.email === "string" ? data.claims.email : undefined;
     // Their own row only: admins could count everyone's.
-    const { count: managed } = await supabase
-      .from("author_managers")
-      .select("author_id", { count: "exact", head: true })
-      .eq("user_id", profile.id);
+    const [{ count: managed }, unread] = await Promise.all([
+      supabase.from("author_managers").select("author_id", { count: "exact", head: true }).eq("user_id", profile.id),
+      countUnreadNotices(supabase),
+    ]);
     return (
       <>
         <IdentifyReader
@@ -42,6 +43,7 @@ async function AccountArea() {
           username={profile.username}
           email={email}
         />
+        <NoticeBell key={unread} unread={unread} />
         <AccountMenu profile={profile} isAuthor={Boolean(managed)} adminHref={profile.role === "admin" ? "/admin" : profile.role === "librarian" ? "/admin/books" : null} />
       </>
     );

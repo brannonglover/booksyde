@@ -25,6 +25,9 @@ const ACTIONS: Record<string, string> = {
   access_revoked: "Access revoked",
   book_request_approved: "Book request approved",
   book_request_rejected: "Book request turned down",
+  announcement_hidden: "Update taken down",
+  announcement_restored: "Update put back",
+  announcement_kept: "Reported update left up",
 };
 
 async function Claim({ params, searchParams }: Props) {

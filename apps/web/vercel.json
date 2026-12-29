@@ -8,6 +8,7 @@
     { "path": "/api/cron/moods", "schedule": "0 10 * * *" },
     { "path": "/api/cron/monthly-picks", "schedule": "0 15 25-28 * *" },
     { "path": "/api/cron/welcome", "schedule": "0 16 * * *" },
-    { "path": "/api/cron/holds", "schedule": "0 12 * * *" }
+    { "path": "/api/cron/holds", "schedule": "0 12 * * *" },
+    { "path": "/api/cron/notices", "schedule": "0 13 * * *" }
   ]
 }

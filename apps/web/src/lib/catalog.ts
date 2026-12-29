@@ -4,6 +4,7 @@ import {
   createBooksydeClient,
   getAuthor as getAuthorFor,
   getAuthorNews,
+  getAuthorUpdates as getAuthorUpdatesFor,
   getDiscoverShelves as getDiscoverShelvesFor,
   getFeaturedBook as getFeaturedBookFor,
   type FeaturedBook,
@@ -88,6 +89,15 @@ export async function getAuthorStories(id: string) {
   cacheTag(`author:${id}`, "news");
   if (!UUID.test(id)) return [];
   return getAuthorNews(publicClient(), id, 6);
+}
+
+/** An author's own updates, newest first. Refreshed whenever they or an admin change one. */
+export async function getAuthorUpdates(id: string, limit: number) {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(`author:${id}`);
+  if (!UUID.test(id)) return [];
+  return getAuthorUpdatesFor(publicClient(), id, limit);
 }
 
 /** Ratings, reviews and shelf counts change more often than the book itself. */
