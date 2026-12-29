@@ -41,7 +41,7 @@ type Recipient = {
   unsubscribe_token: string;
 };
 
-type Email = { to: string; subject: string; html: string; text: string; unsubscribeUrl: string };
+export type Email = { to: string; subject: string; html: string; text: string; unsubscribeUrl: string };
 
 /** The page a reader lands on from the letter's unsubscribe link. */
 export const unsubscribePageUrl = (token: string) => `${siteUrl}/unsubscribe?token=${token}`;
@@ -49,7 +49,7 @@ export const unsubscribePageUrl = (token: string) => `${siteUrl}/unsubscribe?tok
 const oneClickUrl = (token: string) => `${siteUrl}/api/email/unsubscribe?token=${token}`;
 
 /** First name only ("Hi Brannon,"); a generated username ("reader_3f9a…") is no way to greet anyone. */
-function nameFor(r: Pick<Recipient, "display_name" | "username">): string | null {
+export function nameFor(r: Pick<Recipient, "display_name" | "username">): string | null {
   const first = r.display_name?.trim().split(/\s+/)[0];
   if (first) return first;
   return r.username.startsWith("reader_") ? null : r.username;
@@ -120,7 +120,7 @@ export async function buildLetter(
 }
 
 /** Sends up to 100 emails in one call. Throws on anything but success. */
-async function sendBatch(emails: Email[], idempotencyKey: string) {
+export async function sendBatch(emails: Email[], idempotencyKey: string) {
   const res = await fetch("https://api.resend.com/emails/batch", {
     method: "POST",
     headers: {

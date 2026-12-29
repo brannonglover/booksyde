@@ -1,4 +1,4 @@
-import { describeNews, getNewsFeed, type NewsItem, newsBook, newsShelfTag, newsStory } from '@booksyde/shared';
+import { describeNews, getNewsFeed, type NewsItem, newsBook, newsShelfTag, newsStory, newsUpdate } from '@booksyde/shared';
 import { radii, spacing } from '@booksyde/theme';
 import { useRouter } from 'expo-router';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -52,7 +52,11 @@ export function NewsCard({ item, now, onAuthorPage = false }: { item: NewsItem; 
   const story = newsStory(item);
   const shelf = newsShelfTag(item);
   // Two ways in: the card opens the book, and only the story line at the bottom opens the story where it lives.
-  const openBook = book
+  const update = newsUpdate(item);
+  // An author's own update opens among their others.
+  const openBook = update
+    ? () => router.push({ pathname: '/updates/[author]', params: { author: update.authorId, update: update.id } })
+    : book
     ? () => {
         if ('workId' in book) router.push({ pathname: '/book/[id]', params: { id: book.workId } });
         // A book that isn't in the catalogue yet goes to search, where it can be found and added.
@@ -84,7 +88,7 @@ export function NewsCard({ item, now, onAuthorPage = false }: { item: NewsItem; 
       disabled={!openBook && !openStory}
       accessibilityRole={openBook ? 'button' : 'link'}
       accessibilityLabel={`${badge ? `${badge}: ` : ''}${title}${item.author_name ? ` by ${item.author_name}` : ''}. ${line}${shelf ? `. ${shelf.text}` : ''}`}
-      accessibilityHint={openBook ? 'Opens the book' : 'Opens the story'}
+      accessibilityHint={update ? 'Opens the update' : openBook ? 'Opens the book' : 'Opens the story'}
       // The card reads as one element to a screen reader, so the story link inside it is offered as an action.
       accessibilityActions={[
         ...(openBook && openStory ? [{ name: 'openStory', label: 'Open the story' }] : []),

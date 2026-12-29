@@ -16,6 +16,8 @@ export type ShelfBook = {
   cover_color: string | null;
   avg_rating: number | string | null;
   ratings_count?: number | null;
+  /** Said in place of a rating, e.g. when it comes out. */
+  note?: string | null;
 };
 
 const COVER = 104;
@@ -45,7 +47,9 @@ export function Bookshelf({ books }: { books: ShelfBook[] }) {
               <Text style={[styles.title, { color: theme.text }]} numberOfLines={2}>
                 {w.title}
               </Text>
-              {w.ratings_count === 0 ? null : (
+              {w.note ? (
+                <Text style={{ color: theme.textSecondary, fontSize: 12, textAlign: 'center' }}>{w.note}</Text>
+              ) : w.ratings_count === 0 ? null : (
                 <Text style={{ color: theme.textSecondary, fontSize: 12, textAlign: 'center' }}>★ {formatRating(Number(w.avg_rating))}</Text>
               )}
             </Pressable>

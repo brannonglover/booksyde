@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { type AuthorLink, BuyLink } from '@/components/buy-link';
+import { ReminderButton } from '@/components/reminder-button';
 import { ShelfStatusSheet } from '@/components/shelf-status-sheet';
 import { YourReview } from '@/components/your-review';
 import { useTheme } from '@/hooks/use-theme';
@@ -111,6 +112,8 @@ export function BookShelf({
       ) : failed ? (
         <Text style={{ color: theme.textSecondary, textAlign: 'center' }}>Something went wrong. Try again?</Text>
       ) : null}
+
+      {coming ? <ReminderButton workId={workId} title={title} /> : null}
 
       <BuyLink workId={workId} title={title} author={author} isbn={bookshopIsbn} coming={coming} fromAuthors={fromAuthors} />
 

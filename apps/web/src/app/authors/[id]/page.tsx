@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AuthorHero, FeaturedBook } from "@/components/author-hero";
+import { AuthorUpdateCard } from "@/components/author-updates";
 import { BookCover } from "@/components/book-cover";
 import { CountAuthorView } from "@/components/count-author-view";
 import { FollowAuthorButton } from "@/components/follow-author-button";
@@ -13,7 +14,7 @@ import { NewsCard } from "@/components/news";
 import { ShareAuthorButton } from "@/components/share-author-button";
 import { ShelfBook } from "@/components/shelf-book";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
-import { getAuthorPage, getAuthorStories } from "@/lib/catalog";
+import { getAuthorPage, getAuthorStories, getAuthorUpdates } from "@/lib/catalog";
 import { authorJsonLd } from "@/lib/seo";
 
 /*
@@ -79,6 +80,12 @@ async function AuthorDetail({ params }: { params: Params }) {
 
       {author.featured ? <FeaturedBook book={author.featured} author={author.name} /> : null}
 
+      {author.is_verified ? (
+        <Suspense fallback={null}>
+          <AuthorUpdates author={author} />
+        </Suspense>
+      ) : null}
+
       <Suspense fallback={null}>
         <AuthorNews id={author.id} />
       </Suspense>
@@ -141,6 +148,31 @@ function BookGrid({ books, author }: { books: Author["books"]; author: string })
         </li>
       ))}
     </ul>
+  );
+}
+
+/** The latest from the author themself; the rest are a page of their own. */
+async function AuthorUpdates({ author }: { author: Author }) {
+  const updates = await getAuthorUpdates(author.id, 3);
+  if (!updates.length) return null;
+  return (
+    <section aria-labelledby="updates" className="flex flex-col gap-6">
+      <div className="flex items-end justify-between gap-4 border-b border-border pb-4">
+        <h2 id="updates" className="font-display text-4xl leading-none sm:text-5xl">
+          From {author.name}
+        </h2>
+        {updates.length > 2 ? (
+          <Link href={`${authorPath(author)}/updates`} className="shrink-0 text-sm font-semibold text-accent hover:underline">
+            All updates →
+          </Link>
+        ) : null}
+      </div>
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        {updates.slice(0, 2).map((u) => (
+          <AuthorUpdateCard key={u.id} update={u} author={author.name} />
+        ))}
+      </div>
+    </section>
   );
 }
 

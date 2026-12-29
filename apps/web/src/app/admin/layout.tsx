@@ -22,7 +22,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   );
 }
 
-/** Librarians look after books; claims are for admins. */
+/** Librarians look after books; claims and reports are for admins. */
 async function AdminNav() {
   const { role } = await requireLibrarian("/admin");
   const links = [
@@ -30,6 +30,7 @@ async function AdminNav() {
       ? [
           { href: "/admin", label: "Author claims" },
           { href: "/admin/authors", label: "Verified authors" },
+          { href: "/admin/updates", label: "Reported updates" },
         ]
       : []),
     { href: "/admin/books", label: "Books" },

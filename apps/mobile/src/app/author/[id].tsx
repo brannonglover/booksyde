@@ -8,6 +8,7 @@ import {
   getAuthorFollowState,
   getAuthorFollowersCount,
   getAuthorNews,
+  getAuthorUpdates,
   lifeYears,
   unfollowAuthor,
 } from '@booksyde/shared';
@@ -17,6 +18,7 @@ import { Link, Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 
+import { AuthorUpdateCard } from '@/components/author-update';
 import { BookCover } from '@/components/book-cover';
 import { Grid } from '@/components/grid';
 import { NewsCard } from '@/components/news';
@@ -73,6 +75,7 @@ function AuthorDetail({ author }: { author: Author }) {
   const quick = useQuickShelf();
   const { md } = useBreakpoint();
   const { data: news } = useAsync(supabase ? () => getAuthorNews(supabase!, author.id, 6) : null, [author.id]);
+  const { data: updates } = useAsync(supabase && author.is_verified ? () => getAuthorUpdates(supabase!, author.id, 3) : null, [author.id]);
   const years = lifeYears(author.birth_date, author.death_date);
   const paragraphs = (author.bio ?? '').split(/\n{2,}/).filter(Boolean);
   const n = author.books.length;
@@ -135,6 +138,22 @@ function AuthorDetail({ author }: { author: Author }) {
         <AuthorLinks own={author.own} />
 
         {author.featured ? <FeaturedBook book={author.featured} author={author.name} /> : null}
+
+        {updates?.length ? (
+          <View style={styles.section}>
+            <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.heading, { color: theme.text, borderBottomColor: theme.border }]}>
+              From {author.name}
+            </Text>
+            {updates.slice(0, 2).map((u) => (
+              <AuthorUpdateCard key={u.id} update={u} author={author.name} />
+            ))}
+            {updates.length > 2 ? (
+              <Link href={{ pathname: '/updates/[author]', params: { author: author.id } }} push style={{ color: theme.accent, fontWeight: '700', paddingVertical: spacing[2] }}>
+                All updates →
+              </Link>
+            ) : null}
+          </View>
+        ) : null}
 
         {news && news.length > 0 ? (
           <View style={styles.section}>

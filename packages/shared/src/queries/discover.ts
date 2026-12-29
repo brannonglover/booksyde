@@ -10,9 +10,15 @@ import { getTrendingWorks } from "./works";
 /**
  * The public half of the Discover page: the most-shelved books, and a shelf
  * for each of the fullest mood (then genre) drawers, with no book on two shelves.
+ * Books still to come have a shelf of their own.
  */
 export async function getDiscoverShelves(client: BooksydeClient) {
-  const [trending, drawers] = await Promise.all([getTrendingWorks(client, 12), getTagDrawers(client)]);
+  const [trending, drawers, upcoming] = await Promise.all([
+    getTrendingWorks(client, 12),
+    getTagDrawers(client),
+    // The page is still worth showing without it.
+    getUpcomingBooks(client, 12).catch(() => []),
+  ]);
   const byFullness = (kind: string) =>
     drawers.filter((d) => d.kind === kind && d.works >= 3).sort((a, b) => b.works - a.works);
   const candidates = [...byFullness("mood"), ...byFullness("genre")].slice(0, 8);
@@ -29,7 +35,21 @@ export async function getDiscoverShelves(client: BooksydeClient) {
     moods.push({ drawer, books: fresh });
     if (moods.length === 4) break;
   }
-  return { trending, drawers, moods };
+  return { trending, drawers, moods, upcoming };
+}
+
+/** Books not out yet, the most wanted first, then the soonest. */
+export async function getUpcomingBooks(client: BooksydeClient, limit = 12) {
+  const { data, error } = await client
+    .from("works")
+    .select("id, title, cover_url, cover_color, avg_rating, ratings_count, release_date, release_confirmed")
+    .gt("release_date", new Date().toISOString().slice(0, 10))
+    .order("shelved_count", { ascending: false })
+    .order("release_date")
+    .order("id")
+    .limit(limit);
+  if (error) throw error;
+  return data ?? [];
 }
 
 export type DiscoverShelves = Awaited<ReturnType<typeof getDiscoverShelves>>;

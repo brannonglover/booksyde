@@ -83,7 +83,7 @@ export function AccountMenu({ profile, isAuthor = false, adminHref = null }: { p
             className="block rounded-lg px-3 py-2 text-sm font-medium hover:bg-surface"
             onClick={() => setOpen(false)}
           >
-            Email settings
+            Notification settings
           </Link>
           {isAuthor ? (
             <Link

@@ -1,10 +1,11 @@
-import { authorPath, comingLabel, type FollowedAuthor, getFollowedAuthors, getFollowedUpcoming, isAuthorMedia } from "@booksyde/shared";
+import { authorPath, comingLabel, type FollowedAuthor, getFollowedAuthors, getFollowedUpcoming, getMyReminders, isAuthorMedia, type Reminder } from "@booksyde/shared";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BookCover } from "@/components/book-cover";
 import { FollowAuthorButton } from "@/components/follow-author-button";
+import { ReminderButton } from "@/components/reminder-button";
 import { ShelfBook } from "@/components/shelf-book";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { VerifiedBadge } from "@/components/verified-badge";
@@ -39,17 +40,20 @@ export default function FollowingPage() {
 
 async function Following() {
   const { supabase } = await requireReader("/following");
-  const [authors, upcoming] = await Promise.all([getFollowedAuthors(supabase), getFollowedUpcoming(supabase)]);
+  const [authors, upcoming, reminders] = await Promise.all([getFollowedAuthors(supabase), getFollowedUpcoming(supabase), getMyReminders(supabase)]);
   if (!authors.length) {
     return (
-      <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-border px-6 py-14 text-center">
-        <p className="max-w-md text-lg text-muted">
-          Nobody yet. Follow an author from their page and we’ll tell you when they have a new book on the way.
-        </p>
-        <Link href="/search" className="rounded-full bg-primary px-6 py-3 font-semibold text-primary-text hover:opacity-90">
-          Find an author
-        </Link>
-      </div>
+      <>
+        <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-border px-6 py-14 text-center">
+          <p className="max-w-md text-lg text-muted">
+            Nobody yet. Follow an author from their page and we’ll tell you when they have a new book on the way.
+          </p>
+          <Link href="/search" className="rounded-full bg-primary px-6 py-3 font-semibold text-primary-text hover:opacity-90">
+            Find an author
+          </Link>
+        </div>
+        <Reminders reminders={reminders} />
+      </>
     );
   }
   return (
@@ -75,6 +79,7 @@ async function Following() {
           <p className="text-muted">Nothing with a date yet. When one of them has a book on the way, it’ll be here and in your news.</p>
         )}
       </section>
+      <Reminders reminders={reminders} />
       <section aria-labelledby="authors" className="flex flex-col gap-2">
         <h2 id="authors" className="border-b border-border pb-4 font-display text-4xl leading-none">
           {authors.length} {authors.length === 1 ? "author" : "authors"}
@@ -86,6 +91,34 @@ async function Following() {
         </ul>
       </section>
     </>
+  );
+}
+
+/** Books they've asked us about, whoever wrote them. */
+function Reminders({ reminders }: { reminders: Reminder[] }) {
+  if (!reminders.length) return null;
+  return (
+    <section aria-labelledby="reminders" className="flex flex-col gap-2">
+      <h2 id="reminders" className="border-b border-border pb-4 font-display text-4xl leading-none">
+        We’ll tell you when they’re out
+      </h2>
+      <ul className="divide-y divide-border">
+        {reminders.map((b) => (
+          <li key={b.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-4">
+            <Link href={`/books/${b.id}`} className="group flex min-w-0 items-center gap-4">
+              <BookCover title={b.title} author={b.author_name} src={b.cover_url} color={b.cover_color} sizes="48px" className="w-12 shrink-0" />
+              <span className="min-w-0">
+                <span className="block font-display text-2xl leading-tight group-hover:text-accent">{b.title}</span>
+                <span className="block text-sm text-muted">{[b.author_name, comingLabel(b)].filter(Boolean).join(" · ")}</span>
+              </span>
+            </Link>
+            <div className="w-full sm:w-72">
+              <ReminderButton workId={b.id} title={b.title} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

@@ -1,4 +1,4 @@
-import { authorPath, authorProfileChecklist } from "@booksyde/shared";
+import { announcementLabel, authorPath, authorProfileChecklist, formatDay, getMyAnnouncements } from "@booksyde/shared";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ShareAuthorButton } from "@/components/share-author-button";
@@ -16,7 +16,8 @@ export default function OverviewPage({ params }: { params: Params }) {
 }
 
 async function Overview({ params }: { params: Params }) {
-  const { author, authors } = await requireAuthor((await params).author);
+  const { supabase, author, authors } = await requireAuthor((await params).author);
+  const recent = (await getMyAnnouncements(supabase, author.id)).slice(0, 3);
   const todo = authorProfileChecklist(author);
   const left = todo.filter((t) => !t.done).length;
   const button = "rounded-full border border-border px-6 py-2.5 font-semibold hover:border-accent hover:text-accent";
@@ -65,12 +66,38 @@ async function Overview({ params }: { params: Params }) {
           ) : null}
         </section>
 
+        {recent.length ? (
+          <section className="flex flex-col gap-4">
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 className="font-display text-3xl">Your latest updates</h2>
+              <Link href={`/studio/${author.id}/announcements`} className="text-sm font-semibold text-accent hover:underline">
+                See all →
+              </Link>
+            </div>
+            <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
+              {recent.map((a) => (
+                <li key={a.id}>
+                  <Link href={`/studio/${author.id}/announcements/${a.id}`} className="flex flex-wrap items-baseline justify-between gap-x-4 px-5 py-3.5 hover:text-accent">
+                    <span className="min-w-0 truncate font-semibold">{a.title ?? a.body}</span>
+                    <span className="text-sm text-muted">
+                      {announcementLabel(a.kind)} · {a.hidden_at ? "Taken down" : a.published_at ? formatDay(a.published_at) : "Draft"}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
         <section aria-label="Quick actions" className="flex flex-wrap items-center gap-3">
           <Link href={`/studio/${author.id}/profile`} className={button}>
             Edit profile
           </Link>
           <Link href={`/studio/${author.id}/books/new`} className={button}>
             Add a book or upcoming release
+          </Link>
+          <Link href={`/studio/${author.id}/announcements/new`} className={button}>
+            Write an update
           </Link>
           <Link href={authorPath(author)} className={button}>
             View public page

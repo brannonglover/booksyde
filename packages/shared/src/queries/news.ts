@@ -8,7 +8,10 @@ import type { BooksydeClient } from "../client";
  * straight from Supabase.
  */
 
-export type NewsItem = Database["public"]["Functions"]["news_feed"]["Returns"][number];
+export type NewsItem = Omit<Database["public"]["Functions"]["news_feed"]["Returns"][number], "announcement_id"> & {
+  /** Set when the story is an author's own update. */
+  announcement_id: string | null;
+};
 
 /** Current stories, the reader's own first. Empty if the feed can't be read (e.g. before the migration runs). */
 export async function getNewsFeed(client: BooksydeClient, limit = 12): Promise<NewsItem[]> {
@@ -58,6 +61,9 @@ export function describeNews(
     // A prize for an author's work as a whole: the author is the title, and the cover is one of their books.
     return { badge: item.label ?? "", title, line: item.headline, coverTitle: `a book by ${title}` };
   }
+  if (item.announcement_id) {
+    return { badge: item.label ?? "From the author", title: item.headline, line: `Posted ${dateLabel(item.published_at, now)}`, coverTitle: item.title ?? "a book" };
+  }
   if (item.kind === "article") {
     const line = item.happens_at ? `Published ${dateLabel(item.happens_at, now)}` : "";
     return { badge: item.label ?? "In the news", title: item.headline, line, coverTitle: "a book" };
@@ -90,6 +96,8 @@ export function newsShelfTag(item: NewsItem): { text: string; onShelf: boolean }
  * author's book on the card's cover. Null when there's no book to open.
  */
 export function newsBook(item: NewsItem): { workId: string } | { search: string } | null {
+  // An author's update is read on their page, even when it's about a book.
+  if (item.announcement_id) return null;
   const id = item.book_id ?? item.work_id;
   if (id) return { workId: id };
   if (item.kind === "article" || !item.title) return null;
@@ -103,4 +111,9 @@ export function newsBook(item: NewsItem): { workId: string } | { search: string 
  */
 export function newsStory(item: NewsItem): { url: string } | null {
   return item.url ? { url: item.url } : null;
+}
+
+/** For an author's own update: which one, and whose, so the card can open it. */
+export function newsUpdate(item: NewsItem): { authorId: string; id: string } | null {
+  return item.announcement_id && item.author_id ? { authorId: item.author_id, id: item.announcement_id } : null;
 }

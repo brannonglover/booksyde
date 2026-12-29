@@ -10,6 +10,7 @@ import { BookCover } from "@/components/book-cover";
 import { MoodVote } from "@/components/mood-vote";
 import { Bookshelf } from "@/components/bookshelf";
 import { ReviewBody } from "@/components/review-body";
+import { ReminderButton } from "@/components/reminder-button";
 import { ShelfButton } from "@/components/shelf-button";
 import { YourReview } from "@/components/your-review";
 import { Ornament, SiteFooter, SiteHeader } from "@/components/site-chrome";
@@ -203,6 +204,7 @@ async function BookDetail({ params }: { params: Params }) {
 
               <div className="mt-8 w-full max-w-sm">
                 <ShelfButton workId={book.id} />
+                {book.coming ? <ReminderButton workId={book.id} title={book.title} /> : null}
                 <BuyLinks workId={book.id} title={book.title} author={authors[0]?.name} isbn={book.bookshop_isbn} coming={Boolean(book.coming)} fromAuthors={linksFromAuthors(book)} />
                 <YourReview workId={book.id} />
               </div>
