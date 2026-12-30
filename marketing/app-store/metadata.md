@@ -11,6 +11,20 @@ Can be changed any time without a new app review, so it's the place for seasonal
 Find your next read by how you want to feel. Track every book you read, see a book's vibe before you start, and talk it over in spoiler-free book clubs.
 ```
 
+## What's New (4000 max)
+
+For 1.16.0. Rewrite it for each release.
+
+```
+Hear from the authors you love.
+
+- Verified authors: look for the gold badge on authors who run their own page. You'll find their updates there, along with where to follow them.
+- Notifications: tap the bell on Home for updates from authors you follow and their new books. You choose what arrives, and what we email you.
+- Worth waiting for: see books on their way in Discover, and ask us to remind you the day one comes out.
+- Authors you follow: everyone in one list, from your bookplate.
+- From the author: some book pages now link to the author's own shops, for things like signed copies.
+```
+
 ## Description (4000 max)
 
 ```
@@ -35,7 +49,8 @@ DISCOVER WHAT TO READ NEXT
 - Picks pulled from the books on your shelves
 - What other readers keep reaching for
 - This week in books: new bestsellers, prize winners and screen adaptations
-- Follow your favorite authors to hear about their new books
+- Follow your favorite authors for their updates and new books
+- Get a reminder the day a book you're waiting for comes out
 - Follow other readers, or keep your profile private
 
 MADE FOR READERS

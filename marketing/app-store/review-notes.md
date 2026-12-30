@@ -15,10 +15,10 @@ at the end of this file).
 ---
 
 1. SCREEN RECORDING
-Attached in App Review Information. It was recorded on an iPhone running the latest iOS and starts at app launch. It shows browsing and searching books by mood, a book's page, creating an account, shelving a book and logging progress, a book club with a hidden spoiler, deleting an account, and signing in with the demo account below.
+Attached in App Review Information. Recorded on an iPhone running the latest iOS, from app launch. It shows browsing and searching books by mood, a book's page, creating an account, shelving a book and logging progress, a book club with a hidden spoiler, deleting an account, and signing in with the demo account below.
 
 2. PURPOSE AND AUDIENCE
-Booksyde is a free app for readers. You keep track of the books you read (Want to read, Reading, Read, Did not finish) and the page you're on, find books by how they feel (cozy, tense, hopeful), and read along with friends in book clubs where posts about pages you haven't reached stay hidden. It's for adult and teen readers and is the companion to the booksyde.co website.
+Booksyde is a free app for readers. You keep track of the books you read (Want to read, Reading, Read, Did not finish) and the page you're on, find books by how they feel (cozy, tense, hopeful), and read along with friends in book clubs where posts about pages you haven't reached stay hidden. It's for adult and teen readers.
 
 3. HOW TO USE IT
 No sign-in is needed: Home, Search, Discover and book pages work signed out, and "Want to read" keeps a book on the phone until the reader joins. Tap a mood under "Browse by mood" in Search, or open any book to see "The vibe".
@@ -30,24 +30,26 @@ Demo account: tap "Sign in" at the top of Home and use the email and password in
 
 Registration: "Join free" asks for a name and email, then the 6-digit code we email. No password is needed.
 
-Account deletion: tap your initial at the top of Home, then "Edit your bookplate", and scroll to "Delete your account". It asks for confirmation, then permanently deletes the account, its shelves, posts, follows and profile photo, and signs out. If you delete the demo account, we'll recreate it before the next submission.
+Account deletion: tap your initial at the top of Home, then "Edit your bookplate", and scroll to "Delete your account". It asks for confirmation, then permanently deletes the account, its shelves, posts, follows and profile photo, and signs out.
 
 4. EXTERNAL SERVICES
 - Supabase: accounts, the database, and storage for profile photos.
 - Vercel: hosts booksyde.co and the API the app uses for account deletion.
-- Resend: an optional monthly email with book ideas. Readers can turn it off in Email settings.
+- Resend: our emails (sign-in codes, monthly book ideas, author news, release reminders). Optional ones can be turned off in Notification settings, on the profile.
+- PostHog: counts which screens and features are used, linked to the account once signed in. Not used for advertising.
 - Open Library, Google Books and Wikidata: book details, covers and author information.
-- The New York Times Books API: bestseller lists in "This week in books", credited and linked to the source.
-- Anthropic (Claude): runs on our server to suggest a book's starting moods from its title and description. It never receives anything about readers. Book pages label them as a first guess until readers vote.
-There are no in-app purchases, ads, analytics or tracking in the app.
+- The New York Times Books API: bestseller lists in "This week in books".
+- Anthropic (Claude): runs on our server to suggest a book's starting moods from its title and description. It never receives anything about readers.
+There are no in-app purchases or ads, and the app doesn't track readers across other companies' apps or websites.
 
 5. REGIONS
-The app works the same in every region. The interface and catalog are in English, and the bestseller lists are the New York Times' (US) lists.
+The app works the same in every region, in English. Bestseller lists are the New York Times' (US).
 
 6. REGULATED OR THIRD-PARTY MATERIAL
-Not in a regulated industry. Book covers, titles and descriptions come from Open Library and Google Books and are shown to identify the books, as in a bookstore or library catalog. Bestseller rankings come from the New York Times Books API with attribution.
+Not in a regulated industry. Book covers, titles and descriptions come from Open Library and Google Books and identify the books, as in a bookstore. Bestseller rankings are credited to the New York Times.
 
 User-generated content: readers can write a bio, add a photo, review books and post in book clubs. Profiles and clubs can be private. Club owners and moderators can delete any post in their club.
+- Author updates: authors we've verified by hand can post on their page. Each post has a Report link, and we can hide it.
 - Report: tap ··· on a club post or review (or "Report or block" on a profile), then Report and a reason. The item is hidden from that reader at once and our team is emailed. We review reports within 24 hours and remove content, or its author, if it breaks our rules.
 - Block: the same menus. The blocked reader's posts, reviews and shelves are hidden, follows between you end, and neither can follow the other. Unblock under "Blocked readers" on your profile.
 To try it: in "Sunday Night Readers", tap ··· on another reader's post.
