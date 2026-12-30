@@ -11,6 +11,7 @@ import { CountAuthorView } from "@/components/count-author-view";
 import { FollowAuthorButton } from "@/components/follow-author-button";
 import { JsonLd } from "@/components/json-ld";
 import { NewsCard } from "@/components/news";
+import { PromoVisit } from "@/components/promo-visit";
 import { ShareAuthorButton } from "@/components/share-author-button";
 import { ShelfBook } from "@/components/shelf-book";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
@@ -70,6 +71,7 @@ async function AuthorDetail({ params }: { params: Params }) {
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-16 px-4 pb-24 pt-12 sm:px-6 sm:pt-16">
       <JsonLd data={authorJsonLd(author)} />
       <CountAuthorView authorId={author.id} />
+      <PromoVisit page="author" />
       <AuthorHero author={author} books={n}>
         <div className="flex flex-wrap items-start justify-center gap-3 sm:justify-start">
           <FollowAuthorButton authorId={author.id} initialCount={author.followers_count} />

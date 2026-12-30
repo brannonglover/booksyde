@@ -6,6 +6,7 @@ import { Field, FormError, SubmitButton } from "@/app/(auth)/fields";
 import { captureEvent } from "@/components/analytics";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { AnalyticsEvent } from "@/lib/analytics";
+import { submitWithoutReset } from "@/lib/submit-without-reset";
 import { createClient } from "@/lib/supabase/client";
 import { claimAuthor, type StudioFormState } from "../actions";
 import { TextArea } from "../text-area";
@@ -14,7 +15,7 @@ type Found = { id: string; name: string; works: number; photo_url: string | null
 /** Who they say they are: someone on file, or a new name for us to add. */
 type Choice = { author: Found } | { newName: string };
 
-export function ClaimFlow({ initial }: { initial: Found | null }) {
+export function ClaimFlow({ initial, founding }: { initial: Found | null; founding: boolean }) {
   const [choice, setChoice] = useState<Choice | null>(initial ? { author: initial } : null);
 
   // Counted once per visit, whichever way they arrived at an author.
@@ -28,7 +29,7 @@ export function ClaimFlow({ initial }: { initial: Found | null }) {
     });
   }, [choice]);
 
-  return choice ? <Evidence choice={choice} onBack={() => setChoice(null)} /> : <FindYourself onChoose={setChoice} />;
+  return choice ? <Evidence choice={choice} founding={founding} onBack={() => setChoice(null)} /> : <FindYourself onChoose={setChoice} />;
 }
 
 function FindYourself({ onChoose }: { onChoose: (choice: Choice) => void }) {
@@ -113,7 +114,8 @@ function AuthorLine({ author }: { author: Found }) {
   );
 }
 
-function Evidence({ choice, onBack }: { choice: Choice; onBack: () => void }) {
+function Evidence({ choice, founding: wanted, onBack }: { choice: Choice; founding: boolean; onBack: () => void }) {
+  const [founding, setFounding] = useState(wanted);
   const [state, action] = useActionState<StudioFormState, FormData>(claimAuthor, {});
   // React clears a form's fields after its action runs; keep what they typed when something needs fixing.
   const [values, setValues] = useState<Record<string, string>>("newName" in choice ? { name: choice.newName } : {});
@@ -126,7 +128,7 @@ function Evidence({ choice, onBack }: { choice: Choice; onBack: () => void }) {
   const author = "author" in choice ? choice.author : null;
 
   return (
-    <form action={action} noValidate className="flex flex-col gap-6">
+    <form action={action} onSubmit={submitWithoutReset(action)} noValidate className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-surface px-5 py-4">
         {author ? (
           <AuthorLine author={author} />
@@ -157,6 +159,21 @@ function Evidence({ choice, onBack }: { choice: Choice; onBack: () => void }) {
       <Field label="A social profile readers know" inputMode="url" placeholder="instagram.com/yourname" autoCapitalize="none" {...field("social")} />
       <TextArea label="Books you’ve written" rows={2} maxLength={1000} hint="Titles or ISBNs, especially any we’re missing." {...field("books")} />
       <TextArea label="Anything else" rows={3} maxLength={2000} hint="How we can check it’s you, or an agent or publicist we could ask." {...field("details")} />
+      <label className="flex items-start gap-3">
+        <input
+          type="checkbox"
+          name="founding"
+          checked={founding}
+          onChange={(e) => setFounding(e.target.checked)}
+          className="mt-1 size-4 shrink-0 accent-[var(--bk-primary)]"
+        />
+        <span>
+          <span className="block font-semibold">I’d like to be a Founding Author</span>
+          <span className="block text-sm text-muted">
+            For independent and self-published authors joining early. It’s free; we’ll look at it along with your claim.
+          </span>
+        </span>
+      </label>
       <SubmitButton pendingLabel="Sending…">Send my claim</SubmitButton>
     </form>
   );

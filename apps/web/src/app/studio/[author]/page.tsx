@@ -1,9 +1,9 @@
-import { announcementLabel, authorPath, authorProfileChecklist, formatDay, getMyAnnouncements } from "@booksyde/shared";
+import { announcementLabel, authorPath, authorProfileChecklist, formatDay, getAuthorInsights, getMyAnnouncements, promoPath } from "@booksyde/shared";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ShareAuthorButton } from "@/components/share-author-button";
 import { requireAuthor } from "@/lib/author-access";
-import { StudioFrame, StudioSkeleton } from "../studio-frame";
+import { Stat, StudioFrame, StudioSkeleton } from "../studio-frame";
 
 type Params = Promise<{ author: string }>;
 
@@ -17,7 +17,13 @@ export default function OverviewPage({ params }: { params: Params }) {
 
 async function Overview({ params }: { params: Params }) {
   const { supabase, author, authors } = await requireAuthor((await params).author);
-  const recent = (await getMyAnnouncements(supabase, author.id)).slice(0, 3);
+  const [updates, insights] = await Promise.all([
+    getMyAnnouncements(supabase, author.id),
+    // The rest of the page is worth having without them.
+    getAuthorInsights(supabase, author.id).catch((e: unknown) => console.error("[studio] insights failed", e)),
+  ]);
+  const recent = updates.slice(0, 3);
+  const shelves = insights?.shelves;
   const todo = authorProfileChecklist(author);
   const left = todo.filter((t) => !t.done).length;
   const button = "rounded-full border border-border px-6 py-2.5 font-semibold hover:border-accent hover:text-accent";
@@ -29,6 +35,29 @@ async function Overview({ params }: { params: Params }) {
           <Stat label={author.books.length === 1 ? "Book on Booksyde" : "Books on Booksyde"} value={author.books.length} />
           {author.upcoming.length ? <Stat label="Coming up" value={author.upcoming.length} /> : null}
         </dl>
+
+        {insights ? (
+          <section className="flex flex-col gap-4">
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 className="font-display text-3xl">Your readers</h2>
+              <Link href={`/studio/${author.id}/insights`} className="text-sm font-semibold text-accent hover:underline">
+                See insights →
+              </Link>
+            </div>
+            <dl className={`grid grid-cols-2 gap-4 ${shelves?.counted ? "lg:grid-cols-4" : ""}`}>
+              <Stat label={insights.month.views.now === 1 ? "Visit to your page, last 28 days" : "Visits to your page, last 28 days"} value={insights.month.views.now} />
+              {shelves?.counted ? (
+                <>
+                  <Stat label="Want to read" value={shelves.want} />
+                  <Stat label="Reading now" value={shelves.reading} />
+                  <Stat label="Finished" value={shelves.finished} />
+                </>
+              ) : (
+                <Stat label={insights.month.follows.now === 1 ? "New follower, last 28 days" : "New followers, last 28 days"} value={insights.month.follows.now} />
+              )}
+            </dl>
+          </section>
+        ) : null}
 
         <section className="flex flex-col gap-4">
           <h2 className="font-display text-3xl">{left ? "Finish your page" : "Your page is ready"}</h2>
@@ -102,18 +131,12 @@ async function Overview({ params }: { params: Params }) {
           <Link href={authorPath(author)} className={button}>
             View public page
           </Link>
-          <ShareAuthorButton authorId={author.id} name={author.name} path={authorPath(author)} location="studio" />
+          <Link href={`/studio/${author.id}/share`} className={button}>
+            QR codes and graphics
+          </Link>
+          <ShareAuthorButton authorId={author.id} name={author.name} path={promoPath(authorPath(author), author)} location="studio" />
         </section>
       </div>
     </StudioFrame>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="flex flex-col-reverse justify-end rounded-2xl border border-border bg-surface p-5 sm:p-6">
-      <dt className="mt-1 text-sm text-muted">{label}</dt>
-      <dd className="font-display text-5xl leading-none">{value.toLocaleString("en-US")}</dd>
-    </div>
   );
 }

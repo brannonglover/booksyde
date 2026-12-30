@@ -33,6 +33,7 @@ export * from "./queries/news";
 export * from "./queries/authors";
 export * from "./queries/author-studio";
 export * from "./queries/author-books";
+export * from "./queries/author-growth";
 export * from "./queries/announcements";
 export * from "./queries/notifications";
 export * from "./schemas/author";

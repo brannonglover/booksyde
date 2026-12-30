@@ -12,7 +12,7 @@ import { VerifiedBadge } from "@/components/verified-badge";
 
 export type HeroAuthor = Pick<
   AuthorPage,
-  "name" | "bio" | "photo_url" | "photo_credit" | "photo_credit_url" | "birth_date" | "death_date" | "is_verified"
+  "name" | "bio" | "photo_url" | "photo_credit" | "photo_credit_url" | "birth_date" | "death_date" | "is_verified" | "is_founding"
 > & { own: Pick<NonNullable<AuthorPage["own"]>, "photo_url" | "banner_url" | "website_url" | "newsletter_url" | "socials"> | null };
 
 export function AuthorHero({
@@ -42,7 +42,7 @@ export function AuthorHero({
         <Portrait author={author} />
         <div className="flex min-w-0 flex-1 flex-col items-center gap-4 sm:items-start">
           <div className="max-w-full">
-            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-accent">Author</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-accent">{author.is_founding ? "Founding Author" : "Author"}</p>
             <Heading className="mt-3 text-balance font-display text-5xl leading-[0.95] tracking-tight [overflow-wrap:anywhere] sm:text-6xl">
               {author.name}
               {author.is_verified ? <VerifiedBadge /> : null}

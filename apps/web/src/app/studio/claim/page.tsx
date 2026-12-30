@@ -21,9 +21,11 @@ export default function ClaimPage({ searchParams }: { searchParams: SearchParams
 }
 
 async function Claim({ searchParams }: { searchParams: SearchParams }) {
-  const { author: wanted } = await searchParams;
+  const { author: wanted, founding } = await searchParams;
   const id = typeof wanted === "string" && UUID.test(wanted) ? wanted : null;
-  const { supabase } = await requireReader(id ? `/studio/claim?author=${id}` : "/studio/claim");
+  // Kept through signing in.
+  const query = new URLSearchParams({ ...(id ? { author: id } : {}), ...(founding ? { founding: "1" } : {}) }).toString();
+  const { supabase } = await requireReader(`/studio/claim${query ? `?${query}` : ""}`);
   const author = id ? await getAuthor(supabase, id) : null;
   return (
     <>
@@ -38,6 +40,7 @@ async function Claim({ searchParams }: { searchParams: SearchParams }) {
         </p>
       </header>
       <ClaimFlow
+        founding={Boolean(founding)}
         initial={
           author
             ? { id: author.id, name: author.name, works: author.books.length, photo_url: author.photo_url, is_verified: author.is_verified }

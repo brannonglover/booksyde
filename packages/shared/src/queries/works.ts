@@ -11,8 +11,16 @@ export async function searchWorks(client: BooksydeClient, query: string, limit =
   return data ?? [];
 }
 
-/** A work with its authors, editions, top community tags and series. */
+/** A work with its authors, editions, top community tags and series. The id of a duplicate we merged finds the one we kept. */
 export async function getWork(client: BooksydeClient, workId: string) {
+  const work = await getWorkAt(client, workId);
+  if (work) return work;
+  const { data: moved, error } = await client.from("work_redirects").select("work_id").eq("old_id", workId).maybeSingle();
+  if (error) throw error;
+  return moved ? getWorkAt(client, moved.work_id) : null;
+}
+
+async function getWorkAt(client: BooksydeClient, workId: string) {
   const { data, error } = await client
     .from("works")
     .select(

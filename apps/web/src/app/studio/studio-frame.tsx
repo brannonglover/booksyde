@@ -8,6 +8,8 @@ const SECTIONS = [
   { key: "/profile", label: "Profile" },
   { key: "/books", label: "My books" },
   { key: "/announcements", label: "Announcements" },
+  { key: "/insights", label: "Insights" },
+  { key: "/share", label: "Share" },
 ] as const;
 
 /** Author Studio's heading, sections and author switcher, around whichever section is open. */
@@ -53,6 +55,17 @@ export function StudioFrame({
       </nav>
       {children}
     </>
+  );
+}
+
+/** One number, in a <dl>. */
+export function Stat({ label, value, note }: { label: string; value: number | string; note?: string }) {
+  return (
+    <div className="flex flex-col rounded-2xl border border-border bg-surface p-5 sm:p-6">
+      <dt className="order-2 mt-1 text-sm text-muted">{label}</dt>
+      <dd className="font-display text-5xl leading-none">{typeof value === "number" ? value.toLocaleString("en-US") : value}</dd>
+      {note ? <dd className="order-3 mt-2 text-xs text-muted">{note}</dd> : null}
+    </div>
   );
 }
 

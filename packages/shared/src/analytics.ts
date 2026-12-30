@@ -47,8 +47,15 @@ export const AnalyticsEvent = {
   AuthorClaimApproved: "author_claim_approved",
   /** The first save that leaves the page with a photo, a biography and a link. */
   AuthorProfileCompleted: "author_profile_completed",
-  /** An author's page copied or shared (`method`: "copy" or "share", `location`). */
+  /**
+   * An author's page or book copied, shared or downloaded to share (`method`: "copy", "share", "qr", "graphic"
+   * or "badge", `location`, and `work_id` for a book).
+   */
   AuthorProfileShared: "author_profile_shared",
+  /** Someone arrived through an author's own link (`author_id`, `page`: "author" or "book"). */
+  AuthorPromotionClicked: "author_promotion_clicked",
+  /** A new account whose reader came through an author's own link (`author_id`). */
+  AuthorReferredSignup: "author_referred_signup",
   /** An author asked us to add or correct a book (`kind`: "new_book" or "correction", `upcoming` when it isn't out yet). */
   AuthorBookSubmitted: "author_book_submitted",
   /** An author published an update (`kind`, `has_book`, `has_picture`, `told`: how many followers' inboxes it reached). */

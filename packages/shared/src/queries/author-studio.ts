@@ -61,6 +61,11 @@ export async function submitAuthorClaim(client: BooksydeClient, claim: AuthorCla
     p_details: claim.details ?? undefined,
   });
   if (error) throw new Error(error.message);
+  if (claim.founding) {
+    // The claim is in either way; this only tells whoever reviews it.
+    const { error: notNoted } = await client.from("author_claims").update({ wants_founding: true }).eq("id", data);
+    if (notNoted) console.error("Noting a would-be Founding Author failed", notNoted.message);
+  }
   return data;
 }
 

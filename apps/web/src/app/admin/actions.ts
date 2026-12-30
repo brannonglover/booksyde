@@ -1,6 +1,6 @@
 "use server";
 
-import { updateTag } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { AnalyticsEvent } from "@/lib/analytics";
 import { captureServerEvent } from "@/lib/analytics-server";
@@ -56,6 +56,17 @@ export async function reviewClaim(_prev: AdminFormState, form: FormData): Promis
   }
   const emailed = await emailClaimant(claim.user_id, { kind: KINDS[decision], authorName, message, authorId });
   redirect(`/admin/claims/${id}?done=${emailed ? "emailed" : "not-emailed"}`);
+}
+
+/** Gives or takes away the Founding Author mark. */
+export async function setFounding(_prev: AdminFormState, form: FormData): Promise<AdminFormState> {
+  const { supabase } = await requireAdmin("/admin/authors");
+  const authorId = String(form.get("authorId") ?? "");
+  const { error } = await supabase.rpc("set_founding_author", { p_author: authorId, p_founding: form.get("founding") === "true" });
+  if (error) return problem(error);
+  (await authorTags(supabase, authorId)).forEach((tag) => updateTag(tag));
+  refresh();
+  return {};
 }
 
 export async function revokeAuthor(_prev: AdminFormState, form: FormData): Promise<AdminFormState> {

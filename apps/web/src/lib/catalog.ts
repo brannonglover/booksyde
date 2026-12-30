@@ -56,7 +56,10 @@ export async function getBook(id: string) {
   cacheLife("hours");
   cacheTag(`work:${id}`);
   if (!UUID.test(id)) return null;
-  return getWork(publicClient(), id);
+  const work = await getWork(publicClient(), id);
+  // Found at an old address: a change to the book we kept has to reach it too.
+  if (work && work.id !== id) cacheTag(`work:${work.id}`);
+  return work;
 }
 
 /** The books in a series that we hold, in reading order. Adding a book to the catalogue can add to it. */
