@@ -28,7 +28,10 @@ import { SUPPORT_EMAIL } from "@/lib/site";
  * - Author updates (author_announcements) are public. Reports of them (announcement_reports) are
  *   seen by admins only. Notices (notifications) and release reminders are private to the reader;
  *   notices go after 180 days.
- * - author_views_daily, work_buy_clicks_daily: totals per day, nothing about who.
+ * - author_views_daily, work_buy_clicks_daily, author_promo_visits_daily: totals per day, nothing about who.
+ * - Authors' own links: the booksyde_from cookie (lib/referral-cookie.ts) for 30 days, and if the visitor
+ *   joins, which author's link it was (author_referrals). Authors only see how many. Their Insights page
+ *   is totals, and doesn't split a book's shelves until five readers have it (author_insights).
  * - Bookshop.org (website and app) and Amazon (website only): affiliate links on book pages.
  *   Nothing is sent unless a reader follows one.
  * - Claude (Anthropic): reads book details to suggest starting moods, and the text of searches put
@@ -118,6 +121,16 @@ export default function PrivacyPage() {
             <li>
               <strong>Daily totals.</strong> We count how often each author’s page is opened and each book’s shop links are
               followed. These are plain numbers for the day, with nothing about who was looking.
+            </li>
+            <li>
+              <strong>What authors see.</strong> Authors who’ve claimed their page can see totals: how many people follow
+              them, visit their page, and have their books on a shelf. They never see who, and a book’s shelves aren’t
+              told apart until at least five readers have it. Those totals include private profiles.
+            </li>
+            <li>
+              <strong>Links from authors.</strong> Authors can share links and QR codes to their pages here. If you follow
+              one and then join, we keep a note of whose it was. The author sees how many readers they’ve brought, not that
+              you were one of them.
             </li>
             <li>
               <strong>How Booksyde is used.</strong> On booksyde.co we count page views, searches and clicks, and
@@ -254,7 +267,8 @@ export default function PrivacyPage() {
         <Section title="Cookies">
           <p>
             The website uses cookies to keep you signed in, and one to remember that you’ve been here before, so our check
-            for bots doesn’t interrupt your searches. It also keeps a few things in your browser’s storage: your light
+            for bots doesn’t interrupt your searches. If you follow an author’s own link, another remembers which author
+            for 30 days, in case you join. It also keeps a few things in your browser’s storage: your light
             or dark theme, and an identifier our analytics uses to count visits. If you came from one of our Facebook or
             Instagram ads, Meta’s code also sets its own cookies. To switch analytics, Meta’s code and visit
             recording off in your browser, visit{" "}

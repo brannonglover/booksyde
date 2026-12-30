@@ -38,7 +38,10 @@ async function StudioHome({ searchParams }: { searchParams: SearchParams }) {
         {authors.length + shown.length === 0 ? (
           <p className="mt-4 text-lg text-muted">
             Are you an author? Claim your page to add your photo, your story and your links, and to show readers it’s
-            really you. It’s free.
+            really you. It’s free.{" "}
+            <Link href="/authors" className="text-accent underline underline-offset-4">
+              See what’s included
+            </Link>
           </p>
         ) : null}
       </header>

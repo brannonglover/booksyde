@@ -217,14 +217,14 @@ isOneToOne: false
                   ]
                 },"author_claims": {
                   Row: {
-                    "author_id": string | null,"books": string | null,"contact_email": string | null,"created_at": string,"decided_at": string | null,"details": string | null,"id": string,"publisher_url": string | null,"reply": string | null,"requested_name": string | null,"reviewer_message": string | null,"social_url": string | null,"status": Database["public"]['Enums']["author_claim_status"],"updated_at": string,"user_id": string,"website_url": string | null
+                    "author_id": string | null,"books": string | null,"contact_email": string | null,"created_at": string,"decided_at": string | null,"details": string | null,"id": string,"publisher_url": string | null,"reply": string | null,"requested_name": string | null,"reviewer_message": string | null,"social_url": string | null,"status": Database["public"]['Enums']["author_claim_status"],"updated_at": string,"user_id": string,"wants_founding": boolean,"website_url": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_id"?: string | null,"books"?: string | null,"contact_email"?: string | null,"created_at"?: string,"decided_at"?: string | null,"details"?: string | null,"id"?: string,"publisher_url"?: string | null,"reply"?: string | null,"requested_name"?: string | null,"reviewer_message"?: string | null,"social_url"?: string | null,"status"?: Database["public"]['Enums']["author_claim_status"],"updated_at"?: string,"user_id": string,"website_url"?: string | null
+                    "author_id"?: string | null,"books"?: string | null,"contact_email"?: string | null,"created_at"?: string,"decided_at"?: string | null,"details"?: string | null,"id"?: string,"publisher_url"?: string | null,"reply"?: string | null,"requested_name"?: string | null,"reviewer_message"?: string | null,"social_url"?: string | null,"status"?: Database["public"]['Enums']["author_claim_status"],"updated_at"?: string,"user_id": string,"wants_founding"?: boolean,"website_url"?: string | null
                   }
                   Update: {
-                    "author_id"?: string | null,"books"?: string | null,"contact_email"?: string | null,"created_at"?: string,"decided_at"?: string | null,"details"?: string | null,"id"?: string,"publisher_url"?: string | null,"reply"?: string | null,"requested_name"?: string | null,"reviewer_message"?: string | null,"social_url"?: string | null,"status"?: Database["public"]['Enums']["author_claim_status"],"updated_at"?: string,"user_id"?: string,"website_url"?: string | null
+                    "author_id"?: string | null,"books"?: string | null,"contact_email"?: string | null,"created_at"?: string,"decided_at"?: string | null,"details"?: string | null,"id"?: string,"publisher_url"?: string | null,"reply"?: string | null,"requested_name"?: string | null,"reviewer_message"?: string | null,"social_url"?: string | null,"status"?: Database["public"]['Enums']["author_claim_status"],"updated_at"?: string,"user_id"?: string,"wants_founding"?: boolean,"website_url"?: string | null
                   }
                   Relationships: [
                     {
@@ -325,6 +325,72 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"author_promo_visits_daily": {
+                  Row: {
+                    "author_id": string,"day": string,"visits": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id": string,"day"?: string,"visits"?: number
+                  }
+                  Update: {
+                    "author_id"?: string,"day"?: string,"visits"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "author_promo_visits_daily_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "authors"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"author_redirects": {
+                  Row: {
+                    "address": string,"author_id": string,"created_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address": string,"author_id": string,"created_at"?: string
+                  }
+                  Update: {
+                    "address"?: string,"author_id"?: string,"created_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "author_redirects_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "authors"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"author_referrals": {
+                  Row: {
+                    "author_id": string,"created_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id": string,"created_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "author_id"?: string,"created_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "author_referrals_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "authors"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "author_referrals_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"author_views_daily": {
                   Row: {
                     "author_id": string,"day": string,"views": number
@@ -347,14 +413,14 @@ isOneToOne: false
                   ]
                 },"authors": {
                   Row: {
-                    "bio": string | null,"birth_date": string | null,"catalogue_checked_at": string | null,"created_at": string,"death_date": string | null,"followers_count": number,"id": string,"is_verified": boolean,"name": string,"open_library_id": string | null,"photo_credit": string | null,"photo_credit_url": string | null,"photo_url": string | null,"releases_checked_at": string | null,"slug": string | null,"updated_at": string
+                    "bio": string | null,"birth_date": string | null,"catalogue_checked_at": string | null,"created_at": string,"death_date": string | null,"followers_count": number,"id": string,"is_founding": boolean,"is_verified": boolean,"name": string,"open_library_id": string | null,"photo_credit": string | null,"photo_credit_url": string | null,"photo_url": string | null,"releases_checked_at": string | null,"slug": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "bio"?: string | null,"birth_date"?: string | null,"catalogue_checked_at"?: string | null,"created_at"?: string,"death_date"?: string | null,"followers_count"?: number,"id"?: string,"is_verified"?: boolean,"name": string,"open_library_id"?: string | null,"photo_credit"?: string | null,"photo_credit_url"?: string | null,"photo_url"?: string | null,"releases_checked_at"?: string | null,"slug"?: string | null,"updated_at"?: string
+                    "bio"?: string | null,"birth_date"?: string | null,"catalogue_checked_at"?: string | null,"created_at"?: string,"death_date"?: string | null,"followers_count"?: number,"id"?: string,"is_founding"?: boolean,"is_verified"?: boolean,"name": string,"open_library_id"?: string | null,"photo_credit"?: string | null,"photo_credit_url"?: string | null,"photo_url"?: string | null,"releases_checked_at"?: string | null,"slug"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "bio"?: string | null,"birth_date"?: string | null,"catalogue_checked_at"?: string | null,"created_at"?: string,"death_date"?: string | null,"followers_count"?: number,"id"?: string,"is_verified"?: boolean,"name"?: string,"open_library_id"?: string | null,"photo_credit"?: string | null,"photo_credit_url"?: string | null,"photo_url"?: string | null,"releases_checked_at"?: string | null,"slug"?: string | null,"updated_at"?: string
+                    "bio"?: string | null,"birth_date"?: string | null,"catalogue_checked_at"?: string | null,"created_at"?: string,"death_date"?: string | null,"followers_count"?: number,"id"?: string,"is_founding"?: boolean,"is_verified"?: boolean,"name"?: string,"open_library_id"?: string | null,"photo_credit"?: string | null,"photo_credit_url"?: string | null,"photo_url"?: string | null,"releases_checked_at"?: string | null,"slug"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -1249,6 +1315,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"work_redirects": {
+                  Row: {
+                    "created_at": string,"old_id": string,"work_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"old_id": string,"work_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"old_id"?: string,"work_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_redirects_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "notification_details"
+      referencedColumns: ["work_id"]
+    },{
+      foreignKeyName: "work_redirects_work_id_fkey"
+      columns: ["work_id"]
+isOneToOne: false
+      referencedRelation: "works"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"work_tags": {
                   Row: {
                     "seeded": boolean,"tag_id": string,"votes": number,"work_id": string
@@ -1327,6 +1419,9 @@ isOneToOne: false
 "arrange_shelf":
 { Args: { "p_status": Database["public"]['Enums']["reading_status"],"p_work_ids": (string)[] }; Returns: undefined
                            },
+"author_insights":
+{ Args: { "p_author": string }; Returns: Json
+                           },
 "author_news":
 { Args: { "max_results"?: number,"target": string }; Returns: {
               "author_id": string,"author_name": string,"book_id": string,"cover_color": string,"cover_url": string,"for_you": boolean,"happens_at": string,"headline": string,"id": string,"kind": Database["public"]['Enums']["news_kind"],"label": string,"published_at": string,"shelf_status": Database["public"]['Enums']["reading_status"],"source": string,"title": string,"url": string,"work_id": string
@@ -1361,6 +1456,9 @@ isOneToOne: false
                            },
 "count_buy_click":
 { Args: { "p_work": string }; Returns: undefined
+                           },
+"count_promo_visit":
+{ Args: { "p_from": string }; Returns: string
                            },
 "featured_pool":
 { Args: { "max_results"?: number }; Returns: {
@@ -1483,11 +1581,17 @@ isOneToOne: false
 "profile_stats":
 { Args: { "p_user_id": string }; Returns: Json
                            },
+"promoting_author":
+{ Args: { "p_from": string }; Returns: string
+                           },
 "publish_announcement":
 { Args: { "p_announcement": string }; Returns: number
                            },
 "reader_page":
 { Args: { "p_work_id": string }; Returns: number
+                           },
+"record_author_referral":
+{ Args: { "p_from": string }; Returns: string
                            },
 "report_announcement":
 { Args: { "p_announcement": string,"p_note"?: string,"p_reason": string }; Returns: undefined
@@ -1580,6 +1684,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "releases": number,"reminders": number,"upcoming": number
             }[]
+                           },
+"set_founding_author":
+{ Args: { "p_author": string,"p_founding": boolean }; Returns: undefined
                            },
 "similar_works":
 { Args: { "max_results"?: number,"p_work_id": string }; Returns: {

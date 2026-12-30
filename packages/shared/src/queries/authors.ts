@@ -33,7 +33,7 @@ export function withOwnProfile<
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Where an author's page lives: their readable address once verified, else by id. Both always open it. */
+/** Where an author's page lives: their readable address once verified, else by id. Both always open it, as does any address it had before. */
 export function authorPath(author: { id: string; slug?: string | null; is_verified?: boolean }) {
   return `/authors/${author.is_verified && author.slug ? author.slug : author.id}`;
 }
@@ -44,12 +44,22 @@ export function authorPath(author: { id: string; slug?: string | null; is_verifi
  *
  * A verified author's own photo and biography stand in for the catalogue's;
  * `own` is everything they've added (null when nobody has claimed the page).
+ *
+ * An address from before two records of theirs were merged finds the one we kept.
  */
 export async function getAuthor(client: BooksydeClient, idOrSlug: string) {
+  const author = await getAuthorAt(client, idOrSlug);
+  if (author) return author;
+  const { data: moved, error } = await client.from("author_redirects").select("author_id").eq("address", idOrSlug.toLowerCase()).maybeSingle();
+  if (error) throw error;
+  return moved ? getAuthorAt(client, moved.author_id) : null;
+}
+
+async function getAuthorAt(client: BooksydeClient, idOrSlug: string) {
   const { data, error } = await client
     .from("authors")
     .select(
-      `id, name, bio, photo_url, photo_credit, photo_credit_url, birth_date, death_date, followers_count, is_verified, slug,
+      `id, name, bio, photo_url, photo_credit, photo_credit_url, birth_date, death_date, followers_count, is_verified, is_founding, slug,
        author_profiles ( bio, photo_path, banner_path, website_url, newsletter_url, socials, featured_work_id ),
        work_contributors ( role, works ( id, title, first_published_year, cover_url, cover_color, avg_rating, ratings_count, shelved_count, release_date, release_confirmed ) )`,
     )

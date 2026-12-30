@@ -53,6 +53,8 @@ export const authorClaimSchema = z
     social: webAddress({ httpsOnly: false }),
     books: optionalText(1000),
     details: optionalText(2000),
+    /** They'd like to be a Founding Author. */
+    founding: z.boolean().default(false),
   })
   .refine((c) => c.authorId || (c.name && c.name.length >= 2), { message: "What name do you write under?", path: ["name"] })
   .refine((c) => c.website || c.publisher || c.email || c.social || c.details, {

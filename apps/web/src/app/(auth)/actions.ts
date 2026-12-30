@@ -17,6 +17,7 @@ import { AnalyticsEvent } from "@/lib/analytics";
 import { captureServerEvent } from "@/lib/analytics-server";
 import { FLASH_COOKIE } from "@/lib/flash";
 import { sendMetaSignUp } from "@/lib/meta-server";
+import { creditAuthor } from "@/lib/referral";
 import { createClient } from "@/lib/supabase/server";
 import { welcomeQuietly } from "@/lib/welcome";
 
@@ -140,6 +141,7 @@ export async function verifyEmailCode(_prev: AuthFormState, form: FormData): Pro
   if (isNew) {
     const userId = data.user.id;
     await sendMetaSignUp({ userId, email: data.user.email, method: "email_code" });
+    await creditAuthor(supabase, userId);
     after(() => welcomeQuietly(userId));
     const name = String(data.user.user_metadata?.display_name ?? "").trim().split(/\s+/)[0] ?? "";
     (await cookies()).set(FLASH_COOKIE, `confirmed${name ? `:${name}` : ""}`, { path: "/", maxAge: 60, sameSite: "lax" });

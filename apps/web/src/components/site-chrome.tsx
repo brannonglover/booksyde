@@ -176,7 +176,10 @@ export function SiteFooter() {
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <nav aria-label="Help" className="flex gap-4">
+          <nav aria-label="Help" className="flex flex-wrap gap-x-4 gap-y-2">
+            <Link href="/authors" className="hover:text-text">
+              For authors
+            </Link>
             <Link href="/support" className="hover:text-text">
               Help &amp; support
             </Link>

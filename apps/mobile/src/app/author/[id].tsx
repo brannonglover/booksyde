@@ -114,7 +114,7 @@ function AuthorDetail({ author }: { author: Author }) {
         <View style={styles.header}>
           <Portrait author={author} />
           <PhotoCredit author={author} />
-          <Text style={[styles.kicker, { color: theme.accent }]}>AUTHOR</Text>
+          <Text style={[styles.kicker, { color: theme.accent }]}>{author.is_founding ? 'FOUNDING AUTHOR' : 'AUTHOR'}</Text>
           <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.name, { color: theme.text }]}>
             {author.name}
             {author.is_verified ? <VerifiedBadge size={24} /> : null}

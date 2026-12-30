@@ -38,6 +38,7 @@ export async function claimAuthor(_prev: StudioFormState, form: FormData): Promi
     social: text(form, "social"),
     books: text(form, "books"),
     details: text(form, "details"),
+    founding: form.get("founding") === "on",
   });
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error) };
 

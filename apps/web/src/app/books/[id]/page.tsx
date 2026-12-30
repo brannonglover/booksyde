@@ -8,6 +8,7 @@ import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
 import { BookCover } from "@/components/book-cover";
 import { MoodVote } from "@/components/mood-vote";
+import { PromoVisit } from "@/components/promo-visit";
 import { Bookshelf } from "@/components/bookshelf";
 import { ReviewBody } from "@/components/review-body";
 import { ReminderButton } from "@/components/reminder-button";
@@ -133,6 +134,7 @@ async function BookDetail({ params }: { params: Params }) {
   return (
     <main className="flex flex-1 flex-col">
       <JsonLd data={bookJsonLd(book, authors)} />
+      <PromoVisit page="book" />
       {/* Title page */}
       <section
         className="peer/hero relative overflow-x-clip border-b border-border"

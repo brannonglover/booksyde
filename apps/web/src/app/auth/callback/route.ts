@@ -4,6 +4,7 @@ import { AnalyticsEvent } from "@/lib/analytics";
 import { captureServerEvent } from "@/lib/analytics-server";
 import { FLASH_COOKIE, type FlashKind } from "@/lib/flash";
 import { sendMetaSignUp } from "@/lib/meta-server";
+import { creditAuthor } from "@/lib/referral";
 import { createClient } from "@/lib/supabase/server";
 import { welcomeQuietly } from "@/lib/welcome";
 
@@ -40,6 +41,7 @@ export async function GET(request: NextRequest) {
         after(() => welcomeQuietly(userId));
         const method = isOAuth ? (searchParams.get("provider") === "google" ? "google" : "apple") : "email_confirmation";
         await sendMetaSignUp({ userId, email: data.user.email, method });
+        await creditAuthor(supabase, userId);
       }
       // Password-reset links land here too; those aren't counted as sign-ins.
       if (data.user && next !== "/update-password") {

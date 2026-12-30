@@ -26,6 +26,8 @@ const ACTIONS: Record<string, string> = {
   book_request_approved: "Book request approved",
   book_request_rejected: "Book request turned down",
   announcement_hidden: "Update taken down",
+  founding_given: "Made a Founding Author",
+  founding_removed: "Founding Author mark removed",
   announcement_restored: "Update put back",
   announcement_kept: "Reported update left up",
 };
@@ -123,6 +125,7 @@ async function Claim({ params, searchParams }: Props) {
           <Fact label="Social profile" value={claim.social_url} link />
           <Fact label="Books" value={claim.books} />
           <Fact label="Anything else" value={claim.details} />
+          <Fact label="Founding Author" value={claim.wants_founding ? "They’d like to be one. Once they’re verified, you can add the mark under Authors." : null} />
           <Fact label="We last wrote" value={claim.reviewer_message} />
           <Fact label="They answered" value={claim.reply} />
         </dl>

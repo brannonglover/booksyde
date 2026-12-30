@@ -100,10 +100,11 @@ function useBook(id: string) {
       if (!work) return null;
       const series = bookSeries(work);
       const [distribution, reviews, shelves, similar, seriesBooks] = await Promise.all([
-        getRatingDistribution(client, id),
-        getWorkReviews(client, id, 6),
-        getShelfCounts(client, id),
-        getMoreLikeThis(client, id, 6),
+        // By its own id: an old link's may be a duplicate we've merged.
+        getRatingDistribution(client, work.id),
+        getWorkReviews(client, work.id, 6),
+        getShelfCounts(client, work.id),
+        getMoreLikeThis(client, work.id, 6),
         // A series that won't load shouldn't cost the reader the whole book.
         series ? getSeriesShelf(client, series.id).catch(() => []) : Promise.resolve([]),
       ]);
