@@ -9,12 +9,15 @@ import {
   getProfileByUsername,
   getProfileShelves,
   getProfileStats,
+  getSafetyState,
   getUserReviews,
   moveOnShelf,
   type ProfileStats,
   removeFromShelves,
+  type SafetyState,
   setReadingStatus,
   type ShelfMove,
+  unblockReader,
   unfollow,
 } from '@booksyde/shared';
 import type { ReadingStatus } from '@booksyde/types';
@@ -26,6 +29,7 @@ import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, V
 import { AppearancePicker } from '@/components/appearance-picker';
 import { Avatar } from '@/components/avatar';
 import { BookCover } from '@/components/book-cover';
+import { SafetyButton, useSafetySheet } from '@/components/safety-sheet';
 import { ShelfStatusSheet } from '@/components/shelf-status-sheet';
 import { Stars } from '@/components/stars';
 import { Link, Text } from '@/components/text';
@@ -49,7 +53,7 @@ import { webUrl } from '@/lib/web-url';
 type Profile = NonNullable<Awaited<ReturnType<typeof getProfileByUsername>>>;
 type Shelves = Awaited<ReturnType<typeof getProfileShelves>>;
 type Reviews = Awaited<ReturnType<typeof getUserReviews>>;
-type Data = { profile: Profile; followState: FollowState; stats: ProfileStats; shelves: Shelves | null; reviews: Reviews; requests: number };
+type Data = { profile: Profile; followState: FollowState; stats: ProfileStats; safety: SafetyState; shelves: Shelves | null; reviews: Reviews; requests: number };
 
 const monthYear = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
@@ -66,14 +70,18 @@ function useProfile(username: string) {
     (async () => {
       const profile = await getProfileByUsername(client, username);
       if (!profile) return null;
-      const [followState, stats] = await Promise.all([getFollowState(client, profile.id), getProfileStats(client, profile.id)]);
-      const canSee = !profile.is_private || followState === 'self' || followState === 'following';
+      const [followState, stats, safety] = await Promise.all([
+        getFollowState(client, profile.id),
+        getProfileStats(client, profile.id),
+        getSafetyState(client, profile.id),
+      ]);
+      const canSee = !safety.blocked && (!profile.is_private || followState === 'self' || followState === 'following');
       const [shelves, reviews, requests] = await Promise.all([
         canSee ? getProfileShelves(client, profile.id) : null,
         canSee ? getUserReviews(client, profile.id, 6) : ([] as Reviews),
         followState === 'self' ? countFollowRequests(client) : 0,
       ]);
-      return { profile, followState, stats, shelves, reviews, requests };
+      return { profile, followState, stats, safety, shelves, reviews, requests };
     })()
       .then((data) => !cancelled && setState({ data }))
       .catch(() => !cancelled && setState({ error: 'Couldn’t load this profile. Is Supabase running?' }));
@@ -115,12 +123,22 @@ export default function ProfileScreen() {
 
 function ProfileDetail({ data, onChange }: { data: Data; onChange: () => void }) {
   const theme = useTheme();
-  const { profile, followState, stats, shelves, reviews, requests } = data;
-  const canSee = !profile.is_private || followState === 'self' || followState === 'following';
+  const { profile, followState, stats, safety, shelves, requests } = data;
+  // Someone you've blocked shows only their name, and the way to unblock them.
+  const canSee = !safety.blocked && (!profile.is_private || followState === 'self' || followState === 'following');
   const ink = profile.theme_color ?? palette.green;
   const name = profile.display_name || profile.username;
   const first = name.split(' ')[0];
   const isOwn = followState === 'self';
+  const author = { id: profile.id, username: profile.username };
+  // Notes you've just reported go at once; blocking or reporting the profile reloads it.
+  const [hiddenNotes, setHiddenNotes] = useState<Set<string>>(new Set());
+  const safetySheet = useSafetySheet({
+    onReported: (t) => (t.type === 'profile' ? onChange() : setHiddenNotes((h) => new Set(h).add(t.id))),
+    onBlocked: onChange,
+  });
+  const reviews = data.reviews.filter((r) => !hiddenNotes.has(r.id));
+  const canSafety = followState !== 'self' && followState !== 'signed-out';
   const [moving, setMoving] = useState<{ id: string; title: string; status: ReadingStatus; index: number } | null>(null);
   const quick = useQuickShelf();
   // Orders the reader has just made, shown straight away while they save.
@@ -170,9 +188,28 @@ function ProfileDetail({ data, onChange }: { data: Data; onChange: () => void })
     <ScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={styles.scroll}>
       <Stack.Screen options={{ title: `@${profile.username}` }} />
       <View style={styles.content}>
-        <Bookplate profile={profile} name={name} ink={ink} stats={canSee ? stats : null} followState={followState} requests={requests} onChange={onChange} />
+        <Bookplate
+          profile={profile}
+          name={name}
+          ink={ink}
+          stats={canSee ? stats : null}
+          followState={followState}
+          requests={requests}
+          safety={safety}
+          onSafety={canSafety ? () => safetySheet.open({ type: 'profile', id: profile.id, author }) : undefined}
+          onChange={onChange}
+        />
 
-        {!canSee ? (
+        {safety.blocked ? (
+          <View style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border, alignItems: 'center' }]}>
+            <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.cardTitle, { color: theme.text, textAlign: 'center' }]}>
+              You’ve blocked @{profile.username}
+            </Text>
+            <Text style={{ color: theme.textSecondary, textAlign: 'center', lineHeight: 21 }}>
+              You won’t see their posts, notes or shelves, and neither of you can follow the other. Unblock them to see their things again.
+            </Text>
+          </View>
+        ) : !canSee ? (
           <View style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border, alignItems: 'center' }]}>
             <Text style={{ fontSize: 40 }}>🔒</Text>
             <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.cardTitle, { color: theme.text }]}>A private profile</Text>
@@ -214,7 +251,14 @@ function ProfileDetail({ data, onChange }: { data: Data; onChange: () => void })
             {reviews.length === 0 ? (
               <Text style={{ color: theme.textSecondary, textAlign: 'center' }}>No notes in the margins yet.</Text>
             ) : (
-              reviews.map((r, i) => <NoteCard key={r.id} review={r} tilt={i % 2 ? '0.6deg' : '-0.6deg'} />)
+              reviews.map((r, i) => (
+                <NoteCard
+                  key={r.id}
+                  review={r}
+                  tilt={i % 2 ? '0.6deg' : '-0.6deg'}
+                  onSafety={canSafety ? () => safetySheet.open({ type: 'review', id: r.id, author }) : undefined}
+                />
+              ))
             )}
           </>
         )}
@@ -227,6 +271,7 @@ function ProfileDetail({ data, onChange }: { data: Data; onChange: () => void })
         onClose={() => setMoving(null)}
       />
       {quick.sheet}
+      {safetySheet.sheet}
     </ScrollView>
   );
 }
@@ -238,6 +283,8 @@ function Bookplate({
   stats,
   followState,
   requests,
+  safety,
+  onSafety,
   onChange,
 }: {
   profile: Profile;
@@ -247,10 +294,15 @@ function Bookplate({
   followState: FollowState;
   /** Follow requests waiting on you, on your own bookplate. */
   requests: number;
+  safety: SafetyState;
+  /** Report or block this reader (signed in, someone else's profile). */
+  onSafety?: () => void;
   onChange: () => void;
 }) {
   const dark = useColorScheme() === 'dark';
   const theme = useTheme();
+  // What you've reported or blocked stays out of sight: no photo, no bio.
+  const withheld = safety.blocked || safety.reported;
   const text = dark ? palette.paper : palette.ink;
   const facts: [number, string, ('followers' | 'following')?][] = [
     [profile.followers_count, profile.followers_count === 1 ? 'FOLLOWER' : 'FOLLOWERS', 'followers'],
@@ -261,13 +313,18 @@ function Bookplate({
     <View style={[styles.plateOuter, { backgroundColor: dark ? '#5E4C3B' : '#FBF5E8' }]}>
       <View style={[styles.plateInner, { borderColor: dark ? inkOnDark(ink) : ink }]}>
         <Text style={[styles.plateLabel, { color: dark ? inkOnDark(ink) : ink }]}>READER</Text>
-        <Avatar name={name} src={profile.avatar_url} ink={ink} size={72} style={styles.monogram} />
+        <Avatar name={name} src={withheld ? null : profile.avatar_url} ink={ink} size={72} style={styles.monogram} />
         <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.name, { color: text }]}>{name}</Text>
         <Text style={{ color: theme.textSecondary, fontSize: 13 }}>
           @{profile.username}
           {profile.is_private ? ' · 🔒 Private' : ''}
         </Text>
-        {profile.bio ? <Text style={[styles.bio, { color: text }]}>{profile.bio}</Text> : null}
+        {profile.bio && !withheld ? <Text style={[styles.bio, { color: text }]}>{profile.bio}</Text> : null}
+        {safety.reported && !safety.blocked ? (
+          <Text style={{ color: theme.textSecondary, fontSize: 13, textAlign: 'center' }}>
+            You reported this profile, so we’ve hidden their photo and bio. We’ll take a look.
+          </Text>
+        ) : null}
         <Text style={[styles.since, { color: theme.textSecondary }]}>
           A MEMBER SINCE {monthYear.format(new Date(profile.created_at)).toUpperCase()}
         </Text>
@@ -326,14 +383,28 @@ function Bookplate({
               </Pressable>
             </Link>
             <AuthorStudioLink color={text} />
+            <Link href="/settings/blocked" asChild>
+              <Pressable style={StyleSheet.flatten([styles.outlineButton, { borderColor: theme.border, marginTop: spacing[2] }])}>
+                <Text style={{ color: text, fontWeight: '700' }}>Blocked readers</Text>
+              </Pressable>
+            </Link>
             {/* Your settings live with your profile; signed-out readers have the picker at the foot of Home. */}
             <View style={styles.appearance}>
               <Text style={[styles.appearanceLabel, { color: theme.textSecondary }]}>APPEARANCE</Text>
               <AppearancePicker center />
             </View>
           </>
+        ) : safety.blocked ? (
+          <UnblockButton userId={profile.id} username={profile.username} onChange={onChange} />
         ) : (
-          <FollowButton userId={profile.id} state={followState} isPrivate={profile.is_private} onChange={onChange} />
+          <>
+            <FollowButton userId={profile.id} state={followState} isPrivate={profile.is_private} onChange={onChange} />
+            {onSafety ? (
+              <Pressable accessibilityRole="button" onPress={onSafety} hitSlop={8} style={{ marginTop: spacing[3] }}>
+                <Text style={{ color: theme.textSecondary, fontSize: 13, fontWeight: '700' }}>Report or block</Text>
+              </Pressable>
+            ) : null}
+          </>
         )}
       </View>
     </View>
@@ -384,6 +455,36 @@ function FollowButton({ userId, state, isPrivate, onChange }: { userId: string; 
       ]}
     >
       <Text style={{ color: active ? theme.text : theme.primaryText, fontWeight: '700' }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function UnblockButton({ userId, username, onChange }: { userId: string; username: string; onChange: () => void }) {
+  const theme = useTheme();
+  const [busy, setBusy] = useState(false);
+  const onPress = async () => {
+    if (!supabase) return;
+    setBusy(true);
+    try {
+      await unblockReader(supabase, userId);
+      onChange();
+    } catch {
+      Alert.alert('Couldn’t unblock that reader', 'Something went wrong. Try again?');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={busy}
+      accessibilityLabel={`Unblock @${username}`}
+      style={({ pressed }) => [
+        styles.followButton,
+        { backgroundColor: theme.backgroundElement, borderColor: theme.border, borderWidth: 1, opacity: busy ? 0.6 : pressed ? 0.85 : 1 },
+      ]}
+    >
+      <Text style={{ color: theme.text, fontWeight: '700' }}>{busy ? 'Unblocking…' : 'Unblock'}</Text>
     </Pressable>
   );
 }
@@ -491,7 +592,7 @@ function ShelfRow({
   );
 }
 
-function NoteCard({ review, tilt }: { review: Reviews[number]; tilt: string }) {
+function NoteCard({ review, tilt, onSafety }: { review: Reviews[number]; tilt: string; onSafety?: () => void }) {
   const theme = useTheme();
   const dark = useColorScheme() === 'dark';
   const [revealed, setRevealed] = useState(!review.has_spoilers);
@@ -516,6 +617,11 @@ function NoteCard({ review, tilt }: { review: Reviews[number]; tilt: string }) {
           <Text style={{ color: ink, fontWeight: '600' }}>Contains spoilers · Show anyway</Text>
         </Pressable>
       )}
+      {onSafety ? (
+        <View style={styles.noteSafety}>
+          <SafetyButton label="Report or block" onPress={onSafety} />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -585,4 +691,5 @@ const styles = StyleSheet.create({
   noteHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingBottom: spacing[3], borderBottomWidth: 2, borderBottomColor: 'rgba(139,58,43,0.45)' },
   noteTitle: { flex: 1, fontFamily: DisplayFonts.regular, fontSize: 20 },
   spoiler: { alignItems: 'center', borderWidth: 1, borderRadius: radii.md, paddingVertical: spacing[4] },
+  noteSafety: { alignSelf: 'flex-end', marginTop: -spacing[2] },
 });

@@ -85,6 +85,14 @@ export function AccountMenu({ profile, isAuthor = false, adminHref = null }: { p
           >
             Notification settings
           </Link>
+          <Link
+            role="menuitem"
+            href="/settings/blocked"
+            className="block rounded-lg px-3 py-2 text-sm font-medium hover:bg-surface"
+            onClick={() => setOpen(false)}
+          >
+            Blocked readers
+          </Link>
           {isAuthor ? (
             <Link
               role="menuitem"

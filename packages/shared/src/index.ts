@@ -41,3 +41,4 @@ export * from "./schemas/author";
 export * from "./schemas/announcement";
 export * from "./schemas/author-book";
 export * from "./analytics";
+export * from "./queries/safety";

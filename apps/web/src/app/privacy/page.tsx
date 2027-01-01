@@ -116,8 +116,10 @@ export default function PrivacyPage() {
               them, never who asked for a reminder.
             </li>
             <li>
-              <strong>Reports.</strong> If you report an author’s update, your reason and anything you add. Only the people
-              at Booksyde who look into it see that, not the author.
+              <strong>Reports and blocks.</strong> If you report a post, review, profile or author’s update, your reason and
+              anything you add. For posts, reviews and profiles we also keep a copy of what was reported. Only the people
+              at Booksyde who look into it see that, never the person you reported. We keep a list of readers you block so
+              we can hide them from you, and we don’t tell them.
             </li>
             <li>
               <strong>Daily totals.</strong> We count how often each author’s page is opened and each book’s shop links are
