@@ -1,3 +1,4 @@
+import { PostHogMaskView } from 'posthog-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Platform, StyleSheet } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -111,15 +112,18 @@ export function ThemeTransitionOverlay() {
   }
   return (
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity }]}>
-      <Image
-        source={{ uri: cover.uri }}
-        style={StyleSheet.absoluteFill}
-        resizeMode="cover"
-        fadeDuration={0}
-        // Switch the theme only once the picture is actually covering the screen.
-        onLoad={() => pending.current?.onCoverShown?.()}
-        onError={() => pending.current?.onCoverShown?.()}
-      />
+      {/* A picture of the whole screen, words and all, so session replay mustn't show it. */}
+      <PostHogMaskView style={StyleSheet.absoluteFill}>
+        <Image
+          source={{ uri: cover.uri }}
+          style={StyleSheet.absoluteFill}
+          resizeMode="cover"
+          fadeDuration={0}
+          // Switch the theme only once the picture is actually covering the screen.
+          onLoad={() => pending.current?.onCoverShown?.()}
+          onError={() => pending.current?.onCoverShown?.()}
+        />
+      </PostHogMaskView>
     </Animated.View>
   );
 }

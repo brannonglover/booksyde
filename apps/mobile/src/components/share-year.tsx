@@ -2,6 +2,7 @@ import { yearCaption, type YearInBooks } from '@booksyde/shared';
 import { radii, spacing } from '@booksyde/theme';
 import { File, Paths } from 'expo-file-system';
 import { Image } from 'expo-image';
+import { PostHogMaskView } from 'posthog-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, Modal, Platform, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -121,15 +122,18 @@ function Preview({
       </Text>
       <View style={[styles.picture, { width, height: width * 1.25, backgroundColor: theme.backgroundElement }]}>
         {picture ? (
-          <Image
-            source={{ uri: picture }}
-            // The file keeps its name when it's remade, so a remembered copy could be an old one.
-            cachePolicy="none"
-            style={StyleSheet.absoluteFill}
-            accessible
-            accessibilityRole="image"
-            accessibilityLabel={`The picture: ${year.books} books, ${year.pages} pages`}
-          />
+          // The reader's own numbers are drawn into it, so session replay mustn't show it.
+          <PostHogMaskView style={StyleSheet.absoluteFill}>
+            <Image
+              source={{ uri: picture }}
+              // The file keeps its name when it's remade, so a remembered copy could be an old one.
+              cachePolicy="none"
+              style={StyleSheet.absoluteFill}
+              accessible
+              accessibilityRole="image"
+              accessibilityLabel={`The picture: ${year.books} books, ${year.pages} pages`}
+            />
+          </PostHogMaskView>
         ) : failed ? (
           <Text style={[styles.status, { color: theme.textSecondary }]}>We couldn’t make your picture.</Text>
         ) : (
