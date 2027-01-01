@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import posthog from "posthog-js";
 import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { type AuthFormState, sendEmailCode } from "../actions";
+import { AgreeToTerms } from "../agree-to-terms";
 import { SocialButtons } from "../social-buttons";
 import { EmailCodeStep } from "../email-code";
 import { Field, FormError, SubmitButton } from "../fields";
@@ -67,6 +68,8 @@ function SignUpSteps({ next, onStartOver }: { next: string; onStartOver: () => v
           📚 The {savedBooks === 1 ? "book" : `${savedBooks} books`} you saved will be on your shelf when you join.
         </p>
       ) : null}
+      {/* Above every way to join, so it covers them all. */}
+      <AgreeToTerms doing="joining" />
       <SocialButtons next={next} />
       <form action={send} onFocus={onFieldFocus} className="flex flex-col gap-5" noValidate>
         <input type="hidden" name="flow" value="signup" />

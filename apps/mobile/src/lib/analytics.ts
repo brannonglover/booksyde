@@ -25,16 +25,12 @@ export const posthog: PostHog | null =
         captureAppLifecycleEvents: true,
         // Like the website: only readers who sign in become PostHog persons.
         personProfiles: 'identified_only',
-        // Recordings of screens and taps, to see where readers get stuck. Keep the privacy policy
-        // (apps/web/src/app/privacy/page.tsx) true to what's captured here.
-        enableSessionReplay: true,
-        sessionReplayConfig: {
-          maskAllTextInputs: true, // hides all text, not only input fields
-          maskAllImages: false, // lets book covers show; wrap anything personal in PostHogMaskView
-          // Both are on by default. Request addresses can hold what a reader searched for.
-          captureNetworkTelemetry: false,
-          captureLog: false,
-        },
+        // Off: App Review guideline 2.5.14 needs a reader's explicit consent, and a visible sign, before
+        // an app records what they do. Before turning this on, add both, mask text
+        // (maskAllTextInputs), turn off captureNetworkTelemetry and captureLog (request addresses can
+        // hold a search), and describe it in the privacy policy (apps/web/src/app/privacy/page.tsx).
+        // Personal pictures are already wrapped in PostHogMaskView.
+        enableSessionReplay: false,
       })
     : null;
 

@@ -15,6 +15,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View
 
 import { AuthHeading, FormError, FormField, PrimaryButton } from '@/components/auth-form';
 import { EmailCodeStep } from '@/components/email-code-step';
+import { AgreeToTerms } from '@/components/agree-to-terms';
 import { SocialSignIn } from '@/components/social-sign-in';
 import { Link, Text } from '@/components/text';
 import { DisplayFonts, MaxContentWidth, DisplayMaxScale } from '@/constants/theme';
@@ -159,6 +160,8 @@ export default function SignUpScreen() {
             })}
           </View>
         </View>
+        {/* Above every way to join, so it covers them all. */}
+        <AgreeToTerms doing="joining" />
         {/* Below the question, so an Apple or Google sign-up still carries the answer. */}
         <SocialSignIn form="signup" heardAbout={heardAbout} onSignedIn={done} />
         <FormError message={error} />

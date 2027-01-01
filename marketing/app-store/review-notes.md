@@ -6,21 +6,23 @@ Information → Notes**. The field takes 4000 characters, and this block fits
 recording under **Attachment** in the same section (see the recording checklist
 at the end of this file).
 
-**Before you submit, two things this text depends on:**
-- **Account deletion** (section 3) is in brannonglover/booksyde#1. Merge and deploy
-  it, then build the app that includes it.
-- **Reporting and blocking** (section 6) are in brannonglover/booksyde#3. Apply its
-  migration to Supabase, deploy the website, then build the app that includes it.
+**Before you submit, what this text depends on:**
+- **Reporting and blocking** (section 6). Apply `20270102000000_reports_and_blocks.sql`
+  to Supabase, deploy the website, then build the app, in that order.
+- **Terms and house rules** (booksyde.co/terms, linked from sign-up and sign-in). Guideline
+  1.2 expects them. They go live with the same website deploy.
 
 ---
 
 1. SCREEN RECORDING
-Attached in App Review Information. Recorded on an iPhone running the latest iOS, from app launch. It shows browsing and searching books by mood, a book's page, creating an account, shelving a book and logging progress, a book club with a hidden spoiler, deleting an account, and signing in with the demo account below.
+Attached in App Review Information, recorded on an iPhone on the latest iOS. It shows browsing and searching books by mood, a book's page, creating an account, shelving a book and logging progress, a book club with a hidden spoiler, deleting an account, and signing in with the demo account below.
 
 2. PURPOSE AND AUDIENCE
 Booksyde is a free app for readers. You keep track of the books you read (Want to read, Reading, Read, Did not finish) and the page you're on, find books by how they feel (cozy, tense, hopeful), and read along with friends in book clubs where posts about pages you haven't reached stay hidden. It's for adult and teen readers.
 
 3. HOW TO USE IT
+January 1-7, a short New Year greeting plays on first launch. Tap to close it.
+
 No sign-in is needed: Home, Search, Discover and book pages work signed out, and "Want to read" keeps a book on the phone until the reader joins. Tap a mood under "Browse by mood" in Search, or open any book to see "The vibe".
 
 Demo account: tap "Sign in" at the top of Home and use the email and password in Sign-In Information (username @juniper_hale). The account already has books on its shelves and belongs to a private club:
@@ -28,7 +30,7 @@ Demo account: tap "Sign in" at the top of Home and use the email and password in
 - Shelves: the reader's books and progress.
 - Clubs: open "Sunday Night Readers". In "The talk", two posts are hidden because they discuss pages past the reader's page (312). Under "Where are you?", change the page to 400 and tap Save to reveal one.
 
-Registration: "Join free" asks for a name and email, then the 6-digit code we email. No password is needed.
+Registration: "Join free" asks for a name and email, then a 6-digit emailed code. Joining agrees to booksyde.co/terms.
 
 Account deletion: tap your initial at the top of Home, then "Edit your bookplate", and scroll to "Delete your account". It asks for confirmation, then permanently deletes the account, its shelves, posts, follows and profile photo, and signs out.
 
@@ -40,10 +42,10 @@ Account deletion: tap your initial at the top of Home, then "Edit your bookplate
 - Open Library, Google Books and Wikidata: book details, covers and author information.
 - The New York Times Books API: bestseller lists in "This week in books".
 - Anthropic (Claude): runs on our server to suggest a book's starting moods from its title and description. It never receives anything about readers.
-There are no in-app purchases or ads, and the app doesn't track readers across other companies' apps or websites.
+No in-app purchases, ads, or tracking across other companies' apps or websites.
 
 5. REGIONS
-The app works the same in every region, in English. Bestseller lists are the New York Times' (US).
+The same in every region, in English. Bestseller lists are the New York Times' (US).
 
 6. REGULATED OR THIRD-PARTY MATERIAL
 Not in a regulated industry. Book covers, titles and descriptions come from Open Library and Google Books and identify the books, as in a bookstore. Bestseller rankings are credited to the New York Times.
@@ -53,7 +55,7 @@ User-generated content: readers can write a bio, add a photo, review books and p
 - Report: tap ··· on a club post or review (or "Report or block" on a profile), then Report and a reason. The item is hidden from that reader at once and our team is emailed. We review reports within 24 hours and remove content, or its author, if it breaks our rules.
 - Block: the same menus. The blocked reader's posts, reviews and shelves are hidden, follows between you end, and neither can follow the other. Unblock under "Blocked readers" on your profile.
 To try it: in "Sunday Night Readers", tap ··· on another reader's post.
-Readers can contact us at support@booksyde.co or booksyde.co/support.
+Contact: support@booksyde.co or booksyde.co/support.
 
 ---
 
@@ -90,7 +92,9 @@ Before you submit:
   accounts have none, and App Review needs one), and run `demo/seed.py <username>`.
   Update the username in section 3 if it changes.
 - Enter the email and password under **App Review Information → Sign-in required**.
-- Check that the build you attach includes **Delete your account** (brannonglover/booksyde#1)
-  and the **···** Report / Block menus (brannonglover/booksyde#3).
+- Check that the build you attach includes **Delete your account** and the **···**
+  Report / Block menus.
+- In App Store Connect's **App Privacy** answers, check that what PostHog collects is
+  listed as linked to the reader, for analytics (usage, and email as an identifier).
 - If an earlier review reported or blocked anything with the demo account, those rows
   go when you rebuild it (they're deleted with the account).
