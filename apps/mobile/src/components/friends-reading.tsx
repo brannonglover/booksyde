@@ -55,7 +55,12 @@ export function FriendsReadingSection({ userId, numeral }: { userId: string; num
           ))}
         </Grid>
       ) : (
-        <FindReaders followsAnyone={friends.followsAnyone} suggestions={friends.suggestions} onFollowed={reload} />
+        <FindReaders
+          followsAnyone={friends.followsAnyone}
+          suggestions={friends.suggestions}
+          hasOpenClubs={friends.hasOpenClubs}
+          onFollowed={reload}
+        />
       )}
     </>
   );
@@ -190,14 +195,16 @@ function SuggestedReader({ suggestion, onFollowed }: { suggestion: ReaderSuggest
   );
 }
 
-/** Nobody followed yet, or nothing from them lately: follow someone with similar shelves, search for a reader, or meet some in a club. */
+/** Nobody followed yet, or nothing from them lately: follow someone with similar shelves, search for a reader, or meet some in a club if any are open. */
 function FindReaders({
   followsAnyone,
   suggestions,
+  hasOpenClubs,
   onFollowed,
 }: {
   followsAnyone: boolean;
   suggestions: ReaderSuggestion[];
+  hasOpenClubs: boolean;
   onFollowed: () => void;
 }) {
   const theme = useTheme();
@@ -253,20 +260,22 @@ function FindReaders({
             Find readers
           </Text>
         </Pressable>
-        <Pressable
-          onPress={() => {
-            Keyboard.dismiss();
-            capture(AnalyticsEvent.FindReadersUsed, { target: 'clubs' });
-            router.push('/clubs');
-          }}
-          hitSlop={8}
-          accessibilityRole="link"
-          style={({ pressed }) => pressed && { opacity: 0.6 }}
-        >
-          <Text maxFontSizeMultiplier={ChromeMaxScale} style={[styles.buttonLabel, { color: theme.accent }]}>
-            Meet some in a club →
-          </Text>
-        </Pressable>
+        {hasOpenClubs ? (
+          <Pressable
+            onPress={() => {
+              Keyboard.dismiss();
+              capture(AnalyticsEvent.FindReadersUsed, { target: 'clubs' });
+              router.push('/clubs');
+            }}
+            hitSlop={8}
+            accessibilityRole="link"
+            style={({ pressed }) => pressed && { opacity: 0.6 }}
+          >
+            <Text maxFontSizeMultiplier={ChromeMaxScale} style={[styles.buttonLabel, { color: theme.accent }]}>
+              Meet some in a club →
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );

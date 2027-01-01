@@ -44,7 +44,11 @@ export function FriendsReadingSection({ numeral, friends }: { numeral: string; f
           ))}
         </ul>
       ) : (
-        <FindReaders followsAnyone={friends.followsAnyone} suggestions={friends.suggestions} />
+        <FindReaders
+          followsAnyone={friends.followsAnyone}
+          suggestions={friends.suggestions}
+          hasOpenClubs={friends.hasOpenClubs}
+        />
       )}
     </section>
   );
@@ -115,8 +119,16 @@ function SuggestedReader({ suggestion }: { suggestion: ReaderSuggestion }) {
   );
 }
 
-/** Nobody followed yet, or nothing from them lately: follow someone with similar shelves, search for a reader, or meet some in a club. */
-function FindReaders({ followsAnyone, suggestions }: { followsAnyone: boolean; suggestions: ReaderSuggestion[] }) {
+/** Nobody followed yet, or nothing from them lately: follow someone with similar shelves, search for a reader, or meet some in a club if any are open. */
+function FindReaders({
+  followsAnyone,
+  suggestions,
+  hasOpenClubs,
+}: {
+  followsAnyone: boolean;
+  suggestions: ReaderSuggestion[];
+  hasOpenClubs: boolean;
+}) {
   const { title, body } = findReadersCopy(followsAnyone);
   return (
     <div className="rounded-2xl border border-dashed border-border bg-surface p-6 sm:p-8">
@@ -152,16 +164,18 @@ function FindReaders({ followsAnyone, suggestions }: { followsAnyone: boolean; s
           Search
         </button>
       </form>
-      <p className="mt-4 text-sm text-muted">
-        Or{" "}
-        <Link
-          href="/clubs"
-          className="font-semibold text-accent hover:underline"
-          {...track(AnalyticsEvent.FindReadersUsed, { target: "clubs" })}
-        >
-          meet some in a club →
-        </Link>
-      </p>
+      {hasOpenClubs ? (
+        <p className="mt-4 text-sm text-muted">
+          Or{" "}
+          <Link
+            href="/clubs"
+            className="font-semibold text-accent hover:underline"
+            {...track(AnalyticsEvent.FindReadersUsed, { target: "clubs" })}
+          >
+            meet some in a club →
+          </Link>
+        </p>
+      ) : null}
     </div>
   );
 }

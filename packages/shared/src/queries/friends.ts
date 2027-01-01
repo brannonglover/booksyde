@@ -24,6 +24,8 @@ export type FriendsReading = {
   followsAnyone: boolean;
   /** Readers they might like to follow, looked up only when `reads` is empty. */
   suggestions: ReaderSuggestion[];
+  /** Whether there's an open club they could join, looked up only when `reads` is empty. */
+  hasOpenClubs: boolean;
 };
 
 /** A public reader whose shelves overlap with yours. */
@@ -52,8 +54,14 @@ export async function getFriendsReading(client: BooksydeClient, limit = 6): Prom
   const me = auth.user.id;
 
   const since = new Date(Date.now() - FRESH_DAYS * 86_400_000).toISOString();
-  // The invitation still works without them.
-  const suggestions = () => getReaderSuggestions(client, me).catch(() => []);
+  // For the invitation, which still works without them.
+  const waysToFind = async () => {
+    const [suggestions, hasOpenClubs] = await Promise.all([
+      getReaderSuggestions(client, me).catch(() => []),
+      hasClubToJoin(client, me).catch(() => false),
+    ]);
+    return { suggestions, hasOpenClubs };
+  };
   const { data: rows, error } = await client
     .from("activities")
     .select(
@@ -86,7 +94,7 @@ export async function getFriendsReading(client: BooksydeClient, limit = 6): Prom
       .select("following_id", { count: "exact", head: true })
       .match({ follower_id: me, status: "accepted" });
     if (followError) throw followError;
-    return { reads: [], followsAnyone: (count ?? 0) > 0, suggestions: await suggestions() };
+    return { reads: [], followsAnyone: (count ?? 0) > 0, ...(await waysToFind()) };
   }
 
   const readerIds = [...new Set(candidates.map(([, r]) => r.actor_id))];
@@ -114,7 +122,21 @@ export async function getFriendsReading(client: BooksydeClient, limit = 6): Prom
         .sort((a, b) => a.position - b.position)[0]?.authors?.name ?? null;
     return [{ key, reader: { id, username, display_name, avatar_url, theme_color }, work, author, status, rating, reviewed, at: row.created_at }];
   });
-  return { reads: shareOut(reads, limit), followsAnyone: true, suggestions: reads.length ? [] : await suggestions() };
+  const ways = reads.length ? { suggestions: [], hasOpenClubs: false } : await waysToFind();
+  return { reads: shareOut(reads, limit), followsAnyone: true, ...ways };
+}
+
+/** Whether the Clubs page has an open club to offer `me`: a public one they aren't in yet. */
+async function hasClubToJoin(client: BooksydeClient, me: string) {
+  const { data, error } = await client
+    .from("clubs")
+    .select("id, club_members ( user_id )")
+    .eq("is_private", false)
+    .eq("club_members.user_id", me)
+    .is("club_members", null)
+    .limit(1);
+  if (error) throw error;
+  return (data ?? []).length > 0;
 }
 
 /** Authors looked up when books alone don't find enough readers (their ids go in the URL, so not too many). */
