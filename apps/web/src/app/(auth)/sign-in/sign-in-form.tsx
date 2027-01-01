@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useActionState, useState } from "react";
 import { type AuthFormState, sendEmailCode, signIn } from "../actions";
+import { AgreeToTerms } from "../agree-to-terms";
 import { SocialButtons } from "../social-buttons";
 import { EmailCodeStep } from "../email-code";
 import { Field, FormError, PasswordField, SubmitButton } from "../fields";
@@ -37,6 +38,7 @@ function SignInSteps({ next, onStartOver }: { next: string; onStartOver: () => v
   const email = state.values?.email ?? codeState.values?.email;
   return (
     <div className="flex flex-col gap-5">
+      <AgreeToTerms doing="continuing" />
       <SocialButtons next={next} />
       <form action={action} className="flex flex-col gap-5" noValidate>
         <input type="hidden" name="flow" value="signin" />

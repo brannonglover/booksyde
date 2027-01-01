@@ -150,6 +150,10 @@ export default function SupportPage() {
           <Link href="/privacy" className="text-accent underline underline-offset-4">
             privacy policy
           </Link>
+          , and what’s OK to post is in our{" "}
+          <Link href="/terms" className="text-accent underline underline-offset-4">
+            terms and house rules
+          </Link>
           .
         </p>
       </main>

@@ -186,6 +186,9 @@ export function SiteFooter() {
             <Link href="/privacy" className="hover:text-text">
               Privacy
             </Link>
+            <Link href="/terms" className="hover:text-text">
+              Terms &amp; rules
+            </Link>
           </nav>
           <ThemePicker />
         </div>

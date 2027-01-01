@@ -9,8 +9,8 @@ at the end of this file).
 **Before you submit, what this text depends on:**
 - **Reporting and blocking** (section 6). Apply `20270102000000_reports_and_blocks.sql`
   to Supabase, deploy the website, then build the app, in that order.
-- **Rules readers agree to.** Guideline 1.2 also expects terms that say objectionable
-  content and abusive readers aren't tolerated. Booksyde has no terms or rules page yet.
+- **Terms and house rules** (booksyde.co/terms, linked from sign-up and sign-in). Guideline
+  1.2 expects them. They go live with the same website deploy.
 
 ---
 
@@ -30,7 +30,7 @@ Demo account: tap "Sign in" at the top of Home and use the email and password in
 - Shelves: the reader's books and progress.
 - Clubs: open "Sunday Night Readers". In "The talk", two posts are hidden because they discuss pages past the reader's page (312). Under "Where are you?", change the page to 400 and tap Save to reveal one.
 
-Registration: "Join free" asks for a name and email, then the 6-digit code we email. No password is needed.
+Registration: "Join free" asks for a name and email, then a 6-digit emailed code. Joining agrees to booksyde.co/terms.
 
 Account deletion: tap your initial at the top of Home, then "Edit your bookplate", and scroll to "Delete your account". It asks for confirmation, then permanently deletes the account, its shelves, posts, follows and profile photo, and signs out.
 
@@ -45,7 +45,7 @@ Account deletion: tap your initial at the top of Home, then "Edit your bookplate
 No in-app purchases, ads, or tracking across other companies' apps or websites.
 
 5. REGIONS
-The app works the same in every region, in English. Bestseller lists are the New York Times' (US).
+The same in every region, in English. Bestseller lists are the New York Times' (US).
 
 6. REGULATED OR THIRD-PARTY MATERIAL
 Not in a regulated industry. Book covers, titles and descriptions come from Open Library and Google Books and identify the books, as in a bookstore. Bestseller rankings are credited to the New York Times.
