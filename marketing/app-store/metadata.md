@@ -18,6 +18,8 @@ For 1.16.0. Rewrite it for each release.
 ```
 Hear from the authors you love.
 
+- Your 2026 in books: look back at everything you finished, then share a picture of it.
+- Friends' reading: see what the people you follow are reading, right on Home.
 - Verified authors: look for the gold badge on authors who run their own page. You'll find their updates there, along with where to follow them.
 - Notifications: tap the bell on Home for updates from authors you follow and their new books. You choose what arrives, and what we email you.
 - Worth waiting for: see books on their way in Discover, and ask us to remind you the day one comes out.

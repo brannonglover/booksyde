@@ -15,6 +15,9 @@ import { AnalyticsEvent, capture as captureEvent } from '@/lib/analytics';
 import { supabase } from '@/lib/supabase';
 import { webUrl } from '@/lib/web-url';
 
+/** What iOS calls "Save Image" in the share sheet. */
+const SAVE_IMAGE = 'com.apple.UIKit.activity.SaveToCameraRoll';
+
 /** The reader's year as a picture, drawn by the website (apps/web/src/lib/year-card.tsx) so both look the same. */
 async function downloadPicture(year: number): Promise<string> {
   const { data } = (await supabase?.auth.getSession()) ?? { data: { session: null } };
@@ -102,6 +105,8 @@ function Preview({
           books: year.books,
           activity_type: result.activityType ?? null,
         });
+        // Save Image closes the share sheet without a word, so say it worked.
+        if (result.activityType === SAVE_IMAGE) notify('Saved to Photos');
       }
     } catch {
       notify('That didn’t work. Try again in a moment.');
