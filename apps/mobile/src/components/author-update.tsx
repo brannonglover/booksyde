@@ -1,12 +1,13 @@
 import { announcementLabel, type AuthorUpdate, formatDay, REPORT_REASONS, reportAnnouncement, type ReportReason } from '@booksyde/shared';
 import { radii, spacing } from '@booksyde/theme';
 import { Image } from 'expo-image';
-import { Link, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { FormField, PrimaryButton } from '@/components/auth-form';
 import { BookCover } from '@/components/book-cover';
+import { Link, Text } from '@/components/text';
 import { DisplayFonts, DisplayMaxScale } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/lib/session';

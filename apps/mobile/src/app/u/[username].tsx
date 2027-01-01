@@ -19,15 +19,16 @@ import {
 } from '@booksyde/shared';
 import type { ReadingStatus } from '@booksyde/types';
 import { genreColor, palette, radii, spacing } from '@booksyde/theme';
-import { Link, Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppearancePicker } from '@/components/appearance-picker';
 import { Avatar } from '@/components/avatar';
 import { BookCover } from '@/components/book-cover';
 import { ShelfStatusSheet } from '@/components/shelf-status-sheet';
 import { Stars } from '@/components/stars';
+import { Link, Text } from '@/components/text';
 import { inkOnDark } from '@/constants/inks';
 import { BottomTabInset, DisplayFonts, MaxContentWidth, DisplayMaxScale } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';

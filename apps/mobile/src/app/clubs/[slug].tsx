@@ -24,7 +24,7 @@ import {
 } from '@booksyde/shared';
 import type { ReadingStatus } from '@booksyde/types';
 import { mixHex, palette, radii, spacing } from '@booksyde/theme';
-import { Link, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AppState,
@@ -36,14 +36,13 @@ import {
   Share,
   StyleSheet,
   Switch,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { BookCover } from '@/components/book-cover';
 import { confirm, EmptyNote, Loading, notify, Ornament, Pill, SectionHeading } from '@/components/page-chrome';
+import { Link, Text, TextInput } from '@/components/text';
 import { DEFAULT_INK } from '@/constants/inks';
 import { DisplayFonts, MaxContentWidth, DisplayMaxScale } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';

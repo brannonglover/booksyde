@@ -2,13 +2,14 @@ import { isUsernameAvailable, profileUpdateSchema, updateMyProfile, usernameSche
 import { palette, radii, spacing } from '@booksyde/theme';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
 import { FormError, FormField, PrimaryButton } from '@/components/auth-form';
 import { Avatar } from '@/components/avatar';
 import { AvatarPicker } from '@/components/avatar-picker';
 import { InkPicker } from '@/components/ink-picker';
 import { Loading } from '@/components/page-chrome';
+import { Text, TextInput } from '@/components/text';
 import { inkOnDark, inks } from '@/constants/inks';
 import { DisplayFonts, DisplayMaxScale } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';

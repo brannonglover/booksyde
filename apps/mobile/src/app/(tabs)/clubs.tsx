@@ -1,13 +1,14 @@
 import { type ClubCard as Club, getMyClubs, getPublicClubs } from '@booksyde/shared';
 import { spacing } from '@booksyde/theme';
-import { Link, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ClubCard } from '@/components/club-card';
 import { EmptyNote, Loading, PageHeader, Pill, SectionHeading } from '@/components/page-chrome';
+import { Link, Text } from '@/components/text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, MaxContentWidth } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';

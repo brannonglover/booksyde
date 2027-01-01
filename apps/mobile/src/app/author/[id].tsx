@@ -14,14 +14,15 @@ import {
 } from '@booksyde/shared';
 import { palette, radii, spacing } from '@booksyde/theme';
 import { Image } from 'expo-image';
-import { Link, Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 
 import { AuthorUpdateCard } from '@/components/author-update';
 import { BookCover } from '@/components/book-cover';
 import { Grid } from '@/components/grid';
 import { NewsCard } from '@/components/news';
+import { Link, Text } from '@/components/text';
 import { VerifiedBadge } from '@/components/verified-badge';
 import { BottomTabInset, DisplayFonts, DisplayMaxScale, MaxContentWidth } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';

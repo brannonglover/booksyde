@@ -1,12 +1,13 @@
 import { authErrorMessage, emailSchema, fieldErrors, signInSchema, type FieldErrors, type SignInInput } from '@booksyde/shared';
 import { spacing } from '@booksyde/theme';
-import { Link, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AuthHeading, FormError, FormField, PrimaryButton, SecondaryButton } from '@/components/auth-form';
 import { EmailCodeStep } from '@/components/email-code-step';
 import { SocialSignIn } from '@/components/social-sign-in';
+import { Link, Text } from '@/components/text';
 import { MaxContentWidth } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { supabase } from '@/lib/supabase';

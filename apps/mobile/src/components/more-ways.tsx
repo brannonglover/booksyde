@@ -1,10 +1,10 @@
 import { AnalyticsEvent, holdInputSchema, LIBRARIAN_PAUSE_MS, looksLikeDescription, type OpenLibraryBook, type TipKind, type TipSuggestion, wishFor } from '@booksyde/shared';
 import { palette, radii, spacing } from '@booksyde/theme';
-import { Link } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { RequestSlip } from '@/components/request-slip';
+import { Link, Text, TextInput } from '@/components/text';
 import { DisplayFonts, DisplayMaxScale, Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { capture } from '@/lib/analytics';

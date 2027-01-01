@@ -1,9 +1,9 @@
 import { formatRating } from '@booksyde/shared';
 import { spacing } from '@booksyde/theme';
-import { Link } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { BookCover } from '@/components/book-cover';
+import { Link, Text } from '@/components/text';
 import { DisplayFonts } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';

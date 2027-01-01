@@ -25,6 +25,8 @@ export const AnalyticsEvent = {
   MoodUnvoted: "mood_unvoted",
   /** A search the reader settled on (not every keystroke). */
   SearchPerformed: "search_performed",
+  /** App: a "we found your book" note on the home screen, opened or put away (`action`: "open" or "dismiss"). */
+  FoundBookAnswered: "found_book_answered",
   /** The librarian answered a description (`automatic`: search asked by itself; `suggestions`: how many books came back; `kind`: "remembering" a book or "wanting" one; `tags`: moods or genres picked). */
   LibrarianAnswered: "librarian_answered",
   /** A book put on a shelf, or moved between shelves (want to read → reading → read). */

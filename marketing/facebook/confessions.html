@@ -1,0 +1,80 @@
+<!doctype html>
+<!--
+  "The honest reader's 2026": an end-of-year scorecard for Facebook and TikTok (December 2026).
+  Deliberately unbranded: no logo, name, link or call to download. Readers comment with their score out of 10.
+  Styled as an old library card. The URL hash picks one:
+    #fb  1080×1350 portrait for Facebook (one image is the whole post)
+    #t1  1080×1920 TikTok hook; #t2 and #t3 the ten confessions; #t4 what your score means
+  TikTok slides keep clear of the top ~180px, the right ~150px and the bottom ~420px.
+  Render from the repo root with WebKit (no Chrome needed):
+    swiftc -O marketing/facebook/render.swift -o /tmp/render
+    /tmp/render "marketing/facebook/confessions.html#fb" marketing/facebook/confessions/confessions-portrait.png 1080 1350
+    for n in 1 2 3 4; do /tmp/render "marketing/facebook/confessions.html#t$n" marketing/tiktok/confessions/slide-$n.png 1080 1920; done
+  Copy is in confessions-post.md, here and in ../tiktok.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Courier+Prime:wght@400;700&display=block" rel="stylesheet">
+<style>
+  :root { --ink: #27221C; --card: #F6EBCF; --rule: #A9C0C4; --red: #B23A2E; --bg: #24463C; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; overflow: hidden; background: var(--bg); font-family: "Courier Prime", monospace; color: var(--ink); }
+  .post { position: relative; width: 1080px; overflow: hidden; background: radial-gradient(900px 800px at 25% 15%, rgba(255,236,190,.16), transparent 70%), var(--bg); }
+  .fb { height: 1350px; } .tt { height: 1920px; }
+  h1 { font-family: "Instrument Serif", serif; font-weight: 400; line-height: .95; letter-spacing: -1px; color: #FBF3E0; }
+  h1 em { color: #EDC06F; }
+  .card { position: absolute; background: radial-gradient(500px 300px at 85% 95%, rgba(160,110,40,.16), transparent 70%), var(--card); border-radius: 14px; box-shadow: 0 34px 70px rgba(0,0,0,.42); }
+  /* The punched hole and red double rule of a catalogue card. */
+  .cols { display: flex; justify-content: space-between; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--red); border-bottom: 5px double var(--red); }
+  .li { display: grid; align-items: center; border-bottom: 2px solid var(--rule); font-weight: 700; line-height: 1.15; }
+  .li:last-child { border-bottom: 0; }
+  .li i { font-style: normal; color: var(--red); }
+  .li u { justify-self: end; border: 4px solid var(--ink); border-radius: 6px; opacity: .8; }
+  .stamp { position: absolute; border: 7px solid var(--red); border-radius: 14px; color: var(--red); font-weight: 700; letter-spacing: 5px; text-transform: uppercase; text-align: center; line-height: 1.05; white-space: nowrap; }
+  .ask { display: inline-block; background: #EDC06F; color: var(--ink); font-weight: 700; border-radius: 12px; }
+</style>
+</head>
+<body>
+<script>
+  const ITEMS = [
+    "Bought more books than I finished",
+    "Said “one more chapter,” then read four",
+    "Gave up on a book everyone else loved",
+    "Cried over someone who doesn’t exist",
+    "Told someone the book was better",
+    "Lent out a book and never saw it again",
+    "Reread an old favorite instead of a new one",
+    "Bought a book just for its cover",
+    "Turned down plans to stay in and read",
+    "Used something odd as a bookmark",
+  ];
+  const TIERS = [["0–3", "Suspiciously well behaved"], ["4–7", "One of us"], ["8–10", "Beyond help. Welcome."]];
+  const list = (from, to, o) => ITEMS.slice(from, to).map((t, k) => `<div class="li" style="grid-template-columns:${o.n}px 1fr ${o.b + 14}px;height:${o.h}px;font-size:${o.f}px"><i>${from + k + 1}</i><span>${t}</span><u style="width:${o.b}px;height:${o.b}px"></u></div>`).join("");
+  const cols = (f) => `<div class="cols" style="font-size:${f}px;padding-bottom:${f * .45}px"><span>One point each</span><span>Guilty</span></div>`;
+  const v = (location.hash || "#fb").slice(1);
+  let html;
+  if (v === "fb") html = `<section class="post fb">
+    <h1 style="position:absolute;left:70px;top:56px;font-size:118px">The honest<br>reader’s <em>2026</em></h1>
+    <div class="stamp" style="right:84px;top:130px;padding:18px 34px 8px;font-size:62px;color:#EDC06F;border-color:#EDC06F;transform:rotate(-9deg)">Guilty</div>
+    <div class="card" style="left:54px;right:54px;top:318px;padding:34px 42px 14px">${cols(27)}${list(0, 10, { n: 58, b: 34, h: 68, f: 30 })}</div>
+    <div class="card" style="left:54px;top:1144px;width:548px;padding:24px 28px;transform:rotate(-1deg);font-size:26px;font-weight:700;line-height:1.55">${TIERS.map(([s, t]) => `<div style="display:grid;grid-template-columns:98px 1fr"><span style="color:var(--red)">${s}</span><span>${t}</span></div>`).join("")}</div>
+    <div class="ask" style="position:absolute;right:52px;top:1162px;padding:24px 26px 18px;font-size:34px;line-height:1.2;transform:rotate(2deg)">What’s your<br>score out of 10?</div></section>`;
+  else if (v === "t1") html = `<section class="post tt">
+    <h1 style="position:absolute;left:70px;top:220px;font-size:166px">The honest<br>reader’s<br><em>2026</em></h1>
+    <div class="card" style="left:70px;top:800px;width:840px;height:600px;padding:46px 50px;transform:rotate(-2deg)">${cols(36)}
+      <div style="margin-top:44px;font-size:52px;font-weight:700;line-height:1.35">Ten small confessions.<br>Be honest.<br>No judgment here.</div>
+      <div class="stamp" style="right:46px;bottom:52px;padding:18px 34px 10px;font-size:66px;transform:rotate(-9deg)">Guilty</div></div></section>`;
+  else if (v === "t2" || v === "t3") { const a = v === "t2" ? 0 : 5; html = `<section class="post tt">
+    <h1 style="position:absolute;left:70px;top:215px;font-size:112px">${a ? "Still <em>counting?</em>" : "Count your <em>points.</em>"}</h1>
+    <div class="card" style="left:54px;top:390px;width:872px;padding:46px 46px 20px">${cols(34)}${list(a, a + 5, { n: 78, b: 56, h: 180, f: 45 })}</div></section>`; }
+  else html = `<section class="post tt">
+    <h1 style="position:absolute;left:70px;top:220px;font-size:140px">So, how<br><em>guilty</em> are you?</h1>
+    <div class="card" style="left:64px;top:560px;width:856px;padding:50px 54px 44px;transform:rotate(-1.5deg)">
+      <div class="cols" style="font-size:34px;padding-bottom:15px"><span>Score</span><span>Verdict</span></div>
+      ${TIERS.map(([s, t]) => `<div class="li" style="grid-template-columns:220px 1fr;height:158px;font-size:46px"><i style="font-size:66px">${s}</i><span>${t}</span></div>`).join("")}</div>
+    <div class="ask" style="position:absolute;left:70px;top:1270px;padding:30px 42px 24px;font-size:52px;transform:rotate(1deg)">What’s your score?</div></section>`;
+  document.body.insertAdjacentHTML("beforeend", html);
+</script>
+</body>
+</html>

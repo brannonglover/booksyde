@@ -8,11 +8,12 @@ import type { ReadingStatus } from '@booksyde/types';
 import { radii, spacing } from '@booksyde/theme';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { type AuthorLink, BuyLink } from '@/components/buy-link';
 import { ReminderButton } from '@/components/reminder-button';
 import { ShelfStatusSheet } from '@/components/shelf-status-sheet';
+import { Text } from '@/components/text';
 import { YourReview } from '@/components/your-review';
 import { useTheme } from '@/hooks/use-theme';
 import { captureShelving } from '@/lib/analytics';

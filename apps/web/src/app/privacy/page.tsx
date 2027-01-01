@@ -17,6 +17,9 @@ import { SUPPORT_EMAIL } from "@/lib/site";
  *   (name, email and photo only; Google's Limited Use wording is required for its review).
  * - PostHog: website page views, clicks and session recordings (typed text hidden),
  *   and the app's screens and actions; signed-in readers are linked by id and email.
+ *   The app also records sessions (apps/mobile/src/lib/analytics.ts): text, readers' photos and their
+ *   year-in-books picture are masked; covers and authors' pictures aren't. No switch in the app, and
+ *   deleting an account doesn't delete them from PostHog.
  *   Honours ?notrack. Also the optional "how did you find Booksyde?" answer.
  * - Meta Pixel + Conversions API: only for visitors who arrived from our Facebook/Instagram
  *   ads (lib/meta.ts): page views, App Store hand-off, sign-up start, and a new account
@@ -38,7 +41,7 @@ import { SUPPORT_EMAIL } from "@/lib/site";
  *   to the librarian (lib/tip-of-tongue.ts). No reader identity.
  */
 
-const LAST_UPDATED = "December 29, 2026";
+const LAST_UPDATED = "January 1, 2027";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
@@ -140,8 +143,16 @@ export default function PrivacyPage() {
               account and email.
             </li>
             <li>
+              <strong>Recordings of the app.</strong> Newer versions of the app also record how it’s used: what the
+              screen looks like as you go, and where you tap, so we can see where people get stuck. The app’s text,
+              anything you type and readers’ profile photos are hidden. Book covers and authors’ pictures aren’t, so a
+              recording can show which books you looked at. Your camera and microphone are never recorded. If you’re
+              signed in, recordings are linked to your account and email. We never use them for advertising.
+            </li>
+            <li>
               <strong>Searches that find nothing.</strong> If you’re signed in and we don’t have the book you searched
-              for, we keep what you typed so we can add it, and may email you once when it arrives.
+              for, we keep what you typed so we can add it, and may tell you once when it arrives, by email or with a
+              note on the app’s home screen.
             </li>
             <li>
               <strong>How you found us.</strong> If you answer the optional “How did you find Booksyde?” question when
@@ -242,8 +253,8 @@ export default function PrivacyPage() {
               <strong>Resend</strong> sends our emails.
             </li>
             <li>
-              <strong>PostHog</strong> counts how the website and the app are used, and stores the website visit
-              recordings.
+              <strong>PostHog</strong> counts how the website and the app are used, and stores the recordings of
+              website visits and of the app.
             </li>
             <li>
               <strong>Meta</strong> (Facebook and Instagram), only if you arrived from one of our ads there: we tell it
@@ -282,11 +293,16 @@ export default function PrivacyPage() {
         <Section title="Your choices">
           <ul className="space-y-2">
             <li>Edit your profile, shelves and posts, or make your profile private, at any time.</li>
-            <li>Turn off the monthly email, and notes about books you searched for, in your notification settings or with the link in
-              either email.</li>
+            <li>Turn off the monthly email, and emails about books you searched for, in your notification settings or with the link in
+              either email. A note in the app goes away when you open or dismiss it.</li>
             <li>Choose what goes in your notifications, and turn off release reminders and author news by email, in the same
               place.</li>
             <li>Ask us for a copy of your data, or to correct it, by writing to {mail}.</li>
+            <li>
+              Ask us to delete recordings linked to your account, by writing to {mail}. Deleting your account doesn’t
+              remove these by itself, so tell us if you’d like them gone too. The app doesn’t have a switch for
+              recordings yet; on the website, see Cookies above.
+            </li>
             <li>
               Delete your account at any time from <em>Edit your bookplate</em>, in the app or on the website. That
               deletes your account and everything tied to it straight away: profile, photo, shelves, ratings, reviews,

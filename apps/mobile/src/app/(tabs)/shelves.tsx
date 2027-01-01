@@ -1,16 +1,17 @@
 import { compactCount, getMyShelfStandings, getYearInBooks, type ShelfStanding } from '@booksyde/shared';
 import type { ReadingStatus } from '@booksyde/types';
 import { radii, spacing } from '@booksyde/theme';
-import { Link, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/book-cover';
 import { CoverFan } from '@/components/cover-fan';
 import { EmptyNote, Loading, PageHeader, Pill } from '@/components/page-chrome';
 import { Stars } from '@/components/stars';
+import { Link, Text } from '@/components/text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, ChromeMaxScale, DisplayFonts, DisplayMaxScale, MaxContentWidth } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';

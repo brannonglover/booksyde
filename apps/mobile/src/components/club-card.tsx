@@ -1,9 +1,9 @@
 import type { ClubCard as Club } from '@booksyde/shared';
 import { radii, spacing } from '@booksyde/theme';
-import { Link } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { BookCover } from '@/components/book-cover';
+import { Link, Text } from '@/components/text';
 import { DEFAULT_INK } from '@/constants/inks';
 import { DisplayFonts, DisplayMaxScale } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';

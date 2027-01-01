@@ -11,14 +11,14 @@ import {
   type WiderStacksBook,
 } from '@booksyde/shared';
 import { genreColor, radii, spacing } from '@booksyde/theme';
-import { Link } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Bookshelf, type ShelfBook } from '@/components/bookshelf';
 import { EmptyNote, Loading, PageHeader, Pill, SectionHeading } from '@/components/page-chrome';
 import { RequestSlip } from '@/components/request-slip';
+import { Link, Text } from '@/components/text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, DisplayFonts, MaxContentWidth, DisplayMaxScale } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';

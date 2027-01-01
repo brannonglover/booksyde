@@ -1,0 +1,76 @@
+<!doctype html>
+<!--
+  "Classics, badly described": a guessing game for Facebook and TikTok (December 2026).
+  Deliberately unbranded: no logo, name, link or call to download. Readers guess the ten books and comment with their score.
+  Styled as a page of old newspaper ads. The URL hash picks one:
+    #fb  1080×1350 portrait for Facebook (one image is the whole post)
+    #t1  1080×1920 TikTok hook with a warm-up; #t2 and #t3 the ten clues; #t4 the scores
+  TikTok slides keep clear of the top ~180px, the right ~150px and the bottom ~420px.
+  Render from the repo root with WebKit (no Chrome needed):
+    swiftc -O marketing/facebook/render.swift -o /tmp/render
+    /tmp/render "marketing/facebook/classics.html#fb" marketing/facebook/classics/classics-portrait.png 1080 1350
+    for n in 1 2 3 4; do /tmp/render "marketing/facebook/classics.html#t$n" marketing/tiktok/classics/slide-$n.png 1080 1920; done
+  Answers and copy are in classics-post.md, here and in ../tiktok.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,900;1,900&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=block" rel="stylesheet">
+<style>
+  :root { --ink: #1D1A17; --news: #EEE6D5; --red: #B4311F; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; overflow: hidden; background: var(--news); font-family: "Libre Baskerville", serif; color: var(--ink); }
+  .post { position: relative; width: 1080px; overflow: hidden; background: radial-gradient(900px 800px at 30% 20%, #F7F1E4, transparent 70%), radial-gradient(700px 700px at 95% 95%, rgba(140,110,60,.2), transparent 70%), var(--news); }
+  .fb { height: 1350px; padding: 48px 54px; } .tt { height: 1920px; padding: 205px 154px 0 60px; }
+  h1 { font-family: "Playfair Display", serif; font-weight: 900; line-height: .98; letter-spacing: -2px; }
+  h1 em { color: var(--red); }
+  .strip { border-top: 6px double var(--ink); border-bottom: 2px solid var(--ink); font-weight: 700; display: flex; justify-content: space-between; }
+  .ad { border: 3px solid var(--ink); display: flex; gap: .55em; align-items: center; line-height: 1.32; font-weight: 700; background: rgba(255,252,243,.55); }
+  .ad b { flex: none; font-family: "Playfair Display", serif; font-weight: 900; color: var(--red); line-height: 1; text-align: center; font-variant-numeric: lining-nums; }
+  .ask { background: var(--ink); color: #FBF5E6; font-weight: 700; }
+  .num { font-variant-numeric: lining-nums; }
+</style>
+</head>
+<body>
+<script>
+  const ADS = [
+    "Man throws huge parties, hoping one guest will come.",
+    "Captain takes a fishing trip far too personally.",
+    "Bad first impression at a dance. Worse proposal.",
+    "Student makes a friend. Regrets it at once.",
+    "Teenagers fall in love. The week goes badly.",
+    "Girl follows a rabbit. Nothing makes sense again.",
+    "Rude boss improves after one bad night’s sleep.",
+    "Four sisters. One burns the only manuscript.",
+    "Governess is told not to worry about the noises.",
+    "Lawyer visits a client who never seems to eat.",
+  ];
+  const SCORES = [["0–3", "Saw the movies"], ["4–7", "Properly well read"], ["8–10", "Lives in a library"]];
+  const ads = (from, to, st, nw, ns) => ADS.slice(from, to).map((t, k) => `<div class="ad" style="${st}"><b style="width:${nw}px;font-size:${ns}px">${from + k + 1}</b><span>${t}</span></div>`).join("");
+  const v = (location.hash || "#fb").slice(1);
+  let html;
+  if (v === "fb") html = `<section class="post fb">
+    <h1 style="font-size:122px">Classics, <em>badly<br>described</em></h1>
+    <div class="strip" style="margin-top:26px;padding:13px 4px 11px;font-size:26px"><span>Can you name all ten?</span><span>One point each</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px">${ads(0, 10, "height:140px;padding:10px 20px 10px 14px;font-size:26px", 66, 56)}</div>
+    <div style="position:absolute;left:54px;right:54px;bottom:46px;display:flex;align-items:stretch;gap:18px;height:122px">
+      <div style="flex:1;border:3px solid var(--ink);padding:0 24px;display:grid;align-content:center;gap:5px;font-size:22px">${SCORES.map(([s, t]) => `<div style="display:grid;grid-template-columns:90px 1fr"><b class="num" style="color:var(--red)">${s}</b><span>${t}</span></div>`).join("")}</div>
+      <div class="ask" style="flex:1.15;display:grid;place-items:center;text-align:center;font-size:32px;line-height:1.3">Comment your score,<br>or your best guess</div></div></section>`;
+  else if (v === "t1") html = `<section class="post tt">
+    <h1 style="font-size:158px">Classics,<br><em>badly<br>described</em></h1>
+    <div class="strip" style="margin-top:44px;padding:20px 4px 18px;font-size:38px"><span>Can you name all ten?</span></div>
+    <div style="margin-top:44px;border:4px solid var(--ink);background:rgba(255,252,243,.55);padding:36px 42px 30px">
+      <div style="font-size:32px;font-weight:700;color:var(--red)">Warm-up</div>
+      <div style="margin-top:14px;font-size:50px;line-height:1.35;font-weight:700">Man enjoys island alone. Then finds a footprint.</div>
+      <div style="margin-top:30px;padding-bottom:18px;border-bottom:2px solid var(--ink);font-size:29px;font-style:italic;transform:rotate(180deg);text-align:left">Answer: Robinson Crusoe</div></div></section>`;
+  else if (v === "t2" || v === "t3") { const a = v === "t2" ? 0 : 5; html = `<section class="post tt">
+    <h1 style="font-size:104px">${a ? "Now for the<br><em>other five</em>" : "Name these<br><em>first five</em>"}</h1>
+    <div style="display:grid;gap:18px;margin-top:40px">${ads(a, a + 5, "height:186px;padding:14px 30px 14px 20px;font-size:41px", 118, 92)}</div></section>`; }
+  else html = `<section class="post tt">
+    <h1 style="font-size:142px">How many<br>did you <em>get?</em></h1>
+    <div style="margin-top:56px;border-top:6px double var(--ink)">${SCORES.map(([s, t]) => `<div style="display:grid;grid-template-columns:270px 1fr;align-items:center;height:172px;border-bottom:2px solid var(--ink)"><b class="num" style="font-family:'Playfair Display',serif;font-weight:900;font-size:88px;color:var(--red)">${s}</b><span style="font-size:46px;font-weight:700">${t}</span></div>`).join("")}</div>
+    <div class="ask" style="margin-top:54px;padding:36px 40px;font-size:46px;line-height:1.35">Comment your score,<br>or your best guess</div></section>`;
+  document.body.insertAdjacentHTML("beforeend", html);
+</script>
+</body>
+</html>

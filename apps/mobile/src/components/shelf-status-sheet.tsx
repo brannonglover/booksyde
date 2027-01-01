@@ -1,9 +1,10 @@
 import { READING_STATUS_LABELS, type ShelfMove } from '@booksyde/shared';
 import type { ReadingStatus } from '@booksyde/types';
 import { radii, spacing } from '@booksyde/theme';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Text } from '@/components/text';
 import { DisplayFonts, DisplayMaxScale } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 

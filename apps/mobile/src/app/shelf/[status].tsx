@@ -10,15 +10,16 @@ import {
 } from '@booksyde/shared';
 import type { ReadingStatus } from '@booksyde/types';
 import { spacing } from '@booksyde/theme';
-import { Link, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { BookCover } from '@/components/book-cover';
 import { Grid } from '@/components/grid';
 import { EmptyNote, Loading } from '@/components/page-chrome';
 import { ShelfStatusSheet } from '@/components/shelf-status-sheet';
 import { Stars } from '@/components/stars';
+import { Link, Text } from '@/components/text';
 import { BottomTabInset, DisplayFonts, MaxContentWidth } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { useBreakpoint, useColumns } from '@/hooks/use-breakpoint';

@@ -12,13 +12,14 @@ import {
 import { radii, spacing } from '@booksyde/theme';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { BookCover } from '@/components/book-cover';
 import { Grid } from '@/components/grid';
 import { SectionHeading } from '@/components/page-chrome';
 import { Stars } from '@/components/stars';
+import { Text, TextInput } from '@/components/text';
 import { ChromeMaxScale, DisplayFonts, DisplayMaxScale } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { useBreakpoint } from '@/hooks/use-breakpoint';

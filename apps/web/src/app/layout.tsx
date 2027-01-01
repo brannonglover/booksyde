@@ -6,6 +6,7 @@ import { TrackClicks } from "@/components/analytics";
 import { FlashToast } from "@/components/flash-toast";
 import { GuestShelfSync } from "@/components/guest-shelf-sync";
 import { MetaPixel } from "@/components/meta-pixel";
+import { NewYearGreeting } from "@/components/new-year-greeting";
 import { APP_STORE_ID, isProduction, siteUrl } from "@/lib/site";
 import { seasonInitScript, themeInitScript } from "@/lib/theme-script";
 import "./globals.css";
@@ -45,6 +46,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col font-sans">
         {children}
         <FlashToast />
+        <NewYearGreeting />
         <GuestShelfSync />
         <TrackClicks />
         {/* It reads the URL (usePathname), which the build only allows inside a Suspense boundary. */}

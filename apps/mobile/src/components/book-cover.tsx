@@ -1,8 +1,9 @@
 import { coverUrl, mixHex, palette } from '@booksyde/theme';
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/text';
 import { DisplayFonts } from '@/constants/theme';
 import { webUrl } from '@/lib/web-url';
 

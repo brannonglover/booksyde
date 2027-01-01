@@ -9,13 +9,14 @@ import {
   type FieldErrors,
 } from '@booksyde/shared';
 import { palette, radii, spacing } from '@booksyde/theme';
-import { Link, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AuthHeading, FormError, FormField, PrimaryButton } from '@/components/auth-form';
 import { EmailCodeStep } from '@/components/email-code-step';
 import { SocialSignIn } from '@/components/social-sign-in';
+import { Link, Text } from '@/components/text';
 import { DisplayFonts, MaxContentWidth, DisplayMaxScale } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { AnalyticsEvent, capture } from '@/lib/analytics';

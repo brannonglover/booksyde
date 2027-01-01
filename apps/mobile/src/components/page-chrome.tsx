@@ -1,9 +1,10 @@
 import { radii, spacing } from '@booksyde/theme';
-import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { FireworkBurst } from '@/components/fireworks';
 import { HollySprig } from '@/components/holly';
 import { MapleLeaf } from '@/components/leaves';
+import { Text } from '@/components/text';
 import { ChromeMaxScale, DisplayFonts, DisplayMaxScale } from '@/constants/theme';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useSeason } from '@/hooks/use-season';

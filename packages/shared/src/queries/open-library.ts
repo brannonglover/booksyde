@@ -179,8 +179,8 @@ export async function searchOpenLibrary(
   // baldacci" and "butcher and blackbird" miss books that the same words without "by" and
   // "and" find. If the book named hasn't come back, try without them, and keep that answer
   // only if it's nearer.
-  const named = (found: OpenLibraryBook[], names: typeof namesBook) =>
-    found.some((b) => names(query, { title: b.title, authors: b.authors.map((a) => a.name) }));
+  const named = (found: OpenLibraryBook[], names: (q: string, book: BookLike) => boolean) =>
+    found.some((b) => names(query, { title: b.title, subtitle: b.subtitle, authors: b.authors.map((a) => a.name) }));
   const bare = q.replace(/(?<=\S)\s+(?:by|and)(?=\s+\S)/gi, "");
   if (bare === q || named(books, namesExactly)) return books;
   const retried = await ask(bare).catch(() => []);
@@ -546,7 +546,7 @@ export function bookIdentity(title: string, author?: string | null) {
 }
 
 /** Just what matching needs: a title and author names, lead author first. */
-export type BookLike = { title: string; authors: string[] };
+export type BookLike = { title: string; subtitle?: string | null; authors: string[] };
 
 /** A one-line byline as the NYT lists print it ("Dean Norris with Joe Layden", "James Patterson and Mike Lupica") → each person. */
 export function bylineNames(byline: string) {

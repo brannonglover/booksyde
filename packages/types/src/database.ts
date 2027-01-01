@@ -1005,14 +1005,14 @@ isOneToOne: false
                   ]
                 },"search_misses": {
                   Row: {
-                    "dismissed_at": string | null,"first_at": string,"id": number,"last_at": string,"notified_at": string | null,"query": string,"times": number,"user_id": string,"work_id": string | null
+                    "dismissed_at": string | null,"first_at": string,"id": number,"last_at": string,"note_closed_at": string | null,"notified_at": string | null,"query": string,"times": number,"told_by": string,"user_id": string,"work_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "dismissed_at"?: string | null,"first_at"?: string,"id"?: never,"last_at"?: string,"notified_at"?: string | null,"query": string,"times"?: number,"user_id": string,"work_id"?: string | null
+                    "dismissed_at"?: string | null,"first_at"?: string,"id"?: never,"last_at"?: string,"note_closed_at"?: string | null,"notified_at"?: string | null,"query": string,"times"?: number,"told_by"?: string,"user_id": string,"work_id"?: string | null
                   }
                   Update: {
-                    "dismissed_at"?: string | null,"first_at"?: string,"id"?: never,"last_at"?: string,"notified_at"?: string | null,"query"?: string,"times"?: number,"user_id"?: string,"work_id"?: string | null
+                    "dismissed_at"?: string | null,"first_at"?: string,"id"?: never,"last_at"?: string,"note_closed_at"?: string | null,"notified_at"?: string | null,"query"?: string,"times"?: number,"told_by"?: string,"user_id"?: string,"work_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -1523,6 +1523,14 @@ isOneToOne: false
                            },
 "join_club_with_invite":
 { Args: { "p_token": string }; Returns: string
+                           },
+"found_book_notes":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "author": string | null,"cover_color": string | null,"cover_url": string | null,"id": number,"query": string,"title": string,"work_id": string
+            }[]
+                           },
+"close_found_book_note":
+{ Args: { "note_id": number }; Returns: undefined
                            },
 "log_search_miss":
 { Args: { "q": string }; Returns: undefined

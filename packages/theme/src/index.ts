@@ -203,3 +203,4 @@ export * from "./season";
 export * from "./garland";
 export * from "./leaves";
 export * from "./fireworks";
+export * from "./greeting";

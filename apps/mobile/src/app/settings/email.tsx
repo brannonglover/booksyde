@@ -1,10 +1,11 @@
 import { type EmailSettings, getEmailSettings, NOTICE_SETTINGS, setEmailSettings } from '@booksyde/shared';
 import { radii, spacing } from '@booksyde/theme';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
 import { FormError } from '@/components/auth-form';
 import { Loading } from '@/components/page-chrome';
+import { Text } from '@/components/text';
 import { DisplayFonts, DisplayMaxScale } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';

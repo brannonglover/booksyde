@@ -103,10 +103,13 @@ export function maybeForLibrarian(q: string) {
  * Then the librarian goes first, above "no books" and loose matches. A series
  * counts as a name.
  */
-export function describesBook(q: string, found: { title: string; authors: string[]; series?: string | null }[]) {
+export function describesBook(q: string, found: { title: string; subtitle?: string | null; authors: string[]; series?: string | null }[]) {
   // A wish shares its words with plenty of titles ("books like Fourth Wing"), so only an exact name rules it out.
   if (wishFor(q)) return !found.some((b) => namesExactly(q, b));
-  return looksLikeDescription(q) && !found.some((b) => namesBook(q, { title: `${b.title} ${b.series ?? ""}`, authors: b.authors }));
+  return (
+    looksLikeDescription(q) &&
+    !found.some((b) => namesBook(q, { title: `${b.title} ${b.series ?? ""}`, authors: b.authors }) || namesWithSubtitle(q, b))
+  );
 }
 
 const ARTICLES = new Set(["the", "a", "an"]);
@@ -117,15 +120,58 @@ function plainTitle(s: string) {
   return words.length > 1 && ARTICLES.has(words[0]) ? words.slice(1) : words;
 }
 
+/** How many of a title and subtitle's words must be typed before one of them may be wrong. */
+const FORGIVING_WORDS = 6;
+
+/**
+ * Whether a search is this book's title with its subtitle, or the start of it
+ * ("both of us my life with farrah"). In a long one a word may be wrong,
+ * missing or typed twice ("Live To Tell: A Celebration of Friends Lost to
+ * AIDS" for Lived to Tell), since so many others agree. An author may follow.
+ */
+function namesWithSubtitle(q: string, book: { title: string; subtitle?: string | null; authors: string[] }) {
+  if (!book.subtitle) return false;
+  const typed = plainTitle(q);
+  const title = plainTitle(book.title);
+  const full = [...title, ...wordsOf(book.subtitle.replace(/&/g, " and "))];
+  const people = new Set(wordsOf(book.authors.join(" ")));
+  // The search itself, then without an author's name on the end.
+  const names = [typed];
+  let end = typed.length;
+  while (end > 0 && people.has(typed[end - 1])) end--;
+  if (end < typed.length) names.push(typed.slice(0, typed[end - 1] === "by" ? end - 1 : end));
+  return names.some((words) => {
+    // Two words into the subtitle at least: one more word than the title could be anything.
+    if (words.length < title.length + 2) return false;
+    return startsLike(words, full) <= (words.length >= FORGIVING_WORDS ? 1 : 0);
+  });
+}
+
+/** How many words must be changed, added or dropped to turn `words` into the start of `full`. */
+function startsLike(words: string[], full: string[]) {
+  let row = full.map((_, i) => i + 1);
+  row.unshift(0);
+  for (const [i, word] of words.entries()) {
+    const next = [i + 1];
+    for (const [j, other] of full.entries()) {
+      next.push(Math.min(row[j] + (word === other ? 0 : 1), row[j + 1] + 1, next[j] + 1));
+    }
+    row = next;
+  }
+  return Math.min(...row);
+}
+
 /**
  * Whether a search is this book's name: its whole title, or the title before
  * any subtitle, alone or with an author ("the women", "the women by kristin
  * hannah", "callie hart quicksilver"). Case, accents and punctuation aside it
  * has to be exact, except that the title's "The" may be left off (not added:
  * "the women" isn't Women) and the author's last word may be half typed.
+ * The title may also be typed with its subtitle (see namesWithSubtitle).
  * Stricter than namesBook, because these books go ahead of everything else found.
  */
-export function namesExactly(q: string, book: { title: string; authors: string[] }) {
+export function namesExactly(q: string, book: { title: string; subtitle?: string | null; authors: string[] }) {
+  if (namesWithSubtitle(q, book)) return true;
   const typed = plainTitle(q);
   const article = wordsOf(q).length > 1 && ARTICLES.has(wordsOf(q)[0]);
   const people = wordsOf(book.authors.join(" "));

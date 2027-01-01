@@ -1,9 +1,10 @@
 import { authErrorMessage, emailCodeSchema } from '@booksyde/shared';
 import { spacing } from '@booksyde/theme';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { FormError, FormField, PrimaryButton } from '@/components/auth-form';
+import { Text } from '@/components/text';
 import { DisplayFonts, DisplayMaxScale } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { captureAuth } from '@/lib/analytics';

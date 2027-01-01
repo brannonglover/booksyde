@@ -2,9 +2,10 @@ import { getClubInvitePreview, joinClubWithInvite } from '@booksyde/shared';
 import { mixHex, spacing } from '@booksyde/theme';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Loading, Ornament, Pill } from '@/components/page-chrome';
+import { Text } from '@/components/text';
 import { DEFAULT_INK } from '@/constants/inks';
 import { DisplayFonts, DisplayMaxScale, MaxContentWidth } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';

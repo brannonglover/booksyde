@@ -194,3 +194,18 @@ export async function logSearchMiss(client: BooksydeClient, query: string) {
     // Offline, or signed out meanwhile.
   }
 }
+
+/** The signed-in reader's "we found your book" notes: books they once searched for in vain, newest first. */
+export async function getFoundBookNotes(client: BooksydeClient) {
+  const { data, error } = await client.rpc("found_book_notes");
+  if (error) throw error;
+  return data ?? [];
+}
+
+export type FoundBookNote = Awaited<ReturnType<typeof getFoundBookNotes>>[number];
+
+/** Puts one of those notes away for good, opened or not. */
+export async function closeFoundBookNote(client: BooksydeClient, id: number) {
+  const { error } = await client.rpc("close_found_book_note", { note_id: id });
+  if (error) throw error;
+}

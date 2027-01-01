@@ -15,10 +15,9 @@ import {
   yearTalkingPoints,
 } from '@booksyde/shared';
 import { coverUrl, seasonCopy, genreColor, newYear, palette, radii, spacing } from '@booksyde/theme';
-import { Link } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
@@ -27,6 +26,7 @@ import { BookCover } from '@/components/book-cover';
 import { BookObject } from '@/components/book-object';
 import { ContinueReading } from '@/components/continue-reading';
 import { FireworksStrip } from '@/components/fireworks';
+import { FoundBook } from '@/components/found-book';
 import { FriendsReadingSection } from '@/components/friends-reading';
 import { Grid } from '@/components/grid';
 import { Garland, HollySprig } from '@/components/holly';
@@ -37,6 +37,7 @@ import { Ornament, SectionHeading } from '@/components/page-chrome';
 import { SeasonPicksSection } from '@/components/season-picks';
 import { ShareYear } from '@/components/share-year';
 import { Stars } from '@/components/stars';
+import { Link, Text } from '@/components/text';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Wordmark } from '@/components/wordmark';
@@ -556,12 +557,15 @@ export default function HomeScreen() {
         {season === 'newyear' ? <FireworksStrip style={styles.mastheadLeaves} /> : null}
 
         <View style={[styles.content, { maxWidth: contentWidth }]}>
+          {/* On iPad, above the hero; on a phone it goes under the greeting. */}
+          {!readerFirst && session ? <FoundBook userId={session.user.id} style={styles.foundAbove} /> : null}
           {readerFirst ? (
             <View style={[styles.readerTop, season && { paddingTop: spacing[4] }]}>
               {session ? (
                 <>
                   {/* The season's wish, without its first half ("Thankful for good books · …"). */}
                   <Greeting name={firstName} kicker={copy ? (copy.kicker.split(' · ').pop() ?? null) : null} />
+                  <FoundBook userId={session.user.id} />
                   <ContinueReading userId={session.user.id} fallback={<FeaturedPick />} />
                 </>
               ) : (
@@ -751,6 +755,7 @@ const styles = StyleSheet.create({
   heroTitle: { fontFamily: DisplayFonts.regular, fontSize: 54, lineHeight: 62, letterSpacing: -0.5 },
   // On a phone 54pt runs to four or five lines and pushes today's pick under the tab bar.
   heroTitlePhone: { fontSize: 42, lineHeight: 48 },
+  foundAbove: { marginTop: spacing[5], width: '100%', maxWidth: 560 },
   readerTop: { paddingTop: spacing[5], gap: spacing[5] },
   greeting: { fontFamily: DisplayFonts.regular, fontSize: 32, lineHeight: 38, letterSpacing: -0.3 },
   statusBarBacking: { position: 'absolute', top: 0, left: 0, right: 0 },

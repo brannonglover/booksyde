@@ -284,7 +284,7 @@ async function googleForUnheld(q: string): Promise<WiderStacksBook[]> {
     const { books } = await searchEverything(q, []);
     // An ISBN search only finds the book with that ISBN; any other has to be named.
     const isbn = /^[\d\s-]{9,}[\dx]$/i.test(q.trim());
-    const held = books.some((b) => isbn || namesExactly(q, { title: b.title, authors: b.work_contributors.map((c) => c.authors.name) }));
+    const held = books.some((b) => isbn || namesExactly(q, { title: b.title, subtitle: b.subtitle, authors: b.work_contributors.map((c) => c.authors.name) }));
     return held ? [] : await googleMatches(q);
   } catch (e) {
     // Out of quota (or being told to slow down): do without Google for a while.

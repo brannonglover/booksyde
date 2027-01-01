@@ -2,10 +2,11 @@ import { clubInputSchema, clubSlug, createClub, fieldErrors } from '@booksyde/sh
 import { radii, spacing } from '@booksyde/theme';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
 import { FormError, FormField, PrimaryButton } from '@/components/auth-form';
 import { ClubCardFace } from '@/components/club-card';
+import { Text, TextInput } from '@/components/text';
 import { DEFAULT_INK } from '@/constants/inks';
 import { DisplayFonts, DisplayMaxScale } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
