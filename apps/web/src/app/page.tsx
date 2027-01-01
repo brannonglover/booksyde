@@ -14,6 +14,7 @@ import { christmas, coverUrl, genreColor, newYear, thanksgiving } from "@booksyd
 import { BookCover } from "@/components/book-cover";
 import { BookObject } from "@/components/book-object";
 import { FeatureBento } from "@/components/feature-bento";
+import { FriendsReadingSection, loadFriendsReading } from "@/components/friends-reading";
 import { HollySprig } from "@/components/holly";
 import { NewsSection } from "@/components/news";
 import { Stars } from "@/components/stars";
@@ -209,7 +210,7 @@ export default function Home() {
         </section>
 
         {/* The nightstand only shows once enough different readers have books open, and the numbering follows. */}
-        <Suspense fallback={<LaterSections nightstand={null} year={null} />}>
+        <Suspense fallback={<LaterSections nightstand={null} year={null} closing={() => null} />}>
           <LaterSectionsWithNightstand />
         </Suspense>
       </main>
@@ -398,14 +399,44 @@ type NightstandBooks = Awaited<ReturnType<typeof getNightstandBooks>>;
  * reader counts, and the section stays hidden.
  */
 async function LaterSectionsWithNightstand() {
-  const [books, year] = await Promise.all([getNightstandBooks(5).catch(() => []), loadYearInBooks()]);
-  return <LaterSections nightstand={books.some((b) => b.readers > 0) ? books : null} year={year} />;
+  const [books, year, friends] = await Promise.all([
+    getNightstandBooks(5).catch(() => []),
+    loadYearInBooks(),
+    loadFriendsReading(),
+  ]);
+  return (
+    <LaterSections
+      nightstand={books.some((b) => b.readers > 0) ? books : null}
+      year={year}
+      closing={(numeral) =>
+        friends === "signed-out" ? (
+          <section id="join" className="flex flex-col gap-8">
+            <SectionHeading numeral={numeral}>A few things you&rsquo;ll love</SectionHeading>
+            <FeatureBento />
+          </section>
+        ) : friends ? (
+          <FriendsReadingSection numeral={numeral} friends={friends} />
+        ) : null
+      }
+    />
+  );
 }
 
-/** Everything after the mood chips, numbered on from I; sections with nothing to show yet are left out. */
-function LaterSections({ nightstand, year }: { nightstand: NightstandBooks | null; year: YearInBooks | null }) {
+/**
+ * Everything after the mood chips, numbered on from I; sections with nothing to show yet are left out.
+ * `closing` is the last one: what friends are reading, or what Booksyde offers when signed out.
+ */
+function LaterSections({
+  nightstand,
+  year,
+  closing,
+}: {
+  nightstand: NightstandBooks | null;
+  year: YearInBooks | null;
+  closing: (numeral: string) => React.ReactNode;
+}) {
   const shown = (nightstand ? 1 : 0) + (showYearInBooks(year) ? 1 : 0);
-  const [yearNumeral, features] = [nightstand ? "III" : "II", ["II", "III", "IV"][shown]];
+  const [yearNumeral, closingNumeral] = [nightstand ? "III" : "II", ["II", "III", "IV"][shown]];
   return (
     <>
       {nightstand ? (
@@ -463,10 +494,7 @@ function LaterSections({ nightstand, year }: { nightstand: NightstandBooks | nul
         </div>
       </figure>
 
-      <section id="join" className="flex flex-col gap-8">
-        <SectionHeading numeral={features}>A few things you&rsquo;ll love</SectionHeading>
-        <FeatureBento />
-      </section>
+      {closing(closingNumeral)}
     </>
   );
 }
