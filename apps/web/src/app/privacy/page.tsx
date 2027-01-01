@@ -38,7 +38,7 @@ import { SUPPORT_EMAIL } from "@/lib/site";
  *   to the librarian (lib/tip-of-tongue.ts). No reader identity.
  */
 
-const LAST_UPDATED = "December 29, 2026";
+const LAST_UPDATED = "January 1, 2027";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
@@ -141,7 +141,8 @@ export default function PrivacyPage() {
             </li>
             <li>
               <strong>Searches that find nothing.</strong> If you’re signed in and we don’t have the book you searched
-              for, we keep what you typed so we can add it, and may email you once when it arrives.
+              for, we keep what you typed so we can add it, and may tell you once when it arrives, by email or with a
+              note on the app’s home screen.
             </li>
             <li>
               <strong>How you found us.</strong> If you answer the optional “How did you find Booksyde?” question when
@@ -282,8 +283,8 @@ export default function PrivacyPage() {
         <Section title="Your choices">
           <ul className="space-y-2">
             <li>Edit your profile, shelves and posts, or make your profile private, at any time.</li>
-            <li>Turn off the monthly email, and notes about books you searched for, in your notification settings or with the link in
-              either email.</li>
+            <li>Turn off the monthly email, and emails about books you searched for, in your notification settings or with the link in
+              either email. A note in the app goes away when you open or dismiss it.</li>
             <li>Choose what goes in your notifications, and turn off release reminders and author news by email, in the same
               place.</li>
             <li>Ask us for a copy of your data, or to correct it, by writing to {mail}.</li>

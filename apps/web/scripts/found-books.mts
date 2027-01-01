@@ -8,10 +8,15 @@
  *   npm run found -- --send=12 --work=<work id>   # ... about another book
  *   npm run found -- --send=12 --to=me@example.com # send the preview to yourself; the reader gets nothing
  *   npm run found -- --send=12 --apply            # send it to the reader
+ *   npm run found -- --send=12 --note             # check a note for the app's home screen instead of an email
+ *   npm run found -- --send=12 --note --apply     # ... and post it
  *   npm run found -- --dismiss=12                 # not a book: stop listing it
  *
- * Skipped: readers who turned our letters off, books already on the reader's
- * shelves, and books we've already written to them about. The search is marked
+ * A note needs no email address and suits readers who turned our letters off,
+ * but only shows in the iPhone app, from the version after 1.15.0.
+ *
+ * Skipped: books already on the reader's shelves, and books we've already
+ * told them about. Readers who turned our letters off can only have a note. The search is marked
  * as answered before the email goes, and handed back if sending fails.
  *
  * Reads NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SECRET_KEY and (to send)
@@ -31,11 +36,13 @@ const SELF_ADDED_MINUTES = 15;
 
 const args = process.argv.slice(2);
 const option = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
-const known = /^--(send|work|to|dismiss)=.+$|^--apply$/;
+const known = /^--(send|work|to|dismiss)=.+$|^--(apply|note)$/;
 const unknown = args.find((a) => !known.test(a));
 if (unknown) throw new Error(`Don't know ${unknown}. See the top of apps/web/scripts/found-books.mts.`);
 const apply = args.includes("--apply");
 const to = option("to");
+const note = args.includes("--note");
+if (note && to) throw new Error("--to is a test email; a note has nowhere to send one.");
 if (apply && to) throw new Error("--to is a test send and --apply is the real one: pick one.");
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -109,12 +116,12 @@ async function list() {
     if (added.error) throw added.error;
     const open = books.filter((b) => !settled.has(b.id));
     // The first match is the likely one: if they have it, they have what they came for.
-    if (!token || settled.has(books[0].id) || !open.length) {
+    if (settled.has(books[0].id) || !open.length) {
       skipped += 1;
       continue;
     }
     ready += 1;
-    console.log(`#${miss.id}  "${miss.query}"  ${miss.times}×, last ${miss.last_at.slice(0, 10)}, reader ${miss.user_id.slice(0, 8)}`);
+    console.log(`#${miss.id}  "${miss.query}"  ${miss.times}×, last ${miss.last_at.slice(0, 10)}, reader ${miss.user_id.slice(0, 8)}${token ? "" : "  (letters off: --note only)"}`);
     for (const book of open) {
       const created = added.data.find((w) => w.id === book.id)?.created_at;
       const minutes = created ? (Date.parse(created) - Date.parse(miss.last_at)) / 60_000 : null;
@@ -133,7 +140,7 @@ async function list() {
     console.log(`\nStill nothing for:`);
     for (const m of missing) console.log(`#${m.id}  "${m.query}"  ${m.times}×, last ${m.last_at.slice(0, 10)}`);
   }
-  console.log(`\n${ready} to look at, ${missing.length} still missing, ${skipped} skipped (on their shelf, already told, or letters off).`);
+  console.log(`\n${ready} to look at, ${missing.length} still missing, ${skipped} skipped (on their shelf or already told).`);
   if (ready) console.log("Preview one with: npm run found -- --send=<number>");
 }
 
@@ -154,6 +161,18 @@ function nameFor(profile: { display_name: string | null; username: string } | nu
   const first = profile?.display_name?.trim().split(/\s+/)[0];
   if (first) return first;
   return !profile || profile.username.startsWith("reader_") ? null : profile.username;
+}
+
+/** Marks a search as answered, so it's only ever answered once. */
+async function claim(id: number, workId: string, toldBy: "email" | "note") {
+  const { data, error } = await db
+    .from("search_misses")
+    .update({ work_id: workId, notified_at: new Date().toISOString(), told_by: toldBy })
+    .eq("id", id)
+    .is("notified_at", null)
+    .select("id");
+  if (error) throw error;
+  if (!data.length) throw new Error(`#${id} was just answered by another run.`);
 }
 
 async function send(id: number) {
@@ -180,7 +199,18 @@ async function send(id: number) {
   for (const r of [work, profile, auth]) if (r.error) throw r.error;
   if (!work.data) throw new Error(`No book ${workId}.`);
   if (settled.has(workId)) throw new Error("That book is on their shelf already, or we've written to them about it.");
-  if (!token) throw new Error("This reader has turned our letters off.");
+  if (note) {
+    console.log(`#${id} "${miss.query}" → ${work.data.title}, as a note on their home screen in the app`);
+    if (!apply) {
+      console.log("Nothing posted. Add --apply to post it.");
+      return;
+    }
+    await claim(id, workId, "note");
+    console.log("Posted. They'll see it when they next open the app, if it's a version that shows notes.");
+    return;
+  }
+
+  if (!token) throw new Error("This reader has turned our letters off. Try --note.");
   const user = auth.data.user;
   const banned = user?.banned_until && Date.parse(user.banned_until) > Date.now();
   if (!user?.email || !user.email_confirmed_at || user.is_anonymous || banned) throw new Error("This reader has no confirmed email address.");
@@ -235,14 +265,7 @@ async function send(id: number) {
   }
 
   // Claim it first, so two runs can't both send.
-  const { data: claimed, error: claimError } = await db
-    .from("search_misses")
-    .update({ work_id: workId, notified_at: new Date().toISOString() })
-    .eq("id", id)
-    .is("notified_at", null)
-    .select("id");
-  if (claimError) throw claimError;
-  if (!claimed.length) throw new Error(`#${id} was just answered by another run.`);
+  await claim(id, workId, "email");
   try {
     await deliver(user.email, `found-${id}-${workId}`);
   } catch (e) {
@@ -256,5 +279,5 @@ const sendId = option("send");
 const dismissId = option("dismiss");
 if (sendId) await send(searchId(sendId));
 else if (dismissId) await dismiss(searchId(dismissId));
-else if (args.length) throw new Error("--apply, --to and --work go with --send=<number>.");
+else if (args.length) throw new Error("--apply, --note, --to and --work go with --send=<number>.");
 else await list();
