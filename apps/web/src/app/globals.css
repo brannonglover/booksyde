@@ -93,6 +93,54 @@ body {
   }
 }
 
+/* The New Year's greeting (components/new-year-greeting.tsx). */
+@keyframes greeting-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes greeting-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes greeting-words {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+}
+@keyframes greeting-rocket {
+  from {
+    opacity: 0;
+    transform: translateY(45vh);
+  }
+  30% {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0.2;
+    transform: translateY(0);
+  }
+}
+@keyframes greeting-burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.05);
+  }
+  10% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(2vmin) scale(1.06);
+  }
+}
+
 /* A faint vellum texture over everything, so the page feels like paper. */
 body::after {
   content: "";

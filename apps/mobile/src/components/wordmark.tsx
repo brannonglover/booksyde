@@ -16,11 +16,14 @@ import { useTheme } from '@/hooks/use-theme';
  * header). Frames are ink on the light theme and gilt on the dark theme; the
  * closing period is gilt. Through November a maple leaf rests on the bridge and
  * the period turns rust; up to 26 December it's a sprig of holly and a red berry;
- * at New Year a gold firework goes off above it.
+ * at New Year a gold firework goes off above it. Pass `ink` where it sits on a
+ * colour of its own instead of the theme's background.
  */
-export function Wordmark({ size = 30 }: { size?: number }) {
-  const theme = useTheme();
-  const dark = useColorScheme() === 'dark';
+export function Wordmark({ size = 30, ink }: { size?: number; ink?: { text: string; highlight: string } }) {
+  const themed = useTheme();
+  const theme = ink ?? themed;
+  const scheme = useColorScheme();
+  const dark = !ink && scheme === 'dark';
   const season = useSeason();
   const isChristmas = season === 'christmas';
   const leaf = size * 0.6;
