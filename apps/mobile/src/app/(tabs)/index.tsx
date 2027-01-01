@@ -8,10 +8,11 @@ import {
   getNextRead,
   getNightstand,
   getWork,
-  getYearInBooks,
+  getHomeYearInBooks,
   type NightstandBook,
   toFeatured,
   type YearInBooks,
+  yearTalkingPoints,
 } from '@booksyde/shared';
 import { coverUrl, seasonCopy, genreColor, newYear, palette, radii, spacing } from '@booksyde/theme';
 import { Link } from 'expo-router';
@@ -33,6 +34,7 @@ import { LeafStrip } from '@/components/leaves';
 import { NewsSection } from '@/components/news';
 import { Ornament, SectionHeading } from '@/components/page-chrome';
 import { SeasonPicksSection } from '@/components/season-picks';
+import { ShareYear } from '@/components/share-year';
 import { Stars } from '@/components/stars';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -265,28 +267,44 @@ function spineSize(pages: number | null) {
   return { height: Math.round(54 + t * 44), width: Math.round(12 + t * 8) };
 }
 
-/** The year as a shelf of spines: the reader's own when signed in, everyone's when signed out. */
-function YearInBooksSection({ numeral }: { numeral: string }) {
-  const theme = useTheme();
+/** The year Home shows: the reader's own when signed in, everyone's when signed out; null until it loads. */
+function useHomeYear(): YearInBooks | null {
   const { session, loading: sessionLoading } = useSession();
   const userId = session?.user.id ?? null;
   const { data: year } = useAsync<YearInBooks | null>(
-    sessionLoading || !supabase ? null : () => getYearInBooks(supabase!, { userId, spines: 18 }).catch(() => null),
+    sessionLoading || !supabase ? null : () => getHomeYearInBooks(supabase!, { userId, spines: 18 }).catch(() => null),
     [userId, sessionLoading],
   );
+  return year ?? null;
+}
+
+/**
+ * The year as a shelf of spines: the reader's own when signed in, with a picture of
+ * it to share; everyone's when signed out. Through January it's the year just finished.
+ * Without a `numeral` it gets a kicker instead, as on the web.
+ */
+function YearInBooksSection({ numeral, year }: { numeral?: string; year: YearInBooks | null }) {
+  const theme = useTheme();
   const mine = year?.scope === 'mine';
   const label = year?.year ?? new Date().getUTCFullYear();
   const empty = !year || year.books === 0;
+  const points = year ? yearTalkingPoints(year) : [];
+  const name = year?.over ? `${label} in books` : 'year in books';
   const body = mine
     ? empty
       ? `Nothing finished yet in ${label}. Mark a book as read and its spine lands here.`
-      : `Every book you finished in ${label}, lined up on one shelf.`
+      : `Every book you finished in ${label}${year.over ? '' : ' so far'}, lined up on one shelf.`
     : empty
       ? `Every book our readers finish in ${label} lines up here. Join and add yours.`
       : `Every book our readers finished in ${label}, lined up on one shelf. Join and add yours.`;
   return (
     <>
-      <SectionHeading numeral={numeral}>{mine ? 'Your year in books' : 'Booksyde’s year in books'}</SectionHeading>
+      <View style={{ gap: spacing[2] }}>
+        {numeral ? null : (
+          <Text maxFontSizeMultiplier={ChromeMaxScale} style={[styles.kicker, { color: theme.accent }]}>LOOKING BACK</Text>
+        )}
+        <SectionHeading numeral={numeral}>{mine ? `Your ${name}` : `Booksyde’s ${name}`}</SectionHeading>
+      </View>
       <View style={[styles.year, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
         <ThemedText themeColor="textSecondary" style={{ fontSize: 16, lineHeight: 23 }}>
           {body}
@@ -325,6 +343,17 @@ function YearInBooksSection({ numeral }: { numeral: string }) {
           </View>
           <View style={styles.plank} />
         </View>
+        {mine && !empty ? (
+          <>
+            {points.map((p) => (
+              <View key={p.label}>
+                <Text style={[styles.label, { color: theme.textSecondary }]}>{p.label.toUpperCase()}</Text>
+                <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.yearPoint, { color: theme.text }]}>{p.value}</Text>
+              </View>
+            ))}
+            <ShareYear year={year} />
+          </>
+        ) : null}
       </View>
     </>
   );
@@ -441,6 +470,12 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { profile, session, loading: sessionLoading } = useSession();
   const nightstand = useNightstandBooks();
+  const year = useHomeYear();
+  // A finished year goes higher up through January, while people are posting theirs (as on the web):
+  // a reader's own below the books they're reading; signed out, everyone's below the news.
+  const recap = year?.over && year.books > 0 ? year.scope : null;
+  // The last section's numeral: one for the moods, then the nightstand and the year when they're above it.
+  const closingNumeral = ['II', 'III', 'IV'][(nightstand ? 1 : 0) + (recap ? 0 : 1)];
   const season = useSeason();
   const isChristmas = season === 'christmas';
   const { md, contentWidth } = useBreakpoint();
@@ -562,11 +597,17 @@ export default function HomeScreen() {
             </View>
           )}
 
+          {/* Through January, just below the books they're reading. */}
+          {recap === 'mine' ? <YearInBooksSection year={year} /> : null}
+
           {/* December: a bestseller and a Christmas book, side by side on the web. */}
           {isChristmas ? <SeasonPicksSection /> : null}
 
           {/* Bestseller-list moves, and new books from the authors on the reader's shelves. */}
           <NewsSection readerId={session?.user.id ?? null} />
+
+          {/* The same for visitors: everyone's finished year. */}
+          {recap === 'everyone' ? <YearInBooksSection year={year} /> : null}
 
           <SectionHeading numeral="I" aside={<AsideLink href="/discover" label="Discover more →" />}>
             What are you in the mood for?
@@ -603,7 +644,7 @@ export default function HomeScreen() {
             </>
           ) : null}
 
-          <YearInBooksSection numeral={nightstand ? 'III' : 'II'} />
+          {recap ? null : <YearInBooksSection numeral={nightstand ? 'III' : 'II'} year={year} />}
 
           <View style={styles.quote}>
             <Ornament center />
@@ -618,10 +659,10 @@ export default function HomeScreen() {
           </View>
 
           {/* What friends are reading; signed out, what Booksyde offers instead. */}
-          {session ? <FriendsReadingSection userId={session.user.id} numeral={nightstand ? 'IV' : 'III'} /> : null}
+          {session ? <FriendsReadingSection userId={session.user.id} numeral={closingNumeral} /> : null}
           {session || sessionLoading ? null : (
             <>
-              <SectionHeading numeral={nightstand ? 'IV' : 'III'}>A few things you’ll love</SectionHeading>
+              <SectionHeading numeral={closingNumeral}>A few things you’ll love</SectionHeading>
               {/* Hairline rules between the cards: the border colour shows through a 1pt gap. */}
               <Grid columns={md ? features.length : 1} gap={1} style={[styles.features, { borderColor: theme.border, backgroundColor: theme.border }]}>
                 {features.map((f) => (
@@ -748,6 +789,7 @@ const styles = StyleSheet.create({
   year: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radii.lg, padding: spacing[5], gap: spacing[4] },
   yearStats: { flexDirection: 'row', gap: spacing[6] },
   yearValue: { fontFamily: DisplayFonts.regular, fontSize: 44, lineHeight: 52 },
+  yearPoint: { fontFamily: DisplayFonts.regular, fontSize: 21, lineHeight: 26, marginTop: 2 },
   spines: { flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 104, overflow: 'hidden', paddingHorizontal: spacing[2] },
   spine: { borderTopLeftRadius: 2, borderTopRightRadius: 2 },
   spineBand: { position: 'absolute', left: 0, right: 0, top: 12, height: 4, backgroundColor: 'rgba(184,137,58,0.7)' },

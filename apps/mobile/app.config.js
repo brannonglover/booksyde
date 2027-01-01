@@ -45,6 +45,9 @@ module.exports = {
       usesAppleSignIn: true,
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
+        // "Save Image" in the share sheet (src/components/share-year.tsx): without this, iOS closes the app.
+        NSPhotoLibraryAddUsageDescription:
+          "Booksyde saves the picture of your year in books to your photos.",
       },
       buildNumber,
     },

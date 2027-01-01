@@ -23,7 +23,7 @@ import { ReadingProgress } from "@/components/reading-progress";
 import { SeasonPicksSection } from "@/components/season-picks";
 import { ShelfBook } from "@/components/shelf-book";
 import { Ornament, SectionHeading, SiteFooter, SiteHeader } from "@/components/site-chrome";
-import { loadYearInBooks, showYearInBooks, YearInBooksSection } from "@/components/year-in-books";
+import { isRecap, loadYearInBooks, showYearInBooks, YearInBooksSection, YearRecap } from "@/components/year-in-books";
 import { AnalyticsEvent, track } from "@/lib/analytics";
 import { type FeaturedBook, getBook, getFeaturedBook, getNightstandBooks, toFeatured } from "@/lib/catalog";
 import { hasSupabaseEnv } from "@/lib/supabase/env";
@@ -145,6 +145,11 @@ export default function Home() {
           <WhereYouLeftOff />
         </Suspense>
 
+        {/* Through January, the reader's finished year to look back on and share. */}
+        <Suspense fallback={null}>
+          <YearRecap scope="mine" />
+        </Suspense>
+
         {/* December: a bestseller and a Christmas book, side by side. */}
         <Suspense fallback={null}>
           <SeasonPicksSection />
@@ -153,6 +158,11 @@ export default function Home() {
         {/* Bestseller-list moves, and new books from the authors on the reader's shelves. */}
         <Suspense fallback={null}>
           <NewsSection />
+        </Suspense>
+
+        {/* The same for visitors: everyone's finished year. */}
+        <Suspense fallback={null}>
+          <YearRecap scope="everyone" />
         </Suspense>
 
         <section id="discover" className="flex flex-col gap-6">
@@ -407,7 +417,8 @@ async function LaterSectionsWithNightstand() {
   return (
     <LaterSections
       nightstand={books.some((b) => b.readers > 0) ? books : null}
-      year={year}
+      // Already shown higher up.
+      year={isRecap(year) ? null : year}
       closing={(numeral) =>
         friends === "signed-out" ? (
           <section id="join" className="flex flex-col gap-8">

@@ -1,3 +1,5 @@
+import { trustedCoverUrl } from "@/lib/cover-hosts";
+
 /*
  * GET /api/cover?url=<cover image URL> → the image
  * The iPhone app loads book covers through here instead of straight from
@@ -11,32 +13,11 @@
  * can't be used to relay arbitrary URLs.
  */
 
-const ALLOWED = [
-  { host: "covers.openlibrary.org" },
-  { host: "books.google.com", path: "/books/" },
-  { host: "books.googleusercontent.com" },
-  { host: "m.media-amazon.com", path: "/images/" },
-  { host: "static01.nyt.com", path: "/bestsellers/images/" },
-  { host: "storage.googleapis.com", path: "/du-prd/books/images/" },
-  { host: "upload.wikimedia.org", path: "/wikipedia/commons/" },
-];
-
-function allowed(raw: string | null): URL | null {
-  if (!raw) return null;
-  try {
-    const url = new URL(raw);
-    if (url.protocol !== "https:") return null;
-    return ALLOWED.some((a) => a.host === url.hostname && (!a.path || url.pathname.startsWith(a.path))) ? url : null;
-  } catch {
-    return null;
-  }
-}
-
 // Failures are cached briefly, so a slow moment at Open Library doesn't stick for a year.
 const brief = { "Cache-Control": "public, max-age=60, s-maxage=300" };
 
 export async function GET(request: Request) {
-  const url = allowed(new URL(request.url).searchParams.get("url"));
+  const url = trustedCoverUrl(new URL(request.url).searchParams.get("url"));
   if (!url) return new Response("Not a cover we serve", { status: 400 });
   // Without this Open Library answers a missing cover with a blank 1px image; a 404 lets the app show its typeset cover.
   if (url.hostname === "covers.openlibrary.org") url.searchParams.set("default", "false");
