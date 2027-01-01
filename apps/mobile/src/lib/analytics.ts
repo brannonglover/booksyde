@@ -25,6 +25,11 @@ export const posthog: PostHog | null =
         captureAppLifecycleEvents: true,
         // Like the website: only readers who sign in become PostHog persons.
         personProfiles: 'identified_only',
+        enableSessionReplay: true,
+        sessionReplayConfig: {
+          maskAllTextInputs: true, // hides all text, not only input fields
+          maskAllImages: false,    // lets book covers show
+        },
       })
     : null;
 
