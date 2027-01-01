@@ -68,7 +68,20 @@ type Found = {
   authors: Awaited<ReturnType<typeof searchAuthors>>;
   readers: Awaited<ReturnType<typeof searchReaders>>;
   error?: boolean;
+  /** Nothing was filed under the moods or genres picked, so `books` are from a search without them. */
+  pastFilter?: boolean;
 };
+
+/**
+ * Our books for a search. If nothing is filed under the moods or genres picked,
+ * it looks past them, so a filter left on doesn't hide a book (as on the website).
+ */
+async function searchShelves(client: NonNullable<typeof supabase>, term: string, tags: string[]) {
+  const books = await searchCatalog(client, { q: term, tags, limit: 40 });
+  if (books.length || !term || !tags.length) return { books, pastFilter: false };
+  // An extra: if it fails, the wider stacks are still asked.
+  return { books: await searchCatalog(client, { q: term, limit: 40 }).catch(() => []), pastFilter: true };
+}
 
 /**
  * Books from the wider stacks, through the website: it also asks Google Books
@@ -144,11 +157,11 @@ export default function SearchScreen() {
     let cancelled = false;
     const timer = setTimeout(() => {
       Promise.all([
-        searchCatalog(client, { q: term, tags, limit: 40 }),
+        searchShelves(client, term, tags),
         term ? searchAuthors(client, term) : [],
         term ? searchReaders(client, term) : [],
       ])
-        .then(([books, authors, readers]) => !cancelled && setFound({ key, books, authors, readers }))
+        .then(([ours, authors, readers]) => !cancelled && setFound({ key, ...ours, authors, readers }))
         .catch(() => !cancelled && setFound({ key, books: [], authors: [], readers: [], error: true }));
     }, 300);
     return () => {
@@ -159,11 +172,46 @@ export default function SearchScreen() {
 
   const results = found?.key === key ? found : null;
 
+  // The wider stacks (Open Library and Google Books) for books we don't hold yet: plain text searches only.
+  // With a mood or genre picked they're only asked when nothing was filed under it, or whether a search for
+  // the librarian names a book.
+  const [stacks, setStacks] = useState<{ term: string; books: WiderStacksBook[] | null } | null>(null);
+  const pastFilter = !!results?.pastFilter;
+  const stacksWanted = term.length >= 2 && (tags.length === 0 || pastFilter);
+  const stacksAsked = stacksWanted || maybeForLibrarian(term);
+  useEffect(() => {
+    if (!stacksAsked) return;
+    const abort = new AbortController();
+    const timer = setTimeout(() => {
+      void askStacks(term, abort.signal).then((books) => !abort.signal.aborted && setStacks({ term, books }));
+    }, 450);
+    return () => {
+      abort.abort();
+      clearTimeout(timer);
+    };
+  }, [term, stacksAsked]);
+  const stacksNow = stacksAsked && stacks?.term === term ? stacks : null;
+  // The book named goes first wherever it is: ours, then the wider stacks', then our looser matches (as on the website).
+  const onFile = (results?.books ?? []).map((b) => ({ title: b.title, subtitle: b.subtitle, authors: authorNames(b) }));
+  const namedOurs = stacksWanted ? (results?.books ?? []).filter((_, i) => namesExactly(term, onFile[i])) : [];
+  const otherOurs = (results?.books ?? []).filter((b) => !namedOurs.includes(b));
+  const namedStacks = results?.books.length ? namedInStacks(term, stacksNow?.books ?? [], onFile) : [];
+  // Maybe the plot of a book, or the kind wanted: the wider stacks have a moment to know it by name, and if they
+  // don't the librarian goes first, above "no cards" and loose matches (as on the website).
+  const maybeDescribing =
+    !!results &&
+    !results.error &&
+    describesBook(term, [
+      ...results.books.map((b) => ({ title: b.title, subtitle: b.subtitle, authors: authorNames(b), series: bookSeries(b)?.name })),
+      ...results.authors.map((a) => ({ title: '', authors: [a.name] })),
+    ]);
   // A search the reader settled on, once they stop typing (as on the website).
   useEffect(() => {
     if (!results || results.error) return;
     const timer = setTimeout(() => {
-      const { books, authors, readers } = results;
+      const { authors, readers } = results;
+      // Books from past the filter don't count while the librarian may be answering instead of them.
+      const books = results.pastFilter && maybeDescribing ? [] : results.books;
       const nothing = books.length + authors.length + readers.length === 0;
       // Kept for signed-in readers (the database ignores the rest), so we can write if the book turns up.
       if (nothing && tags.length === 0 && supabase) void logSearchMiss(supabase, term);
@@ -182,41 +230,10 @@ export default function SearchScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [results]);
 
-  // The wider stacks (Open Library and Google Books) for books we don't hold yet: plain text searches only.
-  // With a mood or genre picked they're only asked whether a search for the librarian names a book.
-  const [stacks, setStacks] = useState<{ term: string; books: WiderStacksBook[] | null } | null>(null);
-  const stacksWanted = term.length >= 2 && tags.length === 0;
-  const stacksAsked = stacksWanted || maybeForLibrarian(term);
-  useEffect(() => {
-    if (!stacksAsked) return;
-    const abort = new AbortController();
-    const timer = setTimeout(() => {
-      void askStacks(term, abort.signal).then((books) => !abort.signal.aborted && setStacks({ term, books }));
-    }, 450);
-    return () => {
-      abort.abort();
-      clearTimeout(timer);
-    };
-  }, [term, stacksAsked]);
-  const stacksNow = stacksAsked && stacks?.term === term ? stacks : null;
-  // The book named goes first wherever it is: ours, then the wider stacks', then our looser matches (as on the website).
-  const onFile = (results?.books ?? []).map((b) => ({ title: b.title, authors: authorNames(b) }));
-  const namedOurs = stacksWanted ? (results?.books ?? []).filter((_, i) => namesExactly(term, onFile[i])) : [];
-  const otherOurs = (results?.books ?? []).filter((b) => !namedOurs.includes(b));
-  const namedStacks = results?.books.length ? namedInStacks(term, stacksNow?.books ?? [], onFile) : [];
-  // Maybe the plot of a book, or the kind wanted: the wider stacks have a moment to know it by name, and if they
-  // don't the librarian goes first, above "no cards" and loose matches (as on the website).
-  const maybeDescribing =
-    !!results &&
-    !results.error &&
-    describesBook(term, [
-      ...results.books.map((b) => ({ title: b.title, authors: authorNames(b), series: bookSeries(b)?.name })),
-      ...results.authors.map((a) => ({ title: '', authors: [a.name] })),
-    ]);
   // Settled once per search, so an answer under way isn't lost when slow stacks turn up.
   const [verdict, setVerdict] = useState<{ key: string; describing: boolean } | null>(null);
   if (maybeDescribing && stacksNow && verdict?.key !== key) {
-    setVerdict({ key, describing: describesBook(term, (stacksNow.books ?? []).map((b) => ({ title: b.title, authors: b.authors.map((a) => a.name) }))) });
+    setVerdict({ key, describing: describesBook(term, (stacksNow.books ?? []).map((b) => ({ title: b.title, subtitle: b.subtitle, authors: b.authors.map((a) => a.name) }))) });
   }
   useEffect(() => {
     if (!maybeDescribing) return;
@@ -226,6 +243,10 @@ export default function SearchScreen() {
   const settled = verdict?.key === key ? verdict : null;
   const describing = maybeDescribing && !!settled?.describing;
   const listening = maybeDescribing && !settled;
+  // The librarian is told of the filter, so a description keeps to it; only a book named is looked for past it.
+  const lookedPast = pastFilter && !describing;
+  const shown = results && pastFilter && describing ? { ...results, books: [] } : results;
+  const filed = pastFilter ? 0 : (results?.books.length ?? 0);
   const askButton =
     results && !results.error && (stacksNow || !stacksWanted) && !describing && !listening && canAskLibrarian(term) ? (
       <Librarian key={`librarian-${key}`} term={term} tags={tags} automatic={false} />
@@ -253,7 +274,7 @@ export default function SearchScreen() {
   // Readers and authors go first when they're what the search found: no books,
   // or a handle typed with its @. Otherwise they follow the books.
   const peopleCount = results ? results.authors.length + results.readers.length : 0;
-  const peopleFirst = !!results && peopleCount > 0 && (results.books.length === 0 || term.startsWith('@'));
+  const peopleFirst = !!shown && peopleCount > 0 && (shown.books.length === 0 || term.startsWith('@'));
   const people =
     results && peopleCount ? (
       <>
@@ -381,13 +402,13 @@ export default function SearchScreen() {
               {describing && session ? wishShelf : null}
 
               {/* Under the librarian, "No cards" and chips with nothing to narrow only get in the way; a picked one stays, to clear. */}
-              {describing && !results?.books.length && !tags.length ? null : (
+              {describing && !shown?.books.length && !tags.length ? null : (
                 <View style={[styles.summary, { borderBottomColor: theme.border }]}>
-                  {describing && !results?.books.length ? null : (
+                  {describing && !shown?.books.length ? null : (
                     <Text style={[styles.summaryText, { color: theme.textSecondary }]}>
                       {results
                         ? `${[
-                            results.books.length ? `${results.books.length} ${results.books.length === 1 ? 'CARD' : 'CARDS'}` : 'NO CARDS',
+                            filed ? `${filed} ${filed === 1 ? 'CARD' : 'CARDS'}` : 'NO CARDS',
                             results.readers.length ? `${results.readers.length} ${results.readers.length === 1 ? 'READER' : 'READERS'}` : null,
                             results.authors.length ? `${results.authors.length} ${results.authors.length === 1 ? 'AUTHOR' : 'AUTHORS'}` : null,
                           ]
@@ -430,7 +451,17 @@ export default function SearchScreen() {
                         );
                       })}
                   </ScrollView>
-                  {describing && !results?.books.length ? (
+                  {lookedPast ? (
+                    <View style={{ gap: spacing[2] }}>
+                      <Text style={{ color: theme.textSecondary, fontSize: 15, lineHeight: 22 }}>
+                        Nothing filed under {tags.map(tagName).join(' + ')}, so we looked everywhere.
+                      </Text>
+                      <Pressable onPress={() => setTags([])} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'flex-start' }}>
+                        <Text style={{ color: theme.accent, fontWeight: '700', fontSize: 15 }}>Clear the filter</Text>
+                      </Pressable>
+                    </View>
+                  ) : null}
+                  {describing && !shown?.books.length ? (
                     <Pressable onPress={() => setTags([])} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'flex-start' }}>
                       <Text style={{ color: theme.accent, fontWeight: '700', fontSize: 15 }}>Search for this without the filter</Text>
                     </Pressable>
@@ -438,13 +469,13 @@ export default function SearchScreen() {
                 </View>
               )}
 
-              {!results ? (
+              {!shown ? (
                 <ActivityIndicator color={theme.accent} style={{ marginTop: spacing[6] }} />
-              ) : results.books.length + results.authors.length + results.readers.length === 0 ? (
+              ) : shown.books.length + shown.authors.length + shown.readers.length === 0 ? (
                 // Plain text searches go straight to the wider stacks, which show the empty card if they come up dry.
-                (stacksWanted || describing) && !results.error ? null : <EmptyDrawer
+                (stacksWanted || describing) && !shown.error ? null : <EmptyDrawer
                   term={term}
-                  error={results.error}
+                  error={shown.error}
                   onClear={() => (tags.length ? setTags([]) : setQ(''))}
                   hasTags={tags.length > 0}
                 />
@@ -452,7 +483,7 @@ export default function SearchScreen() {
                 <>
                   {peopleFirst ? people : null}
                   {/* One card a row on a phone; two or three across on iPad, as on the web. */}
-                  {results.books.length ? (
+                  {shown.books.length ? (
                     <View style={{ gap: spacing[4] }}>
                       {namedOurs.length ? (
                         <Grid columns={bookColumns} gap={spacing[4]}>
@@ -482,15 +513,23 @@ export default function SearchScreen() {
                 </>
               )}
 
-              {results && stacksWanted ? (
+              {shown && stacksWanted && (lookedPast || !tags.length) ? (
                 <WiderStacks
                   term={term}
                   stacks={stacksNow}
                   onFile={onFile}
-                  headline={results.books.length === 0 && !describing}
+                  headline={shown.books.length === 0 && !describing}
                   empty={
-                    results.authors.length + results.readers.length === 0 ? (
-                      <EmptyDrawer term={term} stacksChecked hasTags={false} onClear={() => setQ('')} />
+                    shown.authors.length + shown.readers.length === 0 ? (
+                      <EmptyDrawer
+                        term={term}
+                        stacksChecked
+                        hasTags={false}
+                        onClear={() => {
+                          setQ('');
+                          setTags([]);
+                        }}
+                      />
                     ) : null
                   }
                 />
@@ -498,8 +537,8 @@ export default function SearchScreen() {
 
               {askButton}
 
-              {results && stacksWanted && !results.error ? (
-                <MoreWays key={term} term={term} headline={results.books.length === 0} />
+              {shown && stacksWanted && (lookedPast || !tags.length) && !shown.error ? (
+                <MoreWays key={term} term={term} headline={shown.books.length === 0} />
               ) : null}
             </View>
           )}

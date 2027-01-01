@@ -109,29 +109,33 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
 
   const drawers = await getDrawers();
 
-  const [{ books, authors, readers }, signedIn, everywhere] = await Promise.all([
+  const [{ books, authors, readers }, signedIn, asked] = await Promise.all([
     searchEverything(q, tags),
     isSignedIn(),
     // With a mood or genre picked, the book named may be one of ours in another drawer.
-    tags.length && maybeForLibrarian(q) ? searchEverything(q, []).then((r) => r.books).catch(() => []) : [],
+    tags.length && maybeForLibrarian(q) ? searchWithoutTags(q) : null,
   ]);
+  // Nothing filed under the mood or genre picked: look past it, so a filter left on doesn't hide a book.
+  const pastFilter = Boolean(q) && tags.length > 0 && books.length === 0;
+  const everywhere = asked ?? (pastFilter ? await searchWithoutTags(q) : []);
   const body = { q, tags, drawers, books, authors, readers, signedIn };
+  const shown = pastFilter ? { ...body, books: everywhere, pastFilter } : body;
   // Maybe the plot of a book, or the kind wanted: the wider stacks have a moment to know it by name, and if they don't the librarian goes first.
   const named = [
-    ...[...books, ...everywhere].map((b) => ({ title: b.title, authors: authorNames(b), series: bookSeries(b)?.name })),
+    ...[...books, ...everywhere].map((b) => ({ title: b.title, subtitle: b.subtitle, authors: authorNames(b), series: bookSeries(b)?.name })),
     ...authors.map((a) => ({ title: "", authors: [a.name] })),
   ];
   const maybeDescribing = describesBook(q, named);
 
   return (
     <div className="mt-16">
-      <TrackSearch query={q} tags={tags} books={books.length} authors={authors.length} readers={readers.length} signedIn={signedIn} />
+      <TrackSearch query={q} tags={tags} books={maybeDescribing ? books.length : shown.books.length} authors={authors.length} readers={readers.length} signedIn={signedIn} />
       {maybeDescribing ? (
         <Suspense fallback={<ListeningSkeleton />}>
-          <DescribedResults {...body} />
+          <DescribedResults filtered={body} shown={shown} />
         </Suspense>
       ) : (
-        <ResultsBody {...body} describing={false} />
+        <ResultsBody {...shown} describing={false} />
       )}
     </div>
   );
@@ -142,20 +146,28 @@ type Body = {
   tags: string[];
   drawers: Drawer[];
   signedIn: boolean;
+  /** Nothing was filed under the moods or genres picked, so `books` are from a search without them. */
+  pastFilter?: boolean;
 } & Pick<Awaited<ReturnType<typeof searchEverything>>, "books" | "authors" | "readers">;
+
+/** Our books for a search whatever they're filed under; none if that fails, since it's an extra. */
+function searchWithoutTags(q: string) {
+  return searchEverything(q, []).then((r) => r.books).catch(() => []);
+}
 
 /** The wider stacks' answer, or null if it's slow: a description shouldn't wait long for it. */
 function promptStacks(q: string) {
   return Promise.race([searchWiderStacks(q), new Promise<null>((done) => setTimeout(done, LIBRARIAN_STACKS_WAIT_MS, null))]);
 }
 
-async function DescribedResults(props: Body) {
-  const found = await promptStacks(props.q);
+/** The librarian is told of the filter, so a description keeps to it; a book named is looked for past it. */
+async function DescribedResults({ filtered, shown }: { filtered: Body; shown: Body }) {
+  const found = await promptStacks(filtered.q);
   const describing = describesBook(
-    props.q,
-    (found ?? []).map((b) => ({ title: b.title, authors: b.authors.map((a) => a.name) })),
+    filtered.q,
+    (found ?? []).map((b) => ({ title: b.title, subtitle: b.subtitle, authors: b.authors.map((a) => a.name) })),
   );
-  return <ResultsBody {...props} describing={describing} />;
+  return <ResultsBody {...(describing ? filtered : shown)} describing={describing} />;
 }
 
 /** While we find out whether a search names a book or describes one. */
@@ -174,17 +186,18 @@ function ListeningSkeleton() {
  * wanted, a shelf of ours that fits goes with her: above her for a visitor
  * who'd have to sign in to ask, below her otherwise.
  */
-function ResultsBody({ q, tags, drawers, books, authors, readers, signedIn, describing }: Body & { describing: boolean }) {
+function ResultsBody({ q, tags, drawers, books, authors, readers, signedIn, pastFilter = false, describing }: Body & { describing: boolean }) {
   const tagName = (slug: string) => drawers.find((d) => d.slug === slug)?.name ?? slug;
   const filedUnder = [q ? `“${q}”` : null, ...tags.map(tagName)].filter(Boolean).join(" + ");
+  const filed = pastFilter ? 0 : books.length;
   const nothing = books.length === 0 && authors.length === 0 && readers.length === 0;
   const people = authors.length > 0 || readers.length > 0;
   // Readers and authors go above the chips when they're what the search found: no
   // books, or a handle typed with its @. Otherwise they sit beside the books.
   const peopleFirst = people && (books.length === 0 || q.startsWith("@"));
   // The book named goes first wherever it is: ours, then the wider stacks', then our looser matches.
-  const onFile = books.map((b) => ({ title: b.title, authors: authorNames(b) }));
-  const stacksWanted = Boolean(q) && tags.length === 0;
+  const onFile = books.map((b) => ({ title: b.title, subtitle: b.subtitle, authors: authorNames(b) }));
+  const stacksWanted = Boolean(q) && (tags.length === 0 || pastFilter);
   const named = stacksWanted ? books.filter((_, i) => namesExactly(q, onFile[i])) : [];
   const others = books.filter((b) => !named.includes(b));
   const cards = `grid grid-cols-1 gap-4 md:grid-cols-2 ${people && !peopleFirst ? "" : "xl:grid-cols-3"}`;
@@ -225,8 +238,8 @@ function ResultsBody({ q, tags, drawers, books, authors, readers, signedIn, desc
       ) : (
         <div className={`flex flex-col gap-5 border-b border-border pb-6 ${describing ? "mt-20" : ""}`}>
           <p className="text-muted">
-            <span className="font-display text-3xl text-text">{books.length === 0 ? "No" : books.length}</span>{" "}
-            {books.length === 1 ? "book" : "books"}
+            <span className="font-display text-3xl text-text">{filed === 0 ? "No" : filed}</span>{" "}
+            {filed === 1 ? "book" : "books"}
             {alsoFound.length ? `, ${alsoFound.join(", ")}` : null} for <span className="font-semibold text-text">{filedUnder}</span>
           </p>
           {peopleFirst ? (
@@ -236,12 +249,20 @@ function ResultsBody({ q, tags, drawers, books, authors, readers, signedIn, desc
             </div>
           ) : null}
           {describing && books.length === 0 ? null : <Narrow q={q} tags={tags} drawers={drawers} />}
+          {pastFilter ? (
+            <p className="text-muted">
+              Nothing filed under {tags.map(tagName).join(" + ")}, so we looked everywhere.{" "}
+              <Link href={hrefFor(q, [])} scroll={false} className="font-semibold text-accent underline underline-offset-4">
+                Clear the filter
+              </Link>
+            </p>
+          ) : null}
         </div>
       )}
 
       {nothing ? (
         // A plain text search goes straight to the wider stacks below; they show the empty card if they come up dry too.
-        (q && tags.length === 0) || describing ? null : <NoCards q={q} tags={tags} />
+        stacksWanted || describing ? null : <NoCards q={q} tags={tags} />
       ) : books.length ? (
         <div className={`mt-10 grid grid-cols-1 gap-12 ${people && !peopleFirst ? "lg:grid-cols-[1fr_18rem]" : ""}`}>
           <section aria-label="Books" className="flex flex-col gap-4">
@@ -262,7 +283,7 @@ function ResultsBody({ q, tags, drawers, books, authors, readers, signedIn, desc
         </div>
       ) : null}
 
-      {q && tags.length === 0 ? (
+      {stacksWanted ? (
         <Suspense fallback={<StacksSkeleton />}>
           <WiderStacks
             q={q}
@@ -276,7 +297,7 @@ function ResultsBody({ q, tags, drawers, books, authors, readers, signedIn, desc
       {/* A button to ask her, unless the search was a description and she's answering it at the top already. */}
       {describing ? null : librarian}
 
-      {q && tags.length === 0 ? <MoreWays q={q} signedIn={signedIn} headline={books.length === 0} /> : null}
+      {stacksWanted ? <MoreWays q={q} signedIn={signedIn} headline={books.length === 0} /> : null}
     </>
   );
 }

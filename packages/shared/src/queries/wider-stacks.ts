@@ -9,7 +9,7 @@ import { type BookLike, isForgotten, sameBook } from "./open-library";
  * both use these, so the two put the same book first.
  */
 
-const asBook = (b: WiderStacksBook): BookLike => ({ title: b.title, authors: b.authors.map((a) => a.name) });
+const asBook = (b: WiderStacksBook): BookLike => ({ title: b.title, subtitle: b.subtitle, authors: b.authors.map((a) => a.name) });
 
 /** The ISBN-13 a search is, or null when it isn't one. */
 function searchedIsbn(q: string) {
