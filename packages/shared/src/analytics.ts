@@ -80,6 +80,8 @@ export const AnalyticsEvent = {
   ClubInviteReset: "club_invite_reset",
   /** A reader joined a club through an invite link. */
   ClubJoinedFromInvite: "club_joined_from_invite",
+  /** The home page's year in books shared or kept as a picture (`method`: "share", "save" or "copy_caption"; `year`, `books`; the app adds `caption`, whether the words went too). */
+  YearInBooksShared: "year_in_books_shared",
   /** Per batch of a Goodreads import (a big library arrives in several). */
   GoodreadsBatchImported: "goodreads_batch_imported",
   /** A story in "This week in books" (a chart move or a new release). */
