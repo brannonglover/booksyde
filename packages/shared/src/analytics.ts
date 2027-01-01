@@ -44,6 +44,30 @@ export const AnalyticsEvent = {
   /** Following an author, to hear about their new books and news. */
   AuthorFollowed: "author_followed",
   AuthorUnfollowed: "author_unfollowed",
+  /** Someone chose an author to claim, or to ask for a new one (`new_author`). */
+  AuthorClaimStarted: "author_claim_started",
+  AuthorClaimSubmitted: "author_claim_submitted",
+  /** Sent for the claimant, when an admin approves. */
+  AuthorClaimApproved: "author_claim_approved",
+  /** The first save that leaves the page with a photo, a biography and a link. */
+  AuthorProfileCompleted: "author_profile_completed",
+  /**
+   * An author's page or book copied, shared or downloaded to share (`method`: "copy", "share", "qr", "graphic"
+   * or "badge", `location`, and `work_id` for a book).
+   */
+  AuthorProfileShared: "author_profile_shared",
+  /** Someone arrived through an author's own link (`author_id`, `page`: "author" or "book"). */
+  AuthorPromotionClicked: "author_promotion_clicked",
+  /** A new account whose reader came through an author's own link (`author_id`). */
+  AuthorReferredSignup: "author_referred_signup",
+  /** An author asked us to add or correct a book (`kind`: "new_book" or "correction", `upcoming` when it isn't out yet). */
+  AuthorBookSubmitted: "author_book_submitted",
+  /** An author published an update (`kind`, `has_book`, `has_picture`, `told`: how many followers' inboxes it reached). */
+  AuthorAnnouncementPublished: "author_announcement_published",
+  /** A reader asked to be told when a book comes out. */
+  AuthorReleaseReminderEnabled: "author_release_reminder_enabled",
+  /** A notice opened from the inbox (`kind`). */
+  NotificationOpened: "notification_opened",
   /** A "start a club" button or starter idea on the Clubs page (`location`, and `idea` for a starter). */
   StartClubClicked: "start_club_clicked",
   /** Once a new club exists. */
@@ -62,7 +86,7 @@ export const AnalyticsEvent = {
   GoodreadsBatchImported: "goodreads_batch_imported",
   /** A story in "This week in books" (a chart move or a new release). */
   NewsClicked: "news_clicked",
-  /** A "buy it on…" affiliate link on a book's page: `store` is "bookshop.org" or "amazon" (website only), `opens` is "book" or "search". */
+  /** A "buy it on…" affiliate link on a book's page: `store` is "bookshop.org", "amazon" (website only) or "author" (a link the author added), `opens` is "book" or "search". */
   BuyLinkClicked: "buy_link_clicked",
   /** Website: the /app page, on its way to the App Store (see apps/web/src/app/app/route.ts). */
   AppStoreClicked: "app_store_clicked",

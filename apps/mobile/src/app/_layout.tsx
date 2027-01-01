@@ -75,6 +75,9 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="book/[id]" options={{ title: '' }} />
         <Stack.Screen name="author/[id]" options={{ title: '' }} />
+        <Stack.Screen name="following" options={{ title: 'Authors you follow' }} />
+        <Stack.Screen name="updates/[author]" options={{ title: 'Updates' }} />
+        <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
         <Stack.Screen name="u/[username]" options={{ title: '' }} />
         <Stack.Screen name="follows/[username]" options={{ title: '' }} />
         <Stack.Screen name="shelf/[status]" options={{ title: '' }} />
@@ -82,7 +85,7 @@ export default function RootLayout() {
         <Stack.Screen name="clubs/invite/[token]" options={{ title: '' }} />
         <Stack.Screen name="clubs/new" options={{ presentation: 'modal', title: 'Start a club', ...closeable }} />
         <Stack.Screen name="settings/profile" options={{ presentation: 'modal', title: 'Edit your bookplate', ...closeable }} />
-        <Stack.Screen name="settings/email" options={{ presentation: 'modal', title: 'Email settings', ...closeable }} />
+        <Stack.Screen name="settings/email" options={{ presentation: 'modal', title: 'Notification settings', ...closeable }} />
         <Stack.Screen name="settings/import" options={{ presentation: 'modal', title: 'Bring your books from Goodreads', ...closeable }} />
         <Stack.Screen name="sign-in" options={{ presentation: 'modal', title: 'Sign in', ...closeable }} />
         <Stack.Screen name="sign-up" options={{ presentation: 'modal', title: 'Join Booksyde', ...closeable }} />

@@ -1,3 +1,4 @@
+import { type EmailSettings, getEmailSettings, NOTICE_SETTINGS, setEmailSettings } from '@booksyde/shared';
 import { radii, spacing } from '@booksyde/theme';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
@@ -11,8 +12,8 @@ import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 
 /**
- * What we email you: for now, the monthly "next read" letter. The switch
- * saves as soon as it's flipped, like the phone's own settings. Mirrors
+ * What we tell you, in your inbox here and by email. Each switch saves as
+ * soon as it's flipped, like the phone's own settings. Mirrors
  * apps/web/src/app/settings/email.
  */
 
@@ -20,45 +21,32 @@ export default function EmailSettingsScreen() {
   const theme = useTheme();
   const { session, loading: sessionLoading } = useSession();
   const userId = session?.user.id ?? null;
-  const { data: monthlyPicks, error } = useAsync<boolean>(
-    supabase && userId
-      ? async () => {
-          const { data, error: e } = await supabase!.from('email_preferences').select('monthly_picks').eq('user_id', userId).maybeSingle();
-          if (e) throw e;
-          // Every reader has a row from sign-up; without one, the letter's default is on.
-          return data?.monthly_picks ?? true;
-        }
-      : null,
-    [userId],
-  );
+  const { data: settings, error } = useAsync(supabase && userId ? () => getEmailSettings(supabase!, userId) : null, [userId]);
 
-  if (!sessionLoading && !userId) {
-    return (
-      <View style={[styles.center, { backgroundColor: theme.background }]}>
-        <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.title, { color: theme.text }]}>Sign in to change your email settings.</Text>
-      </View>
-    );
-  }
-  if (error) {
-    return (
-      <View style={[styles.center, { backgroundColor: theme.background }]}>
-        <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.title, { color: theme.text }]}>Couldn’t load your email settings.</Text>
-      </View>
-    );
-  }
-  if (monthlyPicks === undefined || !userId) {
-    return (
-      <View style={[styles.center, { backgroundColor: theme.background }]}>
+  if (settings && userId && !error) return <SettingsForm userId={userId} initial={settings} />;
+  const message = !sessionLoading && !userId ? 'Sign in to change your notification settings.' : error ? 'Couldn’t load your notification settings.' : null;
+  return (
+    <View style={[styles.center, { backgroundColor: theme.background }]}>
+      {message ? (
+        <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.title, { color: theme.text }]}>
+          {message}
+        </Text>
+      ) : (
         <Loading />
-      </View>
-    );
-  }
-  return <EmailForm userId={userId} initial={monthlyPicks} />;
+      )}
+    </View>
+  );
 }
 
-function EmailForm({ userId, initial }: { userId: string; initial: boolean }) {
+const MONTHLY = {
+  key: 'monthly_picks',
+  label: 'Your next read, monthly',
+  hint: 'Near the end of each month, a few ideas for your next book: the next in a series you’re reading, new books by authors you follow, what’s waiting on your Want to Read shelf, and picks close to the books you love. Also a note, now and then, when a book you searched for and we didn’t have arrives.',
+} as const;
+
+function SettingsForm({ userId, initial }: { userId: string; initial: EmailSettings }) {
   const theme = useTheme();
-  const [on, setOn] = useState(initial);
+  const [values, setValues] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,22 +58,48 @@ function EmailForm({ userId, initial }: { userId: string; initial: boolean }) {
     return () => clearTimeout(timer);
   }, [saved]);
 
-  async function flip(next: boolean) {
+  async function flip(key: keyof EmailSettings) {
     if (!supabase || saving) return;
-    setOn(next);
+    const next = !values[key];
+    setValues((v) => ({ ...v, [key]: next }));
     setSaving(true);
     setSaved(false);
     setError(null);
-    const { error: e } = await supabase.from('email_preferences').update({ monthly_picks: next }).eq('user_id', userId);
-    setSaving(false);
-    if (e) {
-      // Put the switch back where the server still has it.
-      setOn(!next);
-      setError('We couldn’t save that. Please try again.');
-    } else {
+    try {
+      await setEmailSettings(supabase, userId, { [key]: next });
       setSaved(true);
+    } catch {
+      // Put the switch back where the server still has it.
+      setValues((v) => ({ ...v, [key]: !next }));
+      setError('We couldn’t save that. Please try again.');
+    } finally {
+      setSaving(false);
     }
   }
+
+  const row = ({ key, label, hint }: { key: keyof EmailSettings; label: string; hint: string }) => (
+    <Pressable
+      key={key}
+      onPress={() => flip(key)}
+      disabled={saving}
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+      accessibilityState={{ checked: values[key], disabled: saving }}
+      style={[styles.toggle, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}
+    >
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ color: theme.text, fontWeight: '700', fontSize: 16 }}>{label}</Text>
+        <Text style={{ color: theme.textSecondary, fontSize: 14, lineHeight: 20 }}>{hint}</Text>
+      </View>
+      <Switch value={values[key]} onValueChange={() => flip(key)} disabled={saving} trackColor={{ true: theme.primary }} accessibilityLabel={label} />
+    </Pressable>
+  );
+  const heading = (text: string) => (
+    <Text accessibilityRole="header" maxFontSizeMultiplier={DisplayMaxScale} style={[styles.heading, { color: theme.text }]}>
+      {text}
+    </Text>
+  );
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={styles.scroll}>
@@ -95,29 +109,11 @@ function EmailForm({ userId, initial }: { userId: string; initial: boolean }) {
 
       <FormError message={error} />
 
-      <Pressable
-        onPress={() => flip(!on)}
-        disabled={saving}
-        accessibilityRole="switch"
-        accessibilityState={{ checked: on, disabled: saving }}
-        style={[styles.toggle, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}
-      >
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={{ color: theme.text, fontWeight: '700', fontSize: 16 }}>Your next read, monthly</Text>
-          <Text style={{ color: theme.textSecondary, fontSize: 14, lineHeight: 20 }}>
-            Near the end of each month, a few ideas for your next book: the next in a series you’re reading, new books by authors you follow,
-            what’s waiting on your Want to Read shelf, and picks close to the books you love. Also a note, now and then, when a book you
-            searched for and we didn’t have arrives.
-          </Text>
-        </View>
-        <Switch
-          value={on}
-          onValueChange={flip}
-          disabled={saving}
-          trackColor={{ true: theme.primary }}
-          accessibilityLabel="Your next read, monthly"
-        />
-      </Pressable>
+      {heading('In your notifications here')}
+      {NOTICE_SETTINGS.filter((s) => s.where === 'inbox').map(row)}
+      {heading('By email')}
+      {NOTICE_SETTINGS.filter((s) => s.where === 'email').map(row)}
+      {row(MONTHLY)}
 
       <Text accessibilityLiveRegion="polite" style={[styles.status, { color: saved ? theme.primary : 'transparent' }]}>
         ✓ Saved
@@ -127,9 +123,10 @@ function EmailForm({ userId, initial }: { userId: string; initial: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  scroll: { padding: spacing[5], gap: spacing[5], paddingBottom: spacing[8] },
+  scroll: { padding: spacing[5], gap: spacing[4], paddingBottom: spacing[8] },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing[6] },
   title: { fontFamily: DisplayFonts.regular, fontSize: 30, lineHeight: 34, textAlign: 'center' },
+  heading: { fontFamily: DisplayFonts.regular, fontSize: 26, lineHeight: 30, marginTop: spacing[2] },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: spacing[4], borderWidth: StyleSheet.hairlineWidth, borderRadius: radii.lg, padding: spacing[4] },
-  status: { fontSize: 14, fontWeight: '600', marginTop: -spacing[2] },
+  status: { fontSize: 14, fontWeight: '600' },
 });

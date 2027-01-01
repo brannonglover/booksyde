@@ -1,4 +1,4 @@
-import { describeNews, getNewsFeed, type NewsItem, newsBook, newsShelfTag, newsStory } from "@booksyde/shared";
+import { describeNews, getNewsFeed, type NewsItem, newsBook, newsShelfTag, newsStory, newsUpdate } from "@booksyde/shared";
 import Link from "next/link";
 import { connection } from "next/server";
 import { BookCover } from "@/components/book-cover";
@@ -11,8 +11,8 @@ const SHOWN = 6;
 
 /**
  * "This week in books": moves on the bestseller lists, prizes, screen
- * adaptations, and news and new books from the authors on the reader's
- * shelves (theirs first). Nothing at all until the
+ * adaptations, and news and new books from the authors the reader
+ * shelves or follows (theirs first). Nothing at all until the
  * daily news job has written something.
  */
 export async function NewsSection() {
@@ -36,7 +36,7 @@ export async function NewsSection() {
         </div>
         <p className="hidden max-w-xs shrink-0 text-right text-sm text-muted sm:block">
           {personal
-            ? "The bestseller lists, prizes and screen adaptations, and what’s new from the authors you read."
+            ? "The bestseller lists, prizes and screen adaptations, and what’s new from the authors you read and follow."
             : "What’s moving on the bestseller lists, which books are winning prizes, and which are coming to the screen."}
         </p>
       </div>
@@ -69,7 +69,9 @@ export function NewsCard({
   const book = newsBook(item);
   const story = newsStory(item);
   const shelf = newsShelfTag(item);
-  const bookHref = book ? ("workId" in book ? `/books/${book.workId}` : `/search?q=${encodeURIComponent(book.search)}`) : null;
+  const update = newsUpdate(item);
+  // An author's own update opens on their page.
+  const bookHref = update ? `/authors/${update.authorId}/updates?post=${update.id}` : book ? ("workId" in book ? `/books/${book.workId}` : `/search?q=${encodeURIComponent(book.search)}`) : null;
   const tracking = (target: "book" | "story") =>
     track(AnalyticsEvent.NewsClicked, {
       kind: item.kind,
@@ -99,9 +101,9 @@ export function NewsCard({
       {bookHref ? (
         <Link
           href={bookHref}
-          aria-label={`${coverTitle === "a book" ? "The author's book" : coverTitle}${item.author_name ? ` by ${item.author_name}` : ""}`}
+          aria-label={update ? title : `${coverTitle === "a book" ? "The author's book" : coverTitle}${item.author_name ? ` by ${item.author_name}` : ""}`}
           className="absolute inset-0 rounded-2xl"
-          {...tracking("book")}
+          {...tracking(update ? "story" : "book")}
         />
       ) : story ? (
         // No book to open (an older headline): the whole card opens the story, so it's never a dead card.

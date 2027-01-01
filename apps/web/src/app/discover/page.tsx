@@ -1,4 +1,4 @@
-import { bookIdentity, getMyBooks, getPicksFromShelf, getShelfProfile } from "@booksyde/shared";
+import { bookIdentity, comingLabel, getMyBooks, getPicksFromShelf, getShelfProfile } from "@booksyde/shared";
 import { genreColor } from "@booksyde/theme";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -276,12 +276,15 @@ function SignedOutNote() {
 /* ------------------------------------------------------- Public shelves */
 
 async function PublicShelves() {
-  const { trending, drawers, moods } = await getDiscoverShelves();
+  const { trending, drawers, moods, upcoming: dated } = await getDiscoverShelves();
+  // Worked out for the day it's read: the shelves are cached, and one may have come out since.
+  await connection();
+  const upcoming = dated.flatMap((b) => (comingLabel(b) ? [{ ...b, note: comingLabel(b) }] : []));
   const chips = (kind: string) => drawers.filter((d) => d.kind === kind && d.works > 0);
   const tropes = chips("trope");
   const paces = chips("pace");
   // Number only the sections that actually render.
-  const numerals = ["I", "II", "III"];
+  const numerals = ["I", "II", "III", "IV"];
   let n = 0;
   const next = () => numerals[n++];
 
@@ -300,6 +303,13 @@ async function PublicShelves() {
             Most shelved
           </SectionHeading>
           <Bookshelf books={trending} />
+        </section>
+      ) : null}
+
+      {upcoming.length >= MIN_ROW ? (
+        <section className="flex flex-col gap-8">
+          <SectionHeading numeral={next()}>Worth waiting for</SectionHeading>
+          <Bookshelf books={upcoming} />
         </section>
       ) : null}
 

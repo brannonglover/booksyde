@@ -21,14 +21,24 @@ import { SUPPORT_EMAIL } from "@/lib/site";
  * - Meta Pixel + Conversions API: only for visitors who arrived from our Facebook/Instagram
  *   ads (lib/meta.ts): page views, App Store hand-off, sign-up start, and a new account
  *   (hashed email and id). Honours ?notrack.
- * - Resend: the monthly "next read" email.
+ * - Resend: the monthly "next read" email, letters about author claims, release reminders and (opt-in) news from followed authors.
+ * - Author claims (author_claims): evidence seen by the claimant and admins only; author pages'
+ *   pictures are in the public "author-media" bucket. Book requests (catalog_requests) are seen
+ *   by the sender and librarians.
+ * - Author updates (author_announcements) are public. Reports of them (announcement_reports) are
+ *   seen by admins only. Notices (notifications) and release reminders are private to the reader;
+ *   notices go after 180 days.
+ * - author_views_daily, work_buy_clicks_daily, author_promo_visits_daily: totals per day, nothing about who.
+ * - Authors' own links: the booksyde_from cookie (lib/referral-cookie.ts) for 30 days, and if the visitor
+ *   joins, which author's link it was (author_referrals). Authors only see how many. Their Insights page
+ *   is totals, and doesn't split a book's shelves until five readers have it (author_insights).
  * - Bookshop.org (website and app) and Amazon (website only): affiliate links on book pages.
  *   Nothing is sent unless a reader follows one.
  * - Claude (Anthropic): reads book details to suggest starting moods, and the text of searches put
  *   to the librarian (lib/tip-of-tongue.ts). No reader identity.
  */
 
-const LAST_UPDATED = "December 27, 2026";
+const LAST_UPDATED = "December 29, 2026";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
@@ -91,6 +101,36 @@ export default function PrivacyPage() {
             <li>
               <strong>Books you import.</strong> If you bring a Goodreads export, we read the books, shelves and ratings
               from it into your account.
+            </li>
+            <li>
+              <strong>Author pages.</strong> If you claim an author’s page, the links, email address and notes you send
+              to show it’s you. Only the people at Booksyde who check claims see them. What you then add to the page (photo,
+              biography, links) is public, but we don’t show readers which account is behind it. Books and corrections you
+              send are seen by our librarians, and by everyone once they’re added to the catalogue. Updates you publish are
+              public.
+            </li>
+            <li>
+              <strong>Notifications and reminders.</strong> The books you ask us to tell you about, and the notices we put in
+              your inbox. Only you see them, and notices are deleted after 180 days. Authors see how many people follow
+              them, never who asked for a reminder.
+            </li>
+            <li>
+              <strong>Reports.</strong> If you report an author’s update, your reason and anything you add. Only the people
+              at Booksyde who look into it see that, not the author.
+            </li>
+            <li>
+              <strong>Daily totals.</strong> We count how often each author’s page is opened and each book’s shop links are
+              followed. These are plain numbers for the day, with nothing about who was looking.
+            </li>
+            <li>
+              <strong>What authors see.</strong> Authors who’ve claimed their page can see totals: how many people follow
+              them, visit their page, and have their books on a shelf. They never see who, and a book’s shelves aren’t
+              told apart until at least five readers have it. Those totals include private profiles.
+            </li>
+            <li>
+              <strong>Links from authors.</strong> Authors can share links and QR codes to their pages here. If you follow
+              one and then join, we keep a note of whose it was. The author sees how many readers they’ve brought, not that
+              you were one of them.
             </li>
             <li>
               <strong>How Booksyde is used.</strong> On booksyde.co we count page views, searches and clicks, and
@@ -227,7 +267,8 @@ export default function PrivacyPage() {
         <Section title="Cookies">
           <p>
             The website uses cookies to keep you signed in, and one to remember that you’ve been here before, so our check
-            for bots doesn’t interrupt your searches. It also keeps a few things in your browser’s storage: your light
+            for bots doesn’t interrupt your searches. If you follow an author’s own link, another remembers which author
+            for 30 days, in case you join. It also keeps a few things in your browser’s storage: your light
             or dark theme, and an identifier our analytics uses to count visits. If you came from one of our Facebook or
             Instagram ads, Meta’s code also sets its own cookies. To switch analytics, Meta’s code and visit
             recording off in your browser, visit{" "}
@@ -241,8 +282,10 @@ export default function PrivacyPage() {
         <Section title="Your choices">
           <ul className="space-y-2">
             <li>Edit your profile, shelves and posts, or make your profile private, at any time.</li>
-            <li>Turn off the monthly email, and notes about books you searched for, in your email settings or with the link in
+            <li>Turn off the monthly email, and notes about books you searched for, in your notification settings or with the link in
               either email.</li>
+            <li>Choose what goes in your notifications, and turn off release reminders and author news by email, in the same
+              place.</li>
             <li>Ask us for a copy of your data, or to correct it, by writing to {mail}.</li>
             <li>
               Delete your account at any time from <em>Edit your bookplate</em>, in the app or on the website. That

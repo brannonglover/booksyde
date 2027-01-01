@@ -3,12 +3,15 @@ import type { BooksydeClient } from "../client";
 
 /*
  * "This week in books": bestseller-list moves, prizes and screen adaptations
- * for everyone, and news and new releases from the reader's own authors (see
+ * for everyone, and news and new releases from the authors the reader shelves or follows (see
  * the news migrations and the web's daily job). Both apps read the feed
  * straight from Supabase.
  */
 
-export type NewsItem = Database["public"]["Functions"]["news_feed"]["Returns"][number];
+export type NewsItem = Omit<Database["public"]["Functions"]["news_feed"]["Returns"][number], "announcement_id"> & {
+  /** Set when the story is an author's own update. */
+  announcement_id: string | null;
+};
 
 /** Current stories, the reader's own first. Empty if the feed can't be read (e.g. before the migration runs). */
 export async function getNewsFeed(client: BooksydeClient, limit = 12): Promise<NewsItem[]> {
@@ -45,7 +48,9 @@ export function describeNews(
   const title = item.title ?? item.headline;
   if (item.kind === "release" && item.happens_at) {
     const out = new Date(item.happens_at).getTime() <= now.getTime();
-    return { badge: out ? "Out now" : "Coming soon", title, line: `${out ? "Out" : "Coming"} ${dateLabel(item.happens_at, now)}`, coverTitle: title };
+    // The daily job says so in the headline while the date may still move.
+    const expected = item.headline.startsWith("Expected");
+    return { badge: out ? "Out now" : "Coming soon", title, line: `${out ? "Out" : expected ? "Expected" : "Coming"} ${dateLabel(item.happens_at, now)}`, coverTitle: title };
   }
   if (item.kind === "adaptation" && item.happens_at && new Date(item.happens_at).getTime() <= now.getTime()) {
     // Worded by the daily job, which may not have run since it came out.
@@ -55,6 +60,9 @@ export function describeNews(
   if (item.kind === "award" && !item.work_id && !item.author_name) {
     // A prize for an author's work as a whole: the author is the title, and the cover is one of their books.
     return { badge: item.label ?? "", title, line: item.headline, coverTitle: `a book by ${title}` };
+  }
+  if (item.announcement_id) {
+    return { badge: item.label ?? "From the author", title: item.headline, line: `Posted ${dateLabel(item.published_at, now)}`, coverTitle: item.title ?? "a book" };
   }
   if (item.kind === "article") {
     const line = item.happens_at ? `Published ${dateLabel(item.happens_at, now)}` : "";
@@ -72,11 +80,12 @@ const SHELF_TAGS: Record<NonNullable<NewsItem["shelf_status"]>, string> = {
 
 /**
  * The pill saying how a story touches the reader: which shelf the book is on,
- * or, for a book they don't have, that it's by an author they read. Null for
+ * or, for a book they don't have, that it's by an author they follow or read. Null for
  * stories that aren't theirs (and for visitors).
  */
 export function newsShelfTag(item: NewsItem): { text: string; onShelf: boolean } | null {
   if (item.shelf_status) return { text: SHELF_TAGS[item.shelf_status], onShelf: true };
+  if (item.for_you && item.followed) return { text: "An author you follow", onShelf: false };
   if (item.for_you) return { text: "An author you read", onShelf: false };
   return null;
 }
@@ -87,6 +96,8 @@ export function newsShelfTag(item: NewsItem): { text: string; onShelf: boolean }
  * author's book on the card's cover. Null when there's no book to open.
  */
 export function newsBook(item: NewsItem): { workId: string } | { search: string } | null {
+  // An author's update is read on their page, even when it's about a book.
+  if (item.announcement_id) return null;
   const id = item.book_id ?? item.work_id;
   if (id) return { workId: id };
   if (item.kind === "article" || !item.title) return null;
@@ -100,4 +111,9 @@ export function newsBook(item: NewsItem): { workId: string } | { search: string 
  */
 export function newsStory(item: NewsItem): { url: string } | null {
   return item.url ? { url: item.url } : null;
+}
+
+/** For an author's own update: which one, and whose, so the card can open it. */
+export function newsUpdate(item: NewsItem): { authorId: string; id: string } | null {
+  return item.announcement_id && item.author_id ? { authorId: item.author_id, id: item.announcement_id } : null;
 }

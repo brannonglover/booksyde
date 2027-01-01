@@ -5,6 +5,7 @@ import {
   follow,
   type FollowState,
   getFollowState,
+  getMyAuthors,
   getProfileByUsername,
   getProfileShelves,
   getProfileStats,
@@ -20,7 +21,7 @@ import type { ReadingStatus } from '@booksyde/types';
 import { genreColor, palette, radii, spacing } from '@booksyde/theme';
 import { Link, Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AppearancePicker } from '@/components/appearance-picker';
 import { Avatar } from '@/components/avatar';
@@ -29,6 +30,7 @@ import { ShelfStatusSheet } from '@/components/shelf-status-sheet';
 import { Stars } from '@/components/stars';
 import { inkOnDark } from '@/constants/inks';
 import { BottomTabInset, DisplayFonts, MaxContentWidth, DisplayMaxScale } from '@/constants/theme';
+import { useAsync } from '@/hooks/use-async';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useQuickShelf } from '@/hooks/use-quick-shelf';
 import { useTheme } from '@/hooks/use-theme';
@@ -36,6 +38,7 @@ import { captureShelving } from '@/lib/analytics';
 import { promptReview } from '@/lib/review-prompt';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
+import { webUrl } from '@/lib/web-url';
 
 /*
  * A reader's profile card, then
@@ -301,9 +304,14 @@ function Bookplate({
                 <Text style={{ color: text, fontWeight: '700' }}>Edit your bookplate</Text>
               </Pressable>
             </Link>
+            <Link href="/notifications" asChild>
+              <Pressable style={StyleSheet.flatten([styles.outlineButton, { borderColor: theme.border, marginTop: spacing[2] }])}>
+                <Text style={{ color: text, fontWeight: '700' }}>Notifications</Text>
+              </Pressable>
+            </Link>
             <Link href="/settings/email" asChild>
               <Pressable style={StyleSheet.flatten([styles.outlineButton, { borderColor: theme.border, marginTop: spacing[2] }])}>
-                <Text style={{ color: text, fontWeight: '700' }}>Email settings</Text>
+                <Text style={{ color: text, fontWeight: '700' }}>Notification settings</Text>
               </Pressable>
             </Link>
             <Link href="/settings/import" asChild>
@@ -311,6 +319,12 @@ function Bookplate({
                 <Text style={{ color: text, fontWeight: '700' }}>Bring your books from Goodreads</Text>
               </Pressable>
             </Link>
+            <Link href="/following" asChild>
+              <Pressable style={StyleSheet.flatten([styles.outlineButton, { borderColor: theme.border, marginTop: spacing[2] }])}>
+                <Text style={{ color: text, fontWeight: '700' }}>Authors you follow</Text>
+              </Pressable>
+            </Link>
+            <AuthorStudioLink color={text} />
             {/* Your settings live with your profile; signed-out readers have the picker at the foot of Home. */}
             <View style={styles.appearance}>
               <Text style={[styles.appearanceLabel, { color: theme.textSecondary }]}>APPEARANCE</Text>
@@ -502,6 +516,24 @@ function NoteCard({ review, tilt }: { review: Reviews[number]; tilt: string }) {
         </Pressable>
       )}
     </View>
+  );
+}
+
+/** For readers who are verified authors. Author Studio is on the website, so this leaves the app. */
+function AuthorStudioLink({ color }: { color: string }) {
+  const theme = useTheme();
+  const client = supabase;
+  const { data: authors } = useAsync(client ? () => getMyAuthors(client) : null, []);
+  if (!authors?.length) return null;
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityHint="Opens the Booksyde website"
+      onPress={() => Linking.openURL(`${webUrl}/studio`).catch(() => {})}
+      style={[styles.outlineButton, { borderColor: theme.border, marginTop: spacing[2] }]}
+    >
+      <Text style={{ color, fontWeight: '700' }}>Author Studio ↗</Text>
+    </Pressable>
   );
 }
 

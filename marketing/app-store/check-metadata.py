@@ -2,7 +2,7 @@
 import os, re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-LIMITS = {"Promotional text": 170, "Description": 4000, "Keywords": 100}
+LIMITS = {"Promotional text": 170, "What's New": 4000, "Description": 4000, "Keywords": 100}
 text = open(os.path.join(HERE, "metadata.md"), encoding="utf-8").read()
 ok = True
 

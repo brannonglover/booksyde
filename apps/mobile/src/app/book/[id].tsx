@@ -1,6 +1,7 @@
 import {
   bookSeries,
   bookVibe,
+  formatDay,
   formatRating,
   getMoreLikeThis,
   getRatingDistribution,
@@ -8,6 +9,7 @@ import {
   getWork,
   getSeriesShelf,
   getWorkReviews,
+  linksFromAuthors,
   ratingVerdict,
   seriesEntry,
   seriesLabel,
@@ -24,6 +26,7 @@ import { BookCover } from '@/components/book-cover';
 import { BookShelf } from '@/components/book-shelf';
 import { DropCapParagraph } from '@/components/drop-cap-paragraph';
 import { MoodVote } from '@/components/mood-vote';
+import { VerifiedBadge } from '@/components/verified-badge';
 import { Stars } from '@/components/stars';
 import { BottomTabInset, DisplayFonts, Fonts, MaxContentWidth, DisplayMaxScale } from '@/constants/theme';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
@@ -97,10 +100,11 @@ function useBook(id: string) {
       if (!work) return null;
       const series = bookSeries(work);
       const [distribution, reviews, shelves, similar, seriesBooks] = await Promise.all([
-        getRatingDistribution(client, id),
-        getWorkReviews(client, id, 6),
-        getShelfCounts(client, id),
-        getMoreLikeThis(client, id, 6),
+        // By its own id: an old link's may be a duplicate we've merged.
+        getRatingDistribution(client, work.id),
+        getWorkReviews(client, work.id, 6),
+        getShelfCounts(client, work.id),
+        getMoreLikeThis(client, work.id, 6),
         // A series that won't load shouldn't cost the reader the whole book.
         series ? getSeriesShelf(client, series.id).catch(() => []) : Promise.resolve([]),
       ]);
@@ -233,12 +237,13 @@ function BookDetail({ data, onReviewed }: { data: BookData; onReviewed?: () => v
                   >
                     {a.name}
                   </Link>
+                  {a.is_verified ? <VerifiedBadge size={16} /> : null}
                 </Text>
               ))}
         </Text>
-        {work.first_published_year ? (
-          <Text style={[styles.kicker, { color: theme.textSecondary, letterSpacing: 1.6 }]}>
-            FIRST PRINTED IN {work.first_published_year}
+        {work.coming || work.first_published_year ? (
+          <Text style={[styles.kicker, { color: work.coming ? theme.accent : theme.textSecondary, letterSpacing: 1.6 }]}>
+            {work.coming ? work.coming.toUpperCase() : `FIRST PRINTED IN ${work.first_published_year}`}
           </Text>
         ) : null}
         <View style={styles.statsRow}>
@@ -260,7 +265,7 @@ function BookDetail({ data, onReviewed }: { data: BookData; onReviewed?: () => v
               .join('  ·  ')}
           </Text>
         ) : null}
-        <BookShelf workId={work.id} title={work.title} author={authors[0]?.name} bookshopIsbn={work.bookshop_isbn} onReviewed={onReviewed} />
+        <BookShelf workId={work.id} title={work.title} author={authors[0]?.name} bookshopIsbn={work.bookshop_isbn} coming={Boolean(work.coming)} fromAuthors={linksFromAuthors(work)} onReviewed={onReviewed} />
         </View>
       </View>
 
@@ -397,7 +402,7 @@ function BookDetail({ data, onReviewed }: { data: BookData; onReviewed?: () => v
             ['AUTHOR', catalogueName(authorNames)],
             ['TITLE', work.title],
             ['SERIES', series ? seriesEntry(series) : null],
-            ['FIRST PRINTED', work.first_published_year?.toString()],
+            work.coming ? ['COMING', formatDay(work.release_date!)] : ['FIRST PRINTED', work.first_published_year?.toString()],
             ['LANGUAGE', work.original_language ? languageNames.of(work.original_language) : null],
             ['PAGES', main?.page_count ? String(main.page_count) : null],
             ['ISBN', main?.isbn_13],
@@ -428,7 +433,10 @@ function BookDetail({ data, onReviewed }: { data: BookData; onReviewed?: () => v
               ) : null}
             </View>
             <Text style={[styles.kicker, { color: theme.textSecondary }]}>ABOUT THE AUTHOR</Text>
-            <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.authorName, { color: theme.text }]}>{a.name}</Text>
+            <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.authorName, { color: theme.text }]}>
+              {a.name}
+              {a.is_verified ? <VerifiedBadge size={18} /> : null}
+            </Text>
             {a.birth_date || a.death_date ? (
               <Text style={{ color: theme.textSecondary, fontSize: 13 }}>
                 {a.birth_date?.slice(0, 4) ?? '?'}–{a.death_date?.slice(0, 4) ?? ''}

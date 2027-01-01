@@ -10,7 +10,8 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { BuyLink } from '@/components/buy-link';
+import { type AuthorLink, BuyLink } from '@/components/buy-link';
+import { ReminderButton } from '@/components/reminder-button';
 import { ShelfStatusSheet } from '@/components/shelf-status-sheet';
 import { YourReview } from '@/components/your-review';
 import { useTheme } from '@/hooks/use-theme';
@@ -33,12 +34,17 @@ export function BookShelf({
   title,
   author,
   bookshopIsbn,
+  coming,
+  fromAuthors,
   onReviewed,
 }: {
   workId: string;
   title: string;
   author?: string;
   bookshopIsbn: string | null;
+  /** It isn't out yet. */
+  coming: boolean;
+  fromAuthors: AuthorLink[];
   onReviewed?: () => void;
 }) {
   const theme = useTheme();
@@ -107,7 +113,9 @@ export function BookShelf({
         <Text style={{ color: theme.textSecondary, textAlign: 'center' }}>Something went wrong. Try again?</Text>
       ) : null}
 
-      <BuyLink workId={workId} title={title} author={author} isbn={bookshopIsbn} />
+      {coming ? <ReminderButton workId={workId} title={title} /> : null}
+
+      <BuyLink workId={workId} title={title} author={author} isbn={bookshopIsbn} coming={coming} fromAuthors={fromAuthors} />
 
       {session ? <YourReview workId={workId} status={status} onReviewed={onReviewed} /> : null}
 

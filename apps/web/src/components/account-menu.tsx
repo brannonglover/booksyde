@@ -8,7 +8,7 @@ import { signOut } from "@/app/(auth)/actions";
 type Profile = { username: string; display_name: string | null; avatar_url: string | null; theme_color: string | null };
 
 /** Avatar button with a small menu: who you are, and a way out. */
-export function AccountMenu({ profile }: { profile: Profile }) {
+export function AccountMenu({ profile, isAuthor = false, adminHref = null }: { profile: Profile; isAuthor?: boolean; adminHref?: string | null }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const name = profile.display_name || profile.username;
@@ -55,6 +55,14 @@ export function AccountMenu({ profile }: { profile: Profile }) {
           </Link>
           <Link
             role="menuitem"
+            href="/following"
+            className="block rounded-lg px-3 py-2 text-sm font-medium hover:bg-surface"
+            onClick={() => setOpen(false)}
+          >
+            Authors you follow
+          </Link>
+          <Link
+            role="menuitem"
             href="/settings/profile"
             className="block rounded-lg px-3 py-2 text-sm font-medium hover:bg-surface"
             onClick={() => setOpen(false)}
@@ -75,8 +83,28 @@ export function AccountMenu({ profile }: { profile: Profile }) {
             className="block rounded-lg px-3 py-2 text-sm font-medium hover:bg-surface"
             onClick={() => setOpen(false)}
           >
-            Email settings
+            Notification settings
           </Link>
+          {isAuthor ? (
+            <Link
+              role="menuitem"
+              href="/studio"
+              className="block rounded-lg px-3 py-2 text-sm font-medium hover:bg-surface"
+              onClick={() => setOpen(false)}
+            >
+              Author Studio
+            </Link>
+          ) : null}
+          {adminHref ? (
+            <Link
+              role="menuitem"
+              href={adminHref}
+              className="block rounded-lg px-3 py-2 text-sm font-medium hover:bg-surface"
+              onClick={() => setOpen(false)}
+            >
+              Admin
+            </Link>
+          ) : null}
           <form action={signOut}>
             <button role="menuitem" type="submit" className="w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-accent hover:bg-surface">
               Sign out

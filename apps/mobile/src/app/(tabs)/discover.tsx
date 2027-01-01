@@ -1,5 +1,6 @@
 import {
   bookIdentity,
+  comingLabel,
   type DiscoverShelves,
   getDiscoverShelves,
   getMoreLikeThis,
@@ -293,11 +294,12 @@ function PublicShelves() {
     );
   }
   const { trending, drawers, moods } = data;
+  const upcoming = data.upcoming.flatMap((b) => (comingLabel(b) ? [{ ...b, note: comingLabel(b) }] : []));
   const chips = (kind: string) => drawers.filter((d) => d.kind === kind && d.works > 0);
   const tropes = chips('trope');
   const paces = chips('pace');
   // Number only the sections that actually render.
-  const numerals = ['I', 'II', 'III'];
+  const numerals = ['I', 'II', 'III', 'IV'];
   let n = 0;
   const next = () => numerals[n++];
   const browseAll = (
@@ -314,6 +316,13 @@ function PublicShelves() {
             Most shelved
           </SectionHeading>
           <Bookshelf books={trending} />
+        </View>
+      ) : null}
+
+      {upcoming.length >= MIN_ROW ? (
+        <View style={styles.section}>
+          <SectionHeading numeral={next()}>Worth waiting for</SectionHeading>
+          <Bookshelf books={upcoming} />
         </View>
       ) : null}
 

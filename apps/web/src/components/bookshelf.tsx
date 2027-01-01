@@ -10,6 +10,8 @@ export type ShelfBook = {
   cover_color: string | null;
   avg_rating: number | string | null;
   ratings_count?: number | null;
+  /** Said in place of a rating, e.g. when it comes out. */
+  note?: string | null;
 };
 
 /** Covers standing on wooden planks (three to a plank on phones, six on wider screens), each title right under its book. */
@@ -35,7 +37,9 @@ export function Bookshelf({ books }: { books: ShelfBook[] }) {
           <div aria-hidden className="h-3 bg-[#8A6A4A] shadow-[0_8px_14px_-6px_rgba(31,27,22,0.6)] dark:bg-[#6E543B]" />
           <Link href={`/books/${w.id}`} className="mt-4 px-2 text-center hover:text-accent">
             <span className="block font-display text-lg leading-tight">{w.title}</span>
-            {w.ratings_count === 0 ? null : (
+            {w.note ? (
+              <span className="text-xs text-muted">{w.note}</span>
+            ) : w.ratings_count === 0 ? null : (
               <span className="text-xs text-muted">★ {formatRating(Number(w.avg_rating))}</span>
             )}
           </Link>

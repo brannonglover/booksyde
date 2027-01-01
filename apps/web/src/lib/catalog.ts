@@ -4,6 +4,7 @@ import {
   createBooksydeClient,
   getAuthor as getAuthorFor,
   getAuthorNews,
+  getAuthorUpdates as getAuthorUpdatesFor,
   getDiscoverShelves as getDiscoverShelvesFor,
   getFeaturedBook as getFeaturedBookFor,
   type FeaturedBook,
@@ -55,7 +56,10 @@ export async function getBook(id: string) {
   cacheLife("hours");
   cacheTag(`work:${id}`);
   if (!UUID.test(id)) return null;
-  return getWork(publicClient(), id);
+  const work = await getWork(publicClient(), id);
+  // Found at an old address: a change to the book we kept has to reach it too.
+  if (work && work.id !== id) cacheTag(`work:${work.id}`);
+  return work;
 }
 
 /** The books in a series that we hold, in reading order. Adding a book to the catalogue can add to it. */
@@ -67,13 +71,18 @@ export async function getSeriesBooks(seriesId: string) {
   return getSeriesShelf(publicClient(), seriesId);
 }
 
-/** An author and their books; null if there's no such author. Adding a book to the catalogue can add to it. */
+const AUTHOR_SLUG = /^[a-z0-9-]{1,80}$/;
+
+/** An author, by id or readable address, and their books; null if there's no such author. Adding a book to the catalogue can add to it. */
 export async function getAuthorPage(id: string) {
   "use cache";
   cacheLife("hours");
-  cacheTag(`author:${id}`, "catalog-search");
-  if (!UUID.test(id)) return null;
-  return getAuthorFor(publicClient(), id);
+  cacheTag("catalog-search");
+  if (!UUID.test(id) && !AUTHOR_SLUG.test(id)) return null;
+  const author = await getAuthorFor(publicClient(), id);
+  // Tagged by id whichever address was used, so a change reaches both.
+  if (author) cacheTag(`author:${author.id}`);
+  return author;
 }
 
 /** An author's current stories. The news job writes once a day. */
@@ -83,6 +92,15 @@ export async function getAuthorStories(id: string) {
   cacheTag(`author:${id}`, "news");
   if (!UUID.test(id)) return [];
   return getAuthorNews(publicClient(), id, 6);
+}
+
+/** An author's own updates, newest first. Refreshed whenever they or an admin change one. */
+export async function getAuthorUpdates(id: string, limit: number) {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(`author:${id}`);
+  if (!UUID.test(id)) return [];
+  return getAuthorUpdatesFor(publicClient(), id, limit);
 }
 
 /** Ratings, reviews and shelf counts change more often than the book itself. */

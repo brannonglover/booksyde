@@ -1,5 +1,6 @@
 import type { BooksydeClient } from "../client";
-import { cleanDescription } from "./open-library";
+import { comingLabel } from "../utils/release";
+import { withOwnProfile } from "./authors";
 
 /** Typo-tolerant title search (Postgres full-text + trigram similarity). */
 export async function searchWorks(client: BooksydeClient, query: string, limit = 20) {
@@ -10,16 +11,25 @@ export async function searchWorks(client: BooksydeClient, query: string, limit =
   return data ?? [];
 }
 
-/** A work with its authors, editions, top community tags and series. */
+/** A work with its authors, editions, top community tags and series. The id of a duplicate we merged finds the one we kept. */
 export async function getWork(client: BooksydeClient, workId: string) {
+  const work = await getWorkAt(client, workId);
+  if (work) return work;
+  const { data: moved, error } = await client.from("work_redirects").select("work_id").eq("old_id", workId).maybeSingle();
+  if (error) throw error;
+  return moved ? getWorkAt(client, moved.work_id) : null;
+}
+
+async function getWorkAt(client: BooksydeClient, workId: string) {
   const { data, error } = await client
     .from("works")
     .select(
       `*,
-       work_contributors ( role, position, authors ( id, name, photo_url, bio, birth_date, death_date ) ),
+       work_contributors ( role, position, authors ( id, name, photo_url, bio, birth_date, death_date, is_verified, slug, author_profiles ( bio, photo_path ) ) ),
        editions ( id, isbn_13, format, publisher, published_date, page_count, cover_url ),
        work_tags ( votes, seeded, tags ( slug, name, kind ) ),
-       series_works ( position, series ( id, name ) )`,
+       series_works ( position, series ( id, name ) ),
+       author_book_links ( author_id, links )`,
     )
     .eq("id", workId)
     .maybeSingle();
@@ -28,8 +38,10 @@ export async function getWork(client: BooksydeClient, workId: string) {
   // Bios saved before the importer dropped stray HTML can still hold some (an Open Library "(<a>Source</a>)" credit).
   return {
     ...data,
+    /** When it comes out, while it hasn't yet. */
+    coming: comingLabel(data),
     work_contributors: data.work_contributors.map((c) =>
-      c.authors ? { ...c, authors: { ...c.authors, bio: c.authors.bio ? cleanDescription(c.authors.bio) : null } } : c,
+      c.authors ? { ...c, authors: withOwnProfile(client, c.authors) } : { ...c, authors: null },
     ),
   };
 }

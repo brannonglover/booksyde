@@ -1,4 +1,4 @@
-import { createBooksydeClient } from "@booksyde/shared";
+import { authorPath, createBooksydeClient } from "@booksyde/shared";
 import type { MetadataRoute } from "next";
 import { cacheLife } from "next/cache";
 import { supabaseKey, supabaseUrl } from "@/lib/supabase/env";
@@ -57,7 +57,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     readAll(MAX_AUTHORS, (from, to) =>
       client
         .from("authors")
-        .select("id, updated_at, work_contributors!inner(role)")
+        .select("id, slug, is_verified, updated_at, work_contributors!inner(role)")
         .eq("work_contributors.role", "author")
         .limit(1, { referencedTable: "work_contributors" })
         .order("followers_count", { ascending: false })
@@ -76,6 +76,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${siteUrl}/`, changeFrequency: "daily", priority: 1 },
     { url: `${siteUrl}/discover`, changeFrequency: "daily", priority: 0.9 },
     { url: `${siteUrl}/clubs`, changeFrequency: "daily", priority: 0.6 },
+    { url: `${siteUrl}/authors`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${siteUrl}/support`, changeFrequency: "monthly", priority: 0.3 },
     { url: `${siteUrl}/privacy`, changeFrequency: "yearly", priority: 0.2 },
   ];
@@ -89,7 +90,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     })),
     ...authors.map((a) => ({
-      url: `${siteUrl}/authors/${a.id}`,
+      url: `${siteUrl}${authorPath(a)}`,
       lastModified: a.updated_at,
       changeFrequency: "weekly" as const,
       priority: 0.7,

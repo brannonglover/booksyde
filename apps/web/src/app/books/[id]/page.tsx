@@ -1,4 +1,4 @@
-import { type BookSeries, bookSeries, bookshopUrl, bookVibe, compactCount, formatRating, ratingVerdict, seriesEntry, seriesLabel } from "@booksyde/shared";
+import { authorPath, type BookSeries, isAuthorMedia, bookSeries, bookshopUrl, bookVibe, compactCount, formatDay, formatRating, linksFromAuthors, ratingVerdict, seriesEntry, seriesLabel } from "@booksyde/shared";
 import { genreColor } from "@booksyde/theme";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -8,16 +8,19 @@ import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
 import { BookCover } from "@/components/book-cover";
 import { MoodVote } from "@/components/mood-vote";
+import { PromoVisit } from "@/components/promo-visit";
 import { Bookshelf } from "@/components/bookshelf";
 import { ReviewBody } from "@/components/review-body";
+import { ReminderButton } from "@/components/reminder-button";
 import { ShelfButton } from "@/components/shelf-button";
 import { YourReview } from "@/components/your-review";
 import { Ornament, SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { ShelfBook } from "@/components/shelf-book";
 import { Stars } from "@/components/stars";
 import { JsonLd } from "@/components/json-ld";
+import { VerifiedBadge } from "@/components/verified-badge";
 import { amazonUrl } from "@/lib/amazon";
-import { AnalyticsEvent, track } from "@/lib/analytics";
+import { ShopLink } from "@/components/shop-link";
 import { bookIsIndexable, bookJsonLd } from "@/lib/seo";
 import { getBook, getBookCommunity, getMoods, getSeriesBooks, getSimilarBooks } from "@/lib/catalog";
 
@@ -131,6 +134,7 @@ async function BookDetail({ params }: { params: Params }) {
   return (
     <main className="flex flex-1 flex-col">
       <JsonLd data={bookJsonLd(book, authors)} />
+      <PromoVisit page="book" />
       {/* Title page */}
       <section
         className="peer/hero relative overflow-x-clip border-b border-border"
@@ -178,19 +182,23 @@ async function BookDetail({ params }: { params: Params }) {
                       <span key={a.id}>
                         {i > 0 ? " & " : null}
                         <Link
-                          href={`/authors/${a.id}`}
+                          href={authorPath(a)}
                           className="underline decoration-border decoration-1 underline-offset-4 transition hover:text-accent hover:decoration-accent"
                         >
                           {a.name}
                         </Link>
+                        {a.is_verified ? <VerifiedBadge /> : null}
                       </span>
                     ))}
-                {book.first_published_year ? (
+                {book.first_published_year && !book.coming ? (
                   <span className="ml-2 align-middle text-xs font-semibold not-italic uppercase tracking-[0.22em] text-muted">
                     · {book.first_published_year}
                   </span>
                 ) : null}
               </p>
+              {book.coming ? (
+                <p className="mt-4 rounded-full border border-highlight/50 bg-highlight/10 px-4 py-1.5 text-sm font-semibold">{book.coming}</p>
+              ) : null}
 
               <Suspense fallback={<div className="mt-6 h-6 w-64 animate-pulse rounded bg-border/60" />}>
                 <TitlePageStats id={book.id} avg={avg} />
@@ -198,7 +206,8 @@ async function BookDetail({ params }: { params: Params }) {
 
               <div className="mt-8 w-full max-w-sm">
                 <ShelfButton workId={book.id} />
-                <BuyLinks workId={book.id} title={book.title} author={authors[0]?.name} isbn={book.bookshop_isbn} />
+                {book.coming ? <ReminderButton workId={book.id} title={book.title} /> : null}
+                <BuyLinks workId={book.id} title={book.title} author={authors[0]?.name} isbn={book.bookshop_isbn} coming={Boolean(book.coming)} fromAuthors={linksFromAuthors(book)} />
                 <YourReview workId={book.id} />
               </div>
             </div>
@@ -365,12 +374,15 @@ async function BookDetail({ params }: { params: Params }) {
                   {a.name.charAt(0)}
                   {/* The portrait sits over the initial, so a photo that fails to load still leaves the monogram. */}
                   {a.photo_url ? (
-                    <Image src={a.photo_url} alt="" fill sizes="112px" className="object-cover object-top" />
+                    <Image src={a.photo_url} alt="" fill sizes="112px" unoptimized={isAuthorMedia(a.photo_url)} className="object-cover object-top" />
                   ) : null}
                 </div>
                 <figcaption className="w-full min-w-0 [overflow-wrap:anywhere]">
                   <p className="text-xs font-semibold uppercase tracking-[0.3em] text-muted">About the author</p>
-                  <p className="mt-2 font-display text-3xl">{a.name}</p>
+                  <p className="mt-2 font-display text-3xl">
+                    {a.name}
+                    {a.is_verified ? <VerifiedBadge /> : null}
+                  </p>
                   {a.birth_date || a.death_date ? (
                     <p className="text-sm text-muted">
                       {a.birth_date?.slice(0, 4) ?? "?"}–{a.death_date?.slice(0, 4) ?? ""}
@@ -378,7 +390,7 @@ async function BookDetail({ params }: { params: Params }) {
                   ) : null}
                   {a.bio ? <p className="mt-3 text-left leading-relaxed text-muted">{a.bio}</p> : null}
                   <Link
-                    href={`/authors/${a.id}`}
+                    href={authorPath(a)}
                     className="mt-5 inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:border-accent hover:text-accent"
                   >
                     More from {a.name} <span aria-hidden>→</span>
@@ -509,28 +521,50 @@ function SeriesTag({ series }: { series: BookSeries }) {
  * the note about our commission has to stay beside them (FTC and Bookshop.org rules).
  * The Amazon sentence is theirs, word for word: their agreement doesn't allow rewording it.
  */
-function BuyLinks({ workId, title, author, isbn }: { workId: string; title: string; author?: string; isbn: string | null }) {
+function BuyLinks({
+  workId,
+  title,
+  author,
+  isbn,
+  coming,
+  fromAuthors,
+}: {
+  workId: string;
+  title: string;
+  author?: string;
+  isbn: string | null;
+  coming: boolean;
+  fromAuthors: ReturnType<typeof linksFromAuthors>;
+}) {
   const stores = [
     { name: "Bookshop.org", store: "bookshop.org", href: bookshopUrl({ title, author, isbn }), opens: isbn ? "book" : "search" },
     { name: "Amazon", store: "amazon", href: amazonUrl(title, author), opens: "search" },
   ];
   return (
     <div className="mt-7 text-center">
+      {/* The author's own shops. Nothing in it for us, so they sit apart from the note about commission. */}
+      {fromAuthors.length ? (
+        <div className="mb-5 rounded-2xl border border-border bg-surface px-5 py-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted">From the author</p>
+          <ul className="mt-1 flex flex-wrap justify-center gap-x-5">
+            {fromAuthors.map((l) => (
+              <li key={`${l.author} ${l.url}`}>
+                <ShopLink workId={workId} store="author" opens="book" href={l.url} rel="nofollow ugc noopener noreferrer">
+                  {l.label}
+                </ShopLink>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       <p>
-        Buy it on{" "}
+        {coming ? "Look for it on" : "Buy it on"}{" "}
         {stores.map((s, i) => (
           <span key={s.store}>
             {i > 0 ? " or " : null}
-            <a
-              href={s.href}
-              target="_blank"
-              rel="sponsored noopener"
-              className="inline-block py-1 font-semibold underline decoration-border underline-offset-4 transition hover:text-accent hover:decoration-accent"
-              {...track(AnalyticsEvent.BuyLinkClicked, { work_id: workId, store: s.store, opens: s.opens })}
-            >
-              {s.name} <span aria-hidden>↗</span>
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>
+            <ShopLink workId={workId} store={s.store} opens={s.opens} href={s.href} rel="sponsored noopener">
+              {s.name}
+            </ShopLink>
           </span>
         ))}
       </p>
@@ -559,7 +593,7 @@ function CatalogueCard({
     ["Author", catalogueName(authorNames)],
     ["Title", book.title],
     ["Series", series ? seriesEntry(series) : null],
-    ["First printed", book.first_published_year?.toString()],
+    book.coming ? ["Coming", formatDay(book.release_date!)] : ["First printed", book.first_published_year?.toString()],
     ["Language", book.original_language ? languageNames.of(book.original_language) : null],
     ["Pages", main?.page_count ? String(main.page_count) : null],
     ["ISBN", main?.isbn_13],

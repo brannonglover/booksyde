@@ -32,6 +32,7 @@ import { Grid } from '@/components/grid';
 import { Garland, HollySprig } from '@/components/holly';
 import { LeafStrip } from '@/components/leaves';
 import { NewsSection } from '@/components/news';
+import { NoticeBell } from '@/components/notice-bell';
 import { Ornament, SectionHeading } from '@/components/page-chrome';
 import { SeasonPicksSection } from '@/components/season-picks';
 import { ShareYear } from '@/components/share-year';
@@ -519,6 +520,7 @@ export default function HomeScreen() {
         <View style={[styles.masthead, { borderBottomColor: theme.border, paddingLeft: spacing[4] + WindowControlsInset }]}>
           <Wordmark />
           <View style={styles.mastheadActions}>
+            {profile ? <NoticeBell /> : null}
             {profile ? (
               <Link href={{ pathname: '/u/[username]', params: { username: profile.username } }} asChild>
                 <Pressable

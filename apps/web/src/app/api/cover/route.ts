@@ -9,7 +9,7 @@ import { trustedCoverUrl } from "@/lib/cover-hosts";
  * reader for everyone. (The website uses next/image for the same job; this
  * avoids its monthly image limit and does no resizing.)
  *
- * Only the cover hosts next.config.ts already trusts are fetched, so this
+ * Only the cover hosts next.config.ts already trusts, and our own cover storage, are fetched, so this
  * can't be used to relay arbitrary URLs.
  */
 

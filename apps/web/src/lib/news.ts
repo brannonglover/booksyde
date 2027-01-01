@@ -26,7 +26,8 @@ import { type Adaptation, getAdaptations, getPrizeNews, type PrizeNews, type Wik
  *   their shelves, from Google Books and Open Library (see releases.ts), added
  *   to the catalogue as they're found; or, without a Google key, stories alone
  *   from Open Library (just the year). news_feed() shows each one only to the
- *   readers who shelve that author.
+ *   readers who shelve or follow that author. Books with a release date in the
+ *   catalogue (an author's own, or one whose date moved) are kept in step too.
  * - Buzz stories: the books Booksyde readers are picking up, finishing,
  *   reviewing and talking about in clubs this week, once there's a crowd.
  * - Headline stories: articles about the authors readers shelve, from
@@ -253,6 +254,8 @@ async function refreshCharts(db: BooksydeClient) {
 /* ───────────── New releases ───────────── */
 
 type WatchedAuthor = Database["public"]["Functions"]["watched_authors"]["Returns"][number];
+/** What a story says of an author. */
+type Named = Pick<WatchedAuthor, "author_id" | "name">;
 
 type Release = {
   title: string;
@@ -308,7 +311,7 @@ const dateLabel = (iso: string, thisYear: number) =>
     timeZone: "UTC",
   });
 
-function releaseRow(author: WatchedAuthor, r: Release & { workId: string | null }, source: string, now: number): NewsInsert {
+function releaseRow(author: Named, r: Release & { workId: string | null }, source: string, now: number, expected = false): NewsInsert {
   const thisYear = new Date(now).getUTCFullYear();
   const at = r.date ? new Date(`${r.date}T12:00:00Z`).getTime() : null;
   const upcoming = at ? at > now : r.year > thisYear;
@@ -316,7 +319,7 @@ function releaseRow(author: WatchedAuthor, r: Release & { workId: string | null 
     kind: "release",
     key: `release:${author.author_id}:${titleKey(r.title)}`,
     label: upcoming ? "Coming soon" : "Out now",
-    headline: r.date ? `${upcoming ? "Coming" : "Out"} ${dateLabel(r.date, thisYear)}` : upcoming ? `Coming in ${r.year}` : `New in ${r.year}`,
+    headline: r.date ? `${upcoming ? (expected ? "Expected" : "Coming") : "Out"} ${dateLabel(r.date, thisYear)}` : upcoming ? `Coming in ${r.year}` : `New in ${r.year}`,
     title: r.title,
     author_name: author.name,
     author_id: author.author_id,
@@ -388,7 +391,78 @@ async function addReleases(db: BooksydeClient, authors: WatchedAuthor[], googleK
   return { rows, checked };
 }
 
-/** "Coming Mar 2" becomes "Out Mar 2" on the day: a book we hold isn't looked up again, so its story needs turning over here. */
+/**
+ * Keeps release stories in step with the catalogue's own dates: a book due (or
+ * just out) that has no story gets one, and a story whose book's date has moved
+ * says the new one. One story per book, however many authors it has:
+ * news_feed() shows it to followers of any of them.
+ */
+async function storiesFromCatalogue(db: BooksydeClient, now: number, workId?: string) {
+  const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  const [first, last] = [day(now - BEHIND_DAYS * DAY), day(now + AHEAD_DAYS * DAY)];
+  const fields = "id, title, cover_url, release_date, release_confirmed, work_contributors ( role, position, authors ( id, name ) )";
+  const dated = db.from("works").select(fields).order("release_date").limit(200);
+  const { data: due, error } = await (workId ? dated.eq("id", workId) : dated.gte("release_date", first).lte("release_date", last));
+  if (error) throw error;
+
+  // Stories already told: about those books, and any still running whose book may have moved out of range.
+  const stories = "id, work_id, headline, happens_at, works ( id, title, cover_url, release_date, release_confirmed )";
+  const told = db.from("news_items").select(stories).eq("kind", "release");
+  const ids = (due ?? []).map((w) => w.id);
+  const [about, running] = await Promise.all([
+    ids.length ? told.in("work_id", ids) : { data: [], error: null },
+    workId
+      ? { data: [], error: null }
+      : db.from("news_items").select(stories).eq("kind", "release").gt("expires_at", new Date(now).toISOString()).not("work_id", "is", null),
+  ]);
+  if (about.error) throw about.error;
+  if (running.error) throw running.error;
+
+  const known = new Map([...(about.data ?? []), ...(running.data ?? [])].map((s) => [s.id, s]));
+  for (const s of known.values()) {
+    const date = s.works?.release_date;
+    if (!s.works || !date) continue;
+    const expected = !s.works.release_confirmed;
+    // Just the wording and timing: the story keeps its key, author and source.
+    const { label, headline, happens_at, expires_at, weight } = releaseRow(
+      { author_id: "", name: "" },
+      { title: s.works.title, isbn13: null, coverUrl: s.works.cover_url, date, year: Number(date.slice(0, 4)), workId: s.works.id },
+      "",
+      now,
+      expected,
+    );
+    if (s.happens_at?.slice(0, 10) === date && s.headline === headline) continue;
+    const inRange = date >= first && date <= last;
+    const { error: moveError } = await db
+      .from("news_items")
+      .update({ label, headline, happens_at, weight, expires_at: inRange ? expires_at : new Date(now).toISOString() })
+      .eq("id", s.id);
+    if (moveError) throw moveError;
+  }
+
+  const covered = new Set([...known.values()].map((s) => s.work_id));
+  const rows = (due ?? []).flatMap((w) => {
+    const lead = w.work_contributors.filter((c) => c.role === "author").sort((a, b) => a.position - b.position)[0]?.authors;
+    const date = w.release_date;
+    if (!lead || !date || covered.has(w.id) || date < first || date > last) return [];
+    const release = { title: w.title, isbn13: null, coverUrl: w.cover_url, date, year: Number(date.slice(0, 4)), workId: w.id };
+    return [{ ...releaseRow({ author_id: lead.id, name: lead.name }, release, "", now, !w.release_confirmed), source: null }];
+  });
+  if (rows.length) {
+    const unique = [...new Map(rows.map((r) => [r.key, r])).values()];
+    const { error: addError } = await db.from("news_items").upsert(unique, { onConflict: "key" });
+    if (addError) throw addError;
+  }
+  return rows.length;
+}
+
+/** The same for one book, as soon as its date is approved. The daily job catches it if this fails. */
+export async function tellOfRelease(workId: string) {
+  if (!canWriteNews) return;
+  await storiesFromCatalogue(adminClient(), Date.now(), workId).catch((e: unknown) => console.error("News: couldn't tell of", workId, e));
+}
+
+/** "Coming Mar 2" becomes "Out Mar 2" on the day: a book we hold isn't looked up again, so its story needs turning over here. That's news again, so it moves back to the top. */
 async function markReleased(db: BooksydeClient, now: number) {
   const { data, error } = await db
     .from("news_items")
@@ -401,7 +475,7 @@ async function markReleased(db: BooksydeClient, now: number) {
   for (const { id, happens_at } of data ?? []) {
     if (!happens_at) continue;
     const headline = `Out ${dateLabel(happens_at.slice(0, 10), new Date(now).getUTCFullYear())}`;
-    const { error: updateError } = await db.from("news_items").update({ label: "Out now", headline, weight: 70 }).eq("id", id);
+    const { error: updateError } = await db.from("news_items").update({ label: "Out now", headline, weight: 70, published_at: new Date(now).toISOString() }).eq("id", id);
     if (updateError) throw updateError;
   }
 }
@@ -427,6 +501,7 @@ async function refreshReleases(db: BooksydeClient) {
   if (error) throw error;
   const googleKey = process.env.GOOGLE_BOOKS_API_KEY;
   const now = Date.now();
+  await storiesFromCatalogue(db, now);
   await markReleased(db, now);
   const { rows, checked } = googleKey ? await addReleases(db, authors ?? [], googleKey, now) : await openLibraryStories(db, authors ?? [], now);
 

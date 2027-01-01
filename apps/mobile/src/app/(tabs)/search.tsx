@@ -42,6 +42,7 @@ import { Librarian, MoreWays } from '@/components/more-ways';
 import { RequestSlip } from '@/components/request-slip';
 import { SeriesLine } from '@/components/series-line';
 import { ThemedView } from '@/components/themed-view';
+import { VerifiedBadge } from '@/components/verified-badge';
 import { TintWash } from '@/components/tint-wash';
 import { inkOnDark } from '@/constants/inks';
 import { BottomTabInset, DisplayFonts, Fonts, MaxContentWidth, DisplayMaxScale } from '@/constants/theme';
@@ -295,7 +296,10 @@ export default function SearchScreen() {
                   ) : null}
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.authorName, { color: theme.text }]}>{a.name}</Text>
+                  <Text style={[styles.authorName, { color: theme.text }]}>
+                    {a.name}
+                    {a.is_verified ? <VerifiedBadge size={14} /> : null}
+                  </Text>
                   <Text style={{ color: theme.textSecondary, fontSize: 13 }}>
                     {[lifeYears(a.birth_date, a.death_date), `${a.works} ${a.works === 1 ? 'book' : 'books'} on file`]
                       .filter(Boolean)
@@ -650,8 +654,8 @@ function CatalogueCard({ book, onLongPress }: { book: CatalogBook; onLongPress: 
         <TintWash color={tint} />
         <BookCover title={book.title} author={byline} src={book.cover_url} color={book.cover_color} width={96} />
         <View style={styles.cardBody}>
-          {book.first_published_year ? (
-            <Text style={[styles.cardYear, { color: theme.textSecondary }]}>{book.first_published_year}</Text>
+          {book.coming || book.first_published_year ? (
+            <Text style={[styles.cardYear, { color: theme.textSecondary }]}>{book.coming ?? book.first_published_year}</Text>
           ) : null}
           <Text numberOfLines={2} maxFontSizeMultiplier={DisplayMaxScale} style={[styles.cardTitle, { color: theme.text }]}>
             {book.title}

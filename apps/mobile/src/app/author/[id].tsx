@@ -1,11 +1,14 @@
 import {
+  authorPath,
   compactCount,
+  countAuthorView,
   followAuthor,
   formatRating,
   getAuthor,
   getAuthorFollowState,
   getAuthorFollowersCount,
   getAuthorNews,
+  getAuthorUpdates,
   lifeYears,
   unfollowAuthor,
 } from '@booksyde/shared';
@@ -13,11 +16,13 @@ import { palette, radii, spacing } from '@booksyde/theme';
 import { Image } from 'expo-image';
 import { Link, Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 
+import { AuthorUpdateCard } from '@/components/author-update';
 import { BookCover } from '@/components/book-cover';
 import { Grid } from '@/components/grid';
 import { NewsCard } from '@/components/news';
+import { VerifiedBadge } from '@/components/verified-badge';
 import { BottomTabInset, DisplayFonts, DisplayMaxScale, MaxContentWidth } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
@@ -26,11 +31,14 @@ import { useTheme } from '@/hooks/use-theme';
 import { AnalyticsEvent, capture as captureEvent } from '@/lib/analytics';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
+import { webUrl } from '@/lib/web-url';
 
 /*
  * An author's screen, as on the web (apps/web/src/app/authors/[id]): who they
  * are, a Follow button for hearing about their new books and news, what's new
- * from them, and the books of theirs we hold.
+ * from them, and the books of theirs we hold. A verified author's own photo,
+ * words, links and featured book show here; they look after them in Author
+ * Studio, on the website.
  */
 
 type Author = NonNullable<Awaited<ReturnType<typeof getAuthor>>>;
@@ -67,22 +75,49 @@ function AuthorDetail({ author }: { author: Author }) {
   const quick = useQuickShelf();
   const { md } = useBreakpoint();
   const { data: news } = useAsync(supabase ? () => getAuthorNews(supabase!, author.id, 6) : null, [author.id]);
+  const { data: updates } = useAsync(supabase && author.is_verified ? () => getAuthorUpdates(supabase!, author.id, 3) : null, [author.id]);
   const years = lifeYears(author.birth_date, author.death_date);
   const paragraphs = (author.bio ?? '').split(/\n{2,}/).filter(Boolean);
   const n = author.books.length;
   const columns = md ? 5 : 3;
   const now = new Date();
+  const out = author.books.filter((b) => !b.coming);
+  // Adds this visit to the page's daily total.
+  useEffect(() => {
+    if (supabase) void countAuthorView(supabase, author.id);
+  }, [author.id]);
+  const shelf = (books: Author['books']) => (
+    <Grid columns={columns} gap={spacing[3]} rowGap={spacing[5]}>
+      {books.map((b) => (
+        <Link key={b.id} href={{ pathname: '/book/[id]', params: { id: b.id } }} push asChild>
+          <Pressable
+            onLongPress={() => quick.open(b)}
+            delayLongPress={400}
+            accessibilityLabel={b.title}
+            accessibilityHint="Press and hold to put it on a shelf"
+            style={({ pressed }) => (pressed ? { opacity: 0.8 } : undefined)}
+          >
+            {({ pressed }) => <BookTile book={b} author={author.name} pressed={pressed} />}
+          </Pressable>
+        </Link>
+      ))}
+    </Grid>
+  );
 
   return (
     <ScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={styles.scroll}>
       <Stack.Screen options={{ title: '' }} />
       <View style={styles.content}>
+        {author.own?.banner_url ? (
+          <Image source={{ uri: author.own.banner_url }} style={styles.banner} contentFit="cover" transition={150} accessible={false} />
+        ) : null}
         <View style={styles.header}>
           <Portrait author={author} />
           <PhotoCredit author={author} />
-          <Text style={[styles.kicker, { color: theme.accent }]}>AUTHOR</Text>
+          <Text style={[styles.kicker, { color: theme.accent }]}>{author.is_founding ? 'FOUNDING AUTHOR' : 'AUTHOR'}</Text>
           <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.name, { color: theme.text }]}>
             {author.name}
+            {author.is_verified ? <VerifiedBadge size={24} /> : null}
           </Text>
           <Text style={{ color: theme.textSecondary, fontSize: 13, textAlign: 'center' }}>
             {[years, `${n} ${n === 1 ? 'book' : 'books'} on Booksyde`].filter(Boolean).join(' · ')}
@@ -91,6 +126,7 @@ function AuthorDetail({ author }: { author: Author }) {
           <Text style={{ color: theme.textSecondary, fontSize: 13, textAlign: 'center' }}>
             Follow to hear about {author.name}’s new books and news.
           </Text>
+          <ShareButton author={author} />
         </View>
 
         {paragraphs.map((p, i) => (
@@ -98,6 +134,26 @@ function AuthorDetail({ author }: { author: Author }) {
             {p}
           </Text>
         ))}
+
+        <AuthorLinks own={author.own} />
+
+        {author.featured ? <FeaturedBook book={author.featured} author={author.name} /> : null}
+
+        {updates?.length ? (
+          <View style={styles.section}>
+            <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.heading, { color: theme.text, borderBottomColor: theme.border }]}>
+              From {author.name}
+            </Text>
+            {updates.slice(0, 2).map((u) => (
+              <AuthorUpdateCard key={u.id} update={u} author={author.name} />
+            ))}
+            {updates.length > 2 ? (
+              <Link href={{ pathname: '/updates/[author]', params: { author: author.id } }} push style={{ color: theme.accent, fontWeight: '700', paddingVertical: spacing[2] }}>
+                All updates →
+              </Link>
+            ) : null}
+          </View>
+        ) : null}
 
         {news && news.length > 0 ? (
           <View style={styles.section}>
@@ -112,33 +168,108 @@ function AuthorDetail({ author }: { author: Author }) {
           </View>
         ) : null}
 
+        {author.upcoming.length ? (
+          <View style={styles.section}>
+            <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.heading, { color: theme.text, borderBottomColor: theme.border }]}>
+              Coming up
+            </Text>
+            {shelf(author.upcoming)}
+          </View>
+        ) : null}
+
         <View style={styles.section}>
           <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.heading, { color: theme.text, borderBottomColor: theme.border }]}>
             Books by {author.name}
           </Text>
-          {n === 0 ? (
-            <Text style={{ color: theme.textSecondary }}>None of their books are on Booksyde yet.</Text>
+          {out.length === 0 ? (
+            <Text style={{ color: theme.textSecondary }}>{n ? 'Nothing out yet, but not long to wait.' : 'None of their books are on Booksyde yet.'}</Text>
           ) : (
-            <Grid columns={columns} gap={spacing[3]} rowGap={spacing[5]}>
-              {author.books.map((b) => (
-                <Link key={b.id} href={{ pathname: '/book/[id]', params: { id: b.id } }} push asChild>
-                  <Pressable
-                    onLongPress={() => quick.open(b)}
-                    delayLongPress={400}
-                    accessibilityLabel={b.title}
-                    accessibilityHint="Press and hold to put it on a shelf"
-                    style={({ pressed }) => (pressed ? { opacity: 0.8 } : undefined)}
-                  >
-                    {({ pressed }) => <BookTile book={b} author={author.name} pressed={pressed} />}
-                  </Pressable>
-                </Link>
-              ))}
-            </Grid>
+            shelf(out)
           )}
         </View>
+
+        {!author.is_verified && !author.death_date ? (
+          <Pressable
+            accessibilityRole="link"
+            accessibilityHint="Opens the Booksyde website"
+            onPress={() => Linking.openURL(`${webUrl}/studio/claim?author=${author.id}`).catch(() => {})}
+            style={styles.claim}
+          >
+            <Text style={{ color: theme.textSecondary, fontSize: 14, textAlign: 'center' }}>
+              Are you {author.name}? <Text style={{ color: theme.accent, fontWeight: '700' }}>Claim this page ↗</Text>
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
       {quick.sheet}
     </ScrollView>
+  );
+}
+
+function ShareButton({ author }: { author: Author }) {
+  const theme = useTheme();
+  const onPress = async () => {
+    const url = `${webUrl}${authorPath(author)}`;
+    // iOS shares the link itself; Android only takes a message.
+    const result = await Share.share(Platform.OS === 'ios' ? { url } : { message: `${author.name} on Booksyde: ${url}` }).catch(() => null);
+    if (result?.action === Share.sharedAction) {
+      captureEvent(AnalyticsEvent.AuthorProfileShared, { author_id: author.id, method: 'share', location: 'author' });
+    }
+  };
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={6} style={({ pressed }) => [styles.pill, { borderColor: pressed ? theme.accent : theme.border }]}>
+      <Text style={{ color: theme.text, fontWeight: '700', fontSize: 14 }}>Share</Text>
+    </Pressable>
+  );
+}
+
+/** Where else to find them, as they've told us. */
+function AuthorLinks({ own }: { own: Author['own'] }) {
+  const theme = useTheme();
+  const links = [
+    ...(own?.website_url ? [{ key: 'website', label: 'Website', url: own.website_url }] : []),
+    ...(own?.newsletter_url ? [{ key: 'newsletter', label: 'Newsletter', url: own.newsletter_url }] : []),
+    ...(own?.socials ?? []),
+  ];
+  if (!links.length) return null;
+  return (
+    <View style={styles.links}>
+      {links.map((l) => (
+        <Pressable
+          key={l.key}
+          accessibilityRole="link"
+          accessibilityHint="Opens in your browser"
+          onPress={() => Linking.openURL(l.url).catch(() => {})}
+          style={({ pressed }) => [styles.pill, { borderColor: pressed ? theme.accent : theme.border }]}
+        >
+          <Text style={{ color: theme.text, fontWeight: '700', fontSize: 14 }}>{l.label} ↗</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/** The one book the author wants readers to start with. (Style flattened: Link's asChild drops array and function styles.) */
+function FeaturedBook({ book, author }: { book: Author['books'][number]; author: string }) {
+  const theme = useTheme();
+  return (
+    <Link href={{ pathname: '/book/[id]', params: { id: book.id } }} push asChild>
+      <Pressable
+        accessibilityLabel={`Start here: ${book.title}`}
+        style={StyleSheet.flatten([styles.featured, { backgroundColor: theme.backgroundElement, borderColor: theme.border }])}
+      >
+        <BookCover title={book.title} author={author} src={book.cover_url} color={book.cover_color} width={96} />
+        <View style={{ flex: 1, gap: spacing[1] }}>
+          <Text style={[styles.kicker, { color: theme.accent, textAlign: 'left' }]}>START HERE</Text>
+          <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.featuredTitle, { color: theme.text }]}>
+            {book.title}
+          </Text>
+          {book.coming || book.first_published_year ? (
+            <Text style={{ color: theme.textSecondary, fontSize: 13 }}>{book.coming ?? book.first_published_year}</Text>
+          ) : null}
+        </View>
+      </Pressable>
+    </Link>
   );
 }
 
@@ -158,7 +289,7 @@ function BookTile({ book, author, pressed }: { book: Author['books'][number]; au
         {book.title}
       </Text>
       <Text style={{ color: theme.textSecondary, fontSize: 12 }}>
-        {[book.first_published_year, book.ratings_count > 0 ? `★ ${formatRating(Number(book.avg_rating))}` : null]
+        {[book.coming ?? book.first_published_year, book.ratings_count > 0 ? `★ ${formatRating(Number(book.avg_rating))}` : null]
           .filter(Boolean)
           .join(' · ')}
       </Text>
@@ -280,6 +411,7 @@ const styles = StyleSheet.create({
   emptyTitle: { fontFamily: DisplayFonts.regular, fontSize: 26, textAlign: 'center' },
   scroll: { paddingBottom: BottomTabInset + spacing[8] },
   content: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: spacing[4], paddingTop: spacing[4], gap: spacing[5] },
+  banner: { width: '100%', aspectRatio: 5 / 2, borderRadius: radii.lg },
   header: { alignItems: 'center', gap: spacing[2] },
   portrait: {
     width: 136,
@@ -297,6 +429,11 @@ const styles = StyleSheet.create({
   name: { fontFamily: DisplayFonts.regular, fontSize: 40, lineHeight: 44, textAlign: 'center' },
   followWrap: { alignItems: 'center', gap: spacing[2], marginTop: spacing[3] },
   followButton: { borderRadius: radii.pill, paddingHorizontal: spacing[6], paddingVertical: spacing[3], minWidth: 200, alignItems: 'center' },
+  pill: { minHeight: 40, justifyContent: 'center', borderRadius: radii.pill, borderWidth: 1, paddingHorizontal: spacing[4] },
+  links: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
+  featured: { flexDirection: 'row', alignItems: 'center', gap: spacing[4], borderRadius: radii.lg, borderWidth: 1, padding: spacing[4] },
+  featuredTitle: { fontFamily: DisplayFonts.regular, fontSize: 26, lineHeight: 30 },
+  claim: { minHeight: 44, justifyContent: 'center' },
   bio: { fontSize: 17, lineHeight: 26 },
   section: { gap: spacing[4], marginTop: spacing[3] },
   heading: { fontFamily: DisplayFonts.regular, fontSize: 30, lineHeight: 34, paddingBottom: spacing[3], borderBottomWidth: StyleSheet.hairlineWidth },

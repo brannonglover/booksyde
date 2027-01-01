@@ -240,9 +240,12 @@ export async function upsertReview(client: BooksydeClient, input: ReviewInput) {
     )
     .select()
     .single();
-  if (error) throw error;
+  if (error) throw error.message === "own_book" ? new Error(OWN_BOOK) : error;
   return data;
 }
+
+/** Shown when an author rates a book of theirs (see the author_books migration). */
+export const OWN_BOOK = "This is your book, so the rating is up to other readers.";
 
 /** The signed-in reader's own review of a work (stars and/or note); null if none, or signed out. */
 export async function getMyReview(client: BooksydeClient, workId: string) {

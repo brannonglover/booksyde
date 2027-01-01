@@ -1,4 +1,4 @@
-import { getMyProfile } from "@booksyde/shared";
+import { countUnreadNotices, getMyProfile } from "@booksyde/shared";
 import { christmas, newYear, thanksgiving } from "@booksyde/theme";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -9,6 +9,7 @@ import { Garland, HollySprig } from "@/components/holly";
 import { LeafStrip, MapleLeaf } from "@/components/leaves";
 import { IdentifyReader } from "@/components/analytics";
 import { AnalyticsEvent, track } from "@/lib/analytics";
+import { NoticeBell } from "@/components/notice-bell";
 import { SiteMenu } from "@/components/site-menu";
 import { ThemePicker } from "@/components/theme-toggle";
 import { Wordmark } from "@/components/wordmark";
@@ -30,6 +31,11 @@ async function AccountArea() {
       .catch(() => ({ data: null }));
     const email =
       typeof data?.claims.email === "string" ? data.claims.email : undefined;
+    // Their own row only: admins could count everyone's.
+    const [{ count: managed }, unread] = await Promise.all([
+      supabase.from("author_managers").select("author_id", { count: "exact", head: true }).eq("user_id", profile.id),
+      countUnreadNotices(supabase),
+    ]);
     return (
       <>
         <IdentifyReader
@@ -37,7 +43,8 @@ async function AccountArea() {
           username={profile.username}
           email={email}
         />
-        <AccountMenu profile={profile} />
+        <NoticeBell key={unread} unread={unread} />
+        <AccountMenu profile={profile} isAuthor={Boolean(managed)} adminHref={profile.role === "admin" ? "/admin" : profile.role === "librarian" ? "/admin/books" : null} />
       </>
     );
   }
@@ -169,7 +176,10 @@ export function SiteFooter() {
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <nav aria-label="Help" className="flex gap-4">
+          <nav aria-label="Help" className="flex flex-wrap gap-x-4 gap-y-2">
+            <Link href="/authors" className="hover:text-text">
+              For authors
+            </Link>
             <Link href="/support" className="hover:text-text">
               Help &amp; support
             </Link>
