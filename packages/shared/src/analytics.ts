@@ -37,6 +37,10 @@ export const AnalyticsEvent = {
   GuestShelfSaved: "guest_shelf_saved",
   /** Following a reader (a request, for a private profile). */
   ReaderFollowed: "reader_followed",
+  /** A line in the home page's "What your friends are reading" (`target`: "book" or "reader"). */
+  FriendReadClicked: "friend_read_clicked",
+  /** The "find readers" box shown there when it's empty (`target`: "search", "clubs", or "suggestion" for opening a suggested reader's profile). */
+  FindReadersUsed: "find_readers_used",
   /** Following an author, to hear about their new books and news. */
   AuthorFollowed: "author_followed",
   AuthorUnfollowed: "author_unfollowed",

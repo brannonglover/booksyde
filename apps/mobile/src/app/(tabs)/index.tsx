@@ -26,6 +26,7 @@ import { BookCover } from '@/components/book-cover';
 import { BookObject } from '@/components/book-object';
 import { ContinueReading } from '@/components/continue-reading';
 import { FireworksStrip } from '@/components/fireworks';
+import { FriendsReadingSection } from '@/components/friends-reading';
 import { Grid } from '@/components/grid';
 import { Garland, HollySprig } from '@/components/holly';
 import { LeafStrip } from '@/components/leaves';
@@ -612,21 +613,27 @@ export default function HomeScreen() {
             </Text>
           </View>
 
-          <SectionHeading numeral={nightstand ? 'IV' : 'III'}>A few things you’ll love</SectionHeading>
-          {/* Hairline rules between the cards: the border colour shows through a 1pt gap. */}
-          <Grid columns={md ? features.length : 1} gap={1} style={[styles.features, { borderColor: theme.border, backgroundColor: theme.border }]}>
-            {features.map((f) => (
-              <View key={f.title} style={[styles.feature, { backgroundColor: theme.backgroundElement }, md && styles.featureCell]}>
-                <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.featureNumeral, { color: theme.highlight }]}>{f.numeral}.</Text>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.featureTitle, { color: theme.text }]}>{f.title}</Text>
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {f.body}
-                  </ThemedText>
-                </View>
-              </View>
-            ))}
-          </Grid>
+          {/* What friends are reading; signed out, what Booksyde offers instead. */}
+          {session ? <FriendsReadingSection userId={session.user.id} numeral={nightstand ? 'IV' : 'III'} /> : null}
+          {session || sessionLoading ? null : (
+            <>
+              <SectionHeading numeral={nightstand ? 'IV' : 'III'}>A few things you’ll love</SectionHeading>
+              {/* Hairline rules between the cards: the border colour shows through a 1pt gap. */}
+              <Grid columns={md ? features.length : 1} gap={1} style={[styles.features, { borderColor: theme.border, backgroundColor: theme.border }]}>
+                {features.map((f) => (
+                  <View key={f.title} style={[styles.feature, { backgroundColor: theme.backgroundElement }, md && styles.featureCell]}>
+                    <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.featureNumeral, { color: theme.highlight }]}>{f.numeral}.</Text>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.featureTitle, { color: theme.text }]}>{f.title}</Text>
+                      <ThemedText type="small" themeColor="textSecondary">
+                        {f.body}
+                      </ThemedText>
+                    </View>
+                  </View>
+                ))}
+              </Grid>
+            </>
+          )}
 
           <View style={[styles.colophon, { borderTopColor: theme.border }, isChristmas && styles.colophonGarlanded]}>
             {isChristmas ? <Garland style={styles.colophonGarland} /> : null}

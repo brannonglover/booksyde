@@ -15,7 +15,18 @@ const labels: Record<Exclude<FollowState, "self" | "signed-out">, { idle: string
 };
 
 /** Follow / Requested / Following, with the follower counts refreshed from the server after each change. */
-export function FollowButton({ userId, initial, isPrivate }: { userId: string; initial: FollowState; isPrivate: boolean }) {
+export function FollowButton({
+  userId,
+  initial,
+  isPrivate,
+  compactFor,
+}: {
+  userId: string;
+  initial: FollowState;
+  isPrivate: boolean;
+  /** The reader's name: draws the small button for a list of readers, and says whom it follows. */
+  compactFor?: string;
+}) {
   const [state, setState] = useState(initial);
   const [hovered, setHovered] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -40,7 +51,7 @@ export function FollowButton({ userId, initial, isPrivate }: { userId: string; i
       try {
         if (state === "none") {
           await follow(client, userId);
-          captureEvent(AnalyticsEvent.ReaderFollowed, { requested: isPrivate });
+          captureEvent(AnalyticsEvent.ReaderFollowed, { requested: isPrivate, location: compactFor ? "home" : "profile" });
           setState(isPrivate ? "pending" : "following");
         } else {
           await unfollow(client, userId);
@@ -54,18 +65,20 @@ export function FollowButton({ userId, initial, isPrivate }: { userId: string; i
 
   const label = labels[state];
   const active = state !== "none";
+  const text = hovered && label.hover ? label.hover : state === "none" && isPrivate ? "Request to follow" : label.idle;
   return (
     <button
       type="button"
+      aria-label={compactFor ? `${text} ${compactFor}` : undefined}
       onClick={toggle}
       disabled={pending}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className={`min-w-36 rounded-full px-6 py-2.5 font-semibold transition disabled:opacity-60 ${
+      className={`rounded-full font-semibold ${compactFor ? "shrink-0 px-4 py-1.5 text-sm" : "min-w-36 px-6 py-2.5"} transition disabled:opacity-60 ${
         active ? "border border-border bg-surface text-text hover:border-accent hover:text-accent" : "bg-primary text-primary-text hover:opacity-90"
       }`}
     >
-      {hovered && label.hover ? label.hover : state === "none" && isPrivate ? "Request to follow" : label.idle}
+      {text}
     </button>
   );
 }
