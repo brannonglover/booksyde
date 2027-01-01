@@ -456,6 +456,10 @@ export default function HomeScreen() {
       <ScrollView
         contentContainerStyle={{ paddingTop: Platform.OS === 'web' ? WebTabBarHeight : insets.top, paddingBottom: insets.bottom + BottomTabInset + spacing[7] }}
         showsVerticalScrollIndicator={false}
+        // For the reader search near the bottom: its button works on the first tap, and the keyboard doesn't cover it.
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
       >
         {/* December: a thin green-and-gilt ribbon above the masthead, like the ribbon on a gift (as on the web). */}
         {season === 'thanksgiving' ? (

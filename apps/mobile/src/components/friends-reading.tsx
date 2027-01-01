@@ -12,7 +12,7 @@ import {
 import { radii, spacing } from '@booksyde/theme';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { BookCover } from '@/components/book-cover';
@@ -154,6 +154,7 @@ function SuggestedReader({ suggestion, onFollowed }: { suggestion: ReaderSuggest
     <View style={styles.suggestion}>
       <Pressable
         onPress={() => {
+          Keyboard.dismiss();
           capture(AnalyticsEvent.FindReadersUsed, { target: 'suggestion' });
           router.push({ pathname: '/u/[username]', params: { username: reader.username } });
         }}
@@ -208,6 +209,8 @@ function FindReaders({
 
   function search() {
     if (!ready) return;
+    // Or the box keeps its focus, and the keyboard is back up when they return to Home.
+    Keyboard.dismiss();
     capture(AnalyticsEvent.FindReadersUsed, { target: 'search' });
     router.push({ pathname: '/search', params: { q: q.trim() } });
   }
@@ -252,6 +255,7 @@ function FindReaders({
         </Pressable>
         <Pressable
           onPress={() => {
+            Keyboard.dismiss();
             capture(AnalyticsEvent.FindReadersUsed, { target: 'clubs' });
             router.push('/clubs');
           }}
