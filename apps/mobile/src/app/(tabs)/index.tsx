@@ -15,10 +15,9 @@ import {
   yearTalkingPoints,
 } from '@booksyde/shared';
 import { coverUrl, seasonCopy, genreColor, newYear, palette, radii, spacing } from '@booksyde/theme';
-import { Link } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
@@ -37,6 +36,7 @@ import { Ornament, SectionHeading } from '@/components/page-chrome';
 import { SeasonPicksSection } from '@/components/season-picks';
 import { ShareYear } from '@/components/share-year';
 import { Stars } from '@/components/stars';
+import { Link, Text } from '@/components/text';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Wordmark } from '@/components/wordmark';

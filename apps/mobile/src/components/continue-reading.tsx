@@ -1,6 +1,6 @@
 import { type DeskBook, finishReading, getMyReadingDesk, setReadingPage } from '@booksyde/shared';
 import { radii, spacing } from '@booksyde/theme';
-import { Link, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { type ReactNode, useCallback, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -9,8 +9,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -18,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/book-cover';
 import { Pill } from '@/components/page-chrome';
+import { Link, Text, TextInput } from '@/components/text';
 import { ChromeMaxScale, DisplayFonts, DisplayMaxScale } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';

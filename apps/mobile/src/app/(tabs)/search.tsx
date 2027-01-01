@@ -29,10 +29,10 @@ import {
 } from '@booksyde/shared';
 import { genreColor, mixHex, palette, radii, spacing } from '@booksyde/theme';
 import { Image } from 'expo-image';
-import { Link, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
@@ -41,6 +41,7 @@ import { CoverFan } from '@/components/cover-fan';
 import { Librarian, MoreWays } from '@/components/more-ways';
 import { RequestSlip } from '@/components/request-slip';
 import { SeriesLine } from '@/components/series-line';
+import { Link, Text, TextInput } from '@/components/text';
 import { ThemedView } from '@/components/themed-view';
 import { VerifiedBadge } from '@/components/verified-badge';
 import { TintWash } from '@/components/tint-wash';
@@ -275,7 +276,7 @@ export default function SearchScreen() {
                 style={({ pressed }) => [styles.authorRow, pressed && { opacity: 0.7 }]}
               >
                 <View style={[styles.authorBadge, { borderColor: palette.gilt, backgroundColor: theme.backgroundElement }]}>
-                  <Text style={[styles.authorInitials, { color: theme.text }]}>
+                  <Text maxFontSizeMultiplier={DisplayMaxScale} style={[styles.authorInitials, { color: theme.text }]}>
                     {a.name
                       .split(/\s+/)
                       .map((p) => p[0])

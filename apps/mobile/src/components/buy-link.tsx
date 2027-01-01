@@ -1,7 +1,8 @@
 import { bookshopUrl, countBuyClick, type linksFromAuthors } from '@booksyde/shared';
 import { radii, spacing } from '@booksyde/theme';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/text';
 import { useTheme } from '@/hooks/use-theme';
 import { AnalyticsEvent, capture } from '@/lib/analytics';
 import { supabase } from '@/lib/supabase';

@@ -1,7 +1,7 @@
 import { burstArt, GREETING_STORAGE_KEY, type GreetingBurst, greetingYear, newYearGreeting as show, previewGreetingYear } from '@booksyde/theme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, AppState, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, AppState, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
   Extrapolation,
@@ -16,6 +16,7 @@ import Animated, {
 import Svg, { Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { Text } from '@/components/text';
 import { Wordmark } from '@/components/wordmark';
 import { DisplayFonts, DisplayMaxScale } from '@/constants/theme';
 

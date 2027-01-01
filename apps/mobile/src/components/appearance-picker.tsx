@@ -2,8 +2,9 @@ import type { ThemePreference } from '@booksyde/theme';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, Text, View, type ColorValue } from 'react-native';
+import { Pressable, StyleSheet, View, type ColorValue } from 'react-native';
 
+import { Text } from '@/components/text';
 import { useTheme } from '@/hooks/use-theme';
 import { setThemePreference, useThemePreference } from '@/lib/appearance';
 

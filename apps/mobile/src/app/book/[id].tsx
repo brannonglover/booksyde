@@ -16,10 +16,10 @@ import {
 } from '@booksyde/shared';
 import { genreColor, mixHex, palette, radii, spacing } from '@booksyde/theme';
 import { Image } from 'expo-image';
-import { Link, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { BookCover } from '@/components/book-cover';
@@ -28,6 +28,7 @@ import { DropCapParagraph } from '@/components/drop-cap-paragraph';
 import { MoodVote } from '@/components/mood-vote';
 import { VerifiedBadge } from '@/components/verified-badge';
 import { Stars } from '@/components/stars';
+import { Link, Text } from '@/components/text';
 import { BottomTabInset, DisplayFonts, Fonts, MaxContentWidth, DisplayMaxScale } from '@/constants/theme';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useColorScheme } from '@/hooks/use-color-scheme';

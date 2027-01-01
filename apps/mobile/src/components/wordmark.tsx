@@ -1,4 +1,4 @@
-import { Platform, Text, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { christmas, thanksgiving } from '@booksyde/theme';
@@ -6,6 +6,7 @@ import { christmas, thanksgiving } from '@booksyde/theme';
 import { FireworkBurst } from '@/components/fireworks';
 import { HollySprig } from '@/components/holly';
 import { MapleLeaf } from '@/components/leaves';
+import { Text } from '@/components/text';
 import { DisplayFonts } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useSeason } from '@/hooks/use-season';

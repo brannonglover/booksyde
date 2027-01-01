@@ -3,10 +3,11 @@ import { radii, spacing } from '@booksyde/theme';
 import { File, Paths } from 'expo-file-system';
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { ActivityIndicator, Modal, Platform, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Modal, Platform, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { notify, Pill } from '@/components/page-chrome';
+import { Text } from '@/components/text';
 import { DisplayFonts, DisplayMaxScale } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { AnalyticsEvent, capture as captureEvent } from '@/lib/analytics';

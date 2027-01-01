@@ -1,12 +1,13 @@
 import { comingLabel, type FollowedAuthor, getFollowedAuthors, getFollowedUpcoming, getMyReminders, type Reminder, unfollowAuthor } from '@booksyde/shared';
 import { palette, radii, spacing } from '@booksyde/theme';
 import { Image } from 'expo-image';
-import { Link, useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { BookCover } from '@/components/book-cover';
 import { ReminderButton } from '@/components/reminder-button';
+import { Link, Text } from '@/components/text';
 import { VerifiedBadge } from '@/components/verified-badge';
 import { BottomTabInset, DisplayFonts, DisplayMaxScale, MaxContentWidth } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';

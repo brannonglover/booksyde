@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { type StyleProp, Text, type TextStyle, View } from 'react-native';
+import { type StyleProp, type TextStyle, View } from 'react-native';
 
+import { Text } from '@/components/text';
 import { DisplayFonts, DisplayMaxScale } from '@/constants/theme';
 
 // How many lines of the paragraph sit beside the big first letter.

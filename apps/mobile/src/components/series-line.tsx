@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/text';
 import { useTheme } from '@/hooks/use-theme';
 
 /** "Book 3 of Red Rising" on a result card, so a sequel never passes for a first book. */

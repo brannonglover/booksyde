@@ -2,8 +2,9 @@ import { deleteMyReview, getMyReview, OWN_BOOK, upsertReview } from '@booksyde/s
 import type { ReadingStatus } from '@booksyde/types';
 import { radii, spacing } from '@booksyde/theme';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
+import { Text, TextInput } from '@/components/text';
 import { useTheme } from '@/hooks/use-theme';
 import { AnalyticsEvent, capture } from '@/lib/analytics';
 import { supabase } from '@/lib/supabase';
@@ -119,10 +120,10 @@ export function YourReview({
                 hitSlop={4}
                 style={({ pressed }) => [styles.star, { opacity: busy ? 0.6 : pressed ? 0.7 : 1 }]}
               >
-                <Text style={[styles.starGlyph, { color: theme.border }]}>★</Text>
+                <Text allowFontScaling={false} style={[styles.starGlyph, { color: theme.border }]}>★</Text>
                 {fill !== 'empty' ? (
                   <View style={[styles.starFill, fill === 'half' && { width: '50%' }]}>
-                    <Text style={[styles.starGlyph, { color: theme.highlight }]}>★</Text>
+                    <Text allowFontScaling={false} style={[styles.starGlyph, { color: theme.highlight }]}>★</Text>
                   </View>
                 ) : null}
               </Pressable>

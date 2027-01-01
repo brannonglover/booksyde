@@ -1,10 +1,11 @@
 import { describeNews, getNewsFeed, type NewsItem, newsBook, newsShelfTag, newsStory, newsUpdate } from '@booksyde/shared';
 import { radii, spacing } from '@booksyde/theme';
 import { useRouter } from 'expo-router';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { BookCover } from '@/components/book-cover';
 import { Grid } from '@/components/grid';
+import { Text } from '@/components/text';
 import { ChromeMaxScale, DisplayFonts, DisplayMaxScale } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { useBreakpoint } from '@/hooks/use-breakpoint';

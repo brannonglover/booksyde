@@ -1,7 +1,8 @@
 import { radii, spacing } from '@booksyde/theme';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View, type TextInputProps } from 'react-native';
 
+import { Text, TextInput } from '@/components/text';
 import { DisplayFonts, DisplayMaxScale } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 

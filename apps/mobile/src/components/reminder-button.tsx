@@ -2,8 +2,9 @@ import { getReminder, setReminder } from '@booksyde/shared';
 import { radii, spacing } from '@booksyde/theme';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/text';
 import { useTheme } from '@/hooks/use-theme';
 import { AnalyticsEvent, capture } from '@/lib/analytics';
 import { useSession } from '@/lib/session';

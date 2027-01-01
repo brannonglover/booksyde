@@ -1,9 +1,10 @@
 import { getAuthor, getAuthorUpdates } from '@booksyde/shared';
 import { spacing } from '@booksyde/theme';
-import { Link, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AuthorUpdateCard } from '@/components/author-update';
+import { Link, Text } from '@/components/text';
 import { VerifiedBadge } from '@/components/verified-badge';
 import { BottomTabInset, DisplayFonts, DisplayMaxScale, MaxContentWidth } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';

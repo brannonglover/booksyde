@@ -1,12 +1,13 @@
 import { type OpenLibraryBook, seriesLabel, type WiderStacksBook } from '@booksyde/shared';
 import { mixHex, radii, spacing } from '@booksyde/theme';
-import { Link, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { BookCover } from '@/components/book-cover';
 import { SeriesLine } from '@/components/series-line';
-import { DisplayFonts, DisplayMaxScale } from '@/constants/theme';
+import { Link, Text } from '@/components/text';
+import { DisplayFonts, DisplayMaxScale, LargeTextFrom } from '@/constants/theme';
 import { useQuickShelf } from '@/hooks/use-quick-shelf';
 import { useTheme } from '@/hooks/use-theme';
 import { webUrl } from '@/lib/web-url';
@@ -20,6 +21,7 @@ export function RequestSlip({ book }: { book: OpenLibraryBook & Partial<WiderSta
   const router = useRouter();
   const quick = useQuickShelf();
   const theme = useTheme();
+  const largeText = useWindowDimensions().fontScale >= LargeTextFrom;
   const [state, setState] = useState<'idle' | 'adding' | 'error'>('idle');
   const byline = book.authors.map((a) => a.name).join(', ') || 'Unknown';
 
@@ -119,8 +121,8 @@ export function RequestSlip({ book }: { book: OpenLibraryBook & Partial<WiderSta
           {state === 'error' ? (
             <Text style={{ color: theme.accent, fontSize: 14 }}>The stacks are stuck right now. Try again in a moment.</Text>
           ) : null}
-          <View style={[styles.button, { backgroundColor: theme.primary, opacity: adding ? 0.7 : 1 }]}>
-            <Text style={[styles.buttonText, { color: theme.primaryText }]}>{adding ? 'Adding…' : '+ Add to Booksyde'}</Text>
+          <View style={[styles.button, largeText && styles.buttonRoomy, { backgroundColor: theme.primary, opacity: adding ? 0.7 : 1 }]}>
+            <Text maxFontSizeMultiplier={LargeTextFrom} style={[styles.buttonText, { color: theme.primaryText }]}>{adding ? 'Adding…' : '+ Add to Booksyde'}</Text>
           </View>
         </View>
       </View>
@@ -156,5 +158,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 6,
   },
+  buttonRoomy: { paddingHorizontal: 18, paddingVertical: 11 },
   buttonText: { fontWeight: '600', fontSize: 14 },
 });

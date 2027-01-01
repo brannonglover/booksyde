@@ -13,12 +13,12 @@ import { radii, spacing } from '@booksyde/theme';
 import type { ReadingStatus } from '@booksyde/types';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
-import { Link } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
 import { FormError, PrimaryButton, SecondaryButton } from '@/components/auth-form';
 import { Loading } from '@/components/page-chrome';
+import { Link, Text } from '@/components/text';
 import { DisplayFonts, DisplayMaxScale } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { clearImport, importBatch, loadImport, type Outcomes, type SavedImport, saveImport } from '@/lib/goodreads-import';

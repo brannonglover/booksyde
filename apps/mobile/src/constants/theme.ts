@@ -96,11 +96,19 @@ export const WindowControlsInset =
   Platform.OS === 'ios' && Platform.isPad && parseInt(String(Platform.Version), 10) >= 26 ? 72 : 0;
 
 /**
+ * How far any text may grow with the reader's iOS/Android text size: twice its
+ * normal size. Past that, words break mid-line and buttons lose their shape.
+ * Set for the whole app by `@/components/text`.
+ */
+export const MaxTextScale = 2;
+/**
  * How far display headings may grow with the reader's iOS/Android text size.
- * Body text scales fully; the big serif headings are already large, so they
+ * Body text grows up to MaxTextScale; the big serif headings are already large, so they
  * grow only a little (as iOS's own large titles do). Pass as
  * `maxFontSizeMultiplier` on display Text.
  */
 export const DisplayMaxScale = 1.15;
+/** From this text size up (iOS's largest ordinary one and the accessibility ones), tight layouts switch to a roomier one. */
+export const LargeTextFrom = 1.3;
 /** Small UI chrome in fixed-height bars (tab labels, pill buttons). */
 export const ChromeMaxScale = 1.2;

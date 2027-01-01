@@ -1,10 +1,10 @@
 import type { SeasonPick, SeasonPicks } from '@booksyde/shared';
 import { radii, spacing } from '@booksyde/theme';
-import { Link } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { BookCover } from '@/components/book-cover';
 import { HollySprig } from '@/components/holly';
+import { Link, Text } from '@/components/text';
 import { ChromeMaxScale, DisplayFonts, DisplayMaxScale } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';

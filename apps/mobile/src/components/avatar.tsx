@@ -1,8 +1,9 @@
 import { palette } from '@booksyde/theme';
 import { Image } from 'expo-image';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { DisplayFonts } from '@/constants/theme';
+import { Text } from '@/components/text';
+import { DisplayFonts, DisplayMaxScale } from '@/constants/theme';
 
 /** A reader's photo, or the first letter of their name on their ink. Matches apps/web/src/components/avatar.tsx. */
 export function Avatar({
@@ -29,7 +30,7 @@ export function Avatar({
       {src ? (
         <Image source={{ uri: src }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} cachePolicy="memory-disk" />
       ) : (
-        <Text style={{ color: palette.paper, fontFamily: DisplayFonts.regular, fontSize: size * 0.5 }}>{(name.trim() || '?').charAt(0).toUpperCase()}</Text>
+        <Text maxFontSizeMultiplier={DisplayMaxScale} style={{ color: palette.paper, fontFamily: DisplayFonts.regular, fontSize: size * 0.5 }}>{(name.trim() || '?').charAt(0).toUpperCase()}</Text>
       )}
     </View>
   );
