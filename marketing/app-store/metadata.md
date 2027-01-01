@@ -25,6 +25,7 @@ Hear from the authors you love.
 - Worth waiting for: see books on their way in Discover, and ask us to remind you the day one comes out.
 - Authors you follow: everyone in one list, from your bookplate.
 - From the author: some book pages now link to the author's own shops, for things like signed copies.
+- Report and block: report a review, club post or profile that breaks the rules, and block readers you'd rather not see. They won't be told.
 ```
 
 ## Description (4000 max)

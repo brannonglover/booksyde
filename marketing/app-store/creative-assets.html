@@ -43,20 +43,22 @@
   #search h2 { font-size: 268px; }
   #search .sub { font-size: 70px; margin-top: 64px; }
 
-  /* App captures in slim phone bodies, fanned out to either side. */
-  .phone { position: absolute; padding: 1.7%; border-radius: 11%/5%; background: #101010;
-           box-shadow: 0 60px 140px rgba(5,15,10,.5), inset 0 0 0 5px #2a2a2a; }
-  .phone img { display: block; width: 100%; border-radius: 9.6%/4.4%; }
+  /* App captures in slim phone bodies, fanned out to either side. Everything is a share of
+     the phone's own width (--w): a % padding would be a share of the whole picture's. */
+  .phone { --frame: calc(var(--w) * .026); --corner: calc(var(--w) * .125);
+           position: absolute; width: var(--w); padding: var(--frame); border-radius: calc(var(--corner) + var(--frame)); background: #101010;
+           box-shadow: 0 60px 140px rgba(5,15,10,.5), inset 0 0 0 calc(var(--w) * .005) #4b4b48; }
+  .phone img { display: block; width: 100%; border-radius: var(--corner); }
 
   .guides .words { outline: 6px dashed #ff3b6b; }
 </style>
 </head>
 <body>
   <section class="art" id="header">
-    <div class="phone" style="width:560px; left:-150px; top:470px; transform:rotate(-11deg)"><img src="captures/4.png" alt=""></div>
-    <div class="phone" style="width:640px; left:390px;  top:250px; transform:rotate(-5deg)"><img src="captures/2.png" alt=""></div>
-    <div class="phone" style="width:640px; right:390px; top:250px; transform:rotate(5deg)"><img src="captures/3.png" alt=""></div>
-    <div class="phone" style="width:560px; right:-150px; top:470px; transform:rotate(11deg)"><img src="captures/5.png" alt=""></div>
+    <div class="phone" style="--w:525px; left:-115px; top:470px; transform:rotate(-11deg)"><img src="captures/4.png" alt=""></div>
+    <div class="phone" style="--w:600px; left:430px;  top:250px; transform:rotate(-5deg)"><img src="captures/2.png" alt=""></div>
+    <div class="phone" style="--w:600px; right:430px; top:250px; transform:rotate(5deg)"><img src="captures/3.png" alt=""></div>
+    <div class="phone" style="--w:525px; right:-115px; top:470px; transform:rotate(11deg)"><img src="captures/5.png" alt=""></div>
     <div class="words">
       <div class="mark"><svg viewBox="12 34 76 36"><g fill="none" stroke="#E0B872" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg>Booksyde</div>
       <h2>Find books by<br>how they <em>feel</em>.</h2>
@@ -64,10 +66,10 @@
   </section>
 
   <section class="art" id="search">
-    <div class="phone" style="width:800px; left:-600px; top:900px; transform:rotate(-11deg)"><img src="captures/4.png" alt=""></div>
-    <div class="phone" style="width:920px; left:-90px;  top:560px; transform:rotate(-5deg)"><img src="captures/2.png" alt=""></div>
-    <div class="phone" style="width:920px; right:-90px; top:560px; transform:rotate(5deg)"><img src="captures/3.png" alt=""></div>
-    <div class="phone" style="width:800px; right:-600px; top:900px; transform:rotate(11deg)"><img src="captures/5.png" alt=""></div>
+    <div class="phone" style="--w:755px; left:-555px; top:900px; transform:rotate(-11deg)"><img src="captures/4.png" alt=""></div>
+    <div class="phone" style="--w:870px; left:-40px;  top:560px; transform:rotate(-5deg)"><img src="captures/2.png" alt=""></div>
+    <div class="phone" style="--w:870px; right:-40px; top:560px; transform:rotate(5deg)"><img src="captures/3.png" alt=""></div>
+    <div class="phone" style="--w:755px; right:-555px; top:900px; transform:rotate(11deg)"><img src="captures/5.png" alt=""></div>
     <div class="words">
       <div class="mark"><svg viewBox="12 34 76 36"><g fill="none" stroke="#E0B872" stroke-width="4.6"><circle cx="30.2" cy="52" r="16"/><circle cx="69.8" cy="52" r="16"/><path d="M46.2 49q3.8-5.3 7.6 0" stroke-width="3.8"/></g></svg>Booksyde</div>
       <h2>Find books by<br>how they <em>feel</em>.</h2>
