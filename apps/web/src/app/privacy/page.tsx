@@ -17,9 +17,7 @@ import { SUPPORT_EMAIL } from "@/lib/site";
  *   (name, email and photo only; Google's Limited Use wording is required for its review).
  * - PostHog: website page views, clicks and session recordings (typed text hidden),
  *   and the app's screens and actions; signed-in readers are linked by id and email.
- *   The app also records sessions (apps/mobile/src/lib/analytics.ts): text, readers' photos and their
- *   year-in-books picture are masked; covers and authors' pictures aren't. No switch in the app, and
- *   deleting an account doesn't delete them from PostHog.
+ *   The app doesn't record sessions. Deleting an account doesn't delete website recordings from PostHog.
  *   Honours ?notrack. Also the optional "how did you find Booksyde?" answer.
  * - Meta Pixel + Conversions API: only for visitors who arrived from our Facebook/Instagram
  *   ads (lib/meta.ts): page views, App Store hand-off, sign-up start, and a new account
@@ -143,13 +141,6 @@ export default function PrivacyPage() {
               account and email.
             </li>
             <li>
-              <strong>Recordings of the app.</strong> Newer versions of the app also record how it’s used: what the
-              screen looks like as you go, and where you tap, so we can see where people get stuck. The app’s text,
-              anything you type and readers’ profile photos are hidden. Book covers and authors’ pictures aren’t, so a
-              recording can show which books you looked at. Your camera and microphone are never recorded. If you’re
-              signed in, recordings are linked to your account and email. We never use them for advertising.
-            </li>
-            <li>
               <strong>Searches that find nothing.</strong> If you’re signed in and we don’t have the book you searched
               for, we keep what you typed so we can add it, and may tell you once when it arrives, by email or with a
               note on the app’s home screen.
@@ -253,8 +244,8 @@ export default function PrivacyPage() {
               <strong>Resend</strong> sends our emails.
             </li>
             <li>
-              <strong>PostHog</strong> counts how the website and the app are used, and stores the recordings of
-              website visits and of the app.
+              <strong>PostHog</strong> counts how the website and the app are used, and stores the website visit
+              recordings.
             </li>
             <li>
               <strong>Meta</strong> (Facebook and Instagram), only if you arrived from one of our ads there: we tell it
@@ -299,9 +290,8 @@ export default function PrivacyPage() {
               place.</li>
             <li>Ask us for a copy of your data, or to correct it, by writing to {mail}.</li>
             <li>
-              Ask us to delete recordings linked to your account, by writing to {mail}. Deleting your account doesn’t
-              remove these by itself, so tell us if you’d like them gone too. The app doesn’t have a switch for
-              recordings yet; on the website, see Cookies above.
+              Ask us to delete recordings of your website visits linked to your account, by writing to {mail}. Deleting
+              your account doesn’t remove these by itself, so tell us if you’d like them gone too.
             </li>
             <li>
               Delete your account at any time from <em>Edit your bookplate</em>, in the app or on the website. That
