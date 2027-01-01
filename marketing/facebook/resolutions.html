@@ -1,0 +1,75 @@
+<!doctype html>
+<!--
+  "Reading resolutions we might actually keep": a New Year pick-three for Facebook and TikTok (January 2027).
+  Deliberately unbranded: no logo, name, link or call to download. Readers comment the numbers of their three.
+  Each resolution is a ribboned bookmark. The URL hash picks one:
+    #fb  1080×1350 portrait for Facebook (one image is the whole post)
+    #t1  1080×1920 TikTok hook; #t2 to #t4 three resolutions each; #t5 the question
+  TikTok slides keep clear of the top ~180px, the right ~150px and the bottom ~420px.
+  Render from the repo root with WebKit (no Chrome needed):
+    swiftc -O marketing/facebook/render.swift -o /tmp/render
+    /tmp/render "marketing/facebook/resolutions.html#fb" marketing/facebook/resolutions/resolutions-portrait.png 1080 1350
+    for n in 1 2 3 4 5; do /tmp/render "marketing/facebook/resolutions.html#t$n" marketing/tiktok/resolutions/slide-$n.png 1080 1920; done
+  Copy is in resolutions-post.md, here and in ../tiktok.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,900&family=Figtree:wght@700;800&display=block" rel="stylesheet">
+<style>
+  :root { --navy: #1D2748; --ink: #1B2140; --cream: #FFF6E4; --sun: #FFC94A; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; overflow: hidden; background: var(--navy); font-family: "Figtree", sans-serif; color: var(--ink); }
+  .post { position: relative; width: 1080px; overflow: hidden; background: radial-gradient(900px 700px at 20% 8%, #34437A, transparent 70%), var(--navy); }
+  .fb { height: 1350px; padding: 58px 54px; } .tt { height: 1920px; padding: 205px 154px 0 60px; }
+  h1 { font-family: "Fraunces", serif; font-weight: 900; line-height: 1; letter-spacing: -2.5px; color: var(--cream); }
+  h1 em { font-style: normal; color: var(--sun); }
+  /* A bookmark: rounded card, punched hole, ribbon through it. */
+  .bm { position: relative; border-radius: 22px; box-shadow: 0 16px 34px rgba(0,0,0,.32); font-weight: 800; letter-spacing: -.3px; text-wrap: balance; }
+  .bm b { font-family: "Fraunces", serif; font-weight: 900; line-height: 1; }
+  .hole { position: absolute; border-radius: 50%; background: var(--navy); box-shadow: inset 0 3px 5px rgba(0,0,0,.5); }
+  .rib { position: absolute; background: var(--r); }
+  .rib.tail { clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); }
+  .ask { background: var(--sun); color: var(--ink); font-weight: 800; letter-spacing: -.5px; border-radius: 22px; }
+</style>
+</head>
+<body>
+<script>
+  // [text, card, ribbon]
+  const R = [
+    ["Finally read the book by my bed", "#FF9E80", "#1F6F78"],
+    ["Quit a bad book by page 50. No&nbsp;guilt.", "#FFD978", "#C8402F"],
+    ["Read something older than my grandparents", "#A9DCC3", "#C8402F"],
+    ["Get my book back from that friend", "#F7B7CB", "#2F4BA0"],
+    ["Let someone else choose my next read", "#FFF0D2", "#1F6F78"],
+    ["Reread the one I loved at twelve", "#A8CDF0", "#C8402F"],
+    ["Try the genre I always skip", "#CDBBF0", "#C8402F"],
+    ["Read outside, at least once", "#BFE08F", "#2F4BA0"],
+    ["Finish one before buying two. (Good&nbsp;luck.)", "#FFB95E", "#2F4BA0"],
+  ];
+  const tilt = [-1.2, .8, -.6, 1, -.8, 1.2, -.5, .9, -1];
+  const small = ([t, c, r], i) => `<div class="bm" style="--r:${r};background:${c};height:278px;padding:26px 24px;transform:rotate(${tilt[i]}deg)">
+    <b style="font-size:74px">${i + 1}</b><i class="hole" style="right:30px;top:30px;width:30px;height:30px"></i><i class="rib" style="right:38px;top:-16px;width:14px;height:62px;border-radius:3px"></i>
+    <div style="position:absolute;left:24px;right:20px;top:118px;font-size:33px;line-height:1.16">${t}</div></div>`;
+  const big = (k) => { const [t, c, r] = R[k]; return `<div class="bm" style="--r:${r};background:${c};height:330px;padding:36px 40px;transform:rotate(${tilt[k] * .8}deg);display:flex;gap:34px;align-items:center">
+    <i class="hole" style="right:44px;top:34px;width:42px;height:42px"></i><i class="rib" style="right:55px;top:-18px;width:20px;height:76px;border-radius:4px"></i>
+    <b style="font-size:170px;width:120px;text-align:center">${k + 1}</b><div style="flex:1;padding-right:70px;font-size:54px;line-height:1.12">${t}</div></div>`; };
+  const v = (location.hash || "#fb").slice(1);
+  let html;
+  if (v === "fb") html = `<section class="post fb">
+    <h1 style="font-size:96px">Reading resolutions<br><em>we might keep</em></h1>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:28px 24px;margin-top:48px">${R.map(small).join("")}</div>
+    <div class="ask" style="position:absolute;left:54px;right:54px;bottom:44px;height:92px;display:grid;place-items:center;font-size:42px">Pick three. Comment the numbers.</div></section>`;
+  else if (v === "t1") html = `<section class="post tt">
+    <h1 style="font-size:140px">Reading<br>resolutions<br><em>we might<br>keep</em></h1>
+    <div style="position:relative;height:400px;margin-top:64px">${[[1, 0, 60, -9], [3, 205, 22, -3], [5, 410, 22, 4], [8, 612, 64, 10]].map(([k, x, y, a]) => `<div class="bm" style="--r:${R[k][2]};background:${R[k][1]};position:absolute;left:${x}px;top:${y}px;width:216px;height:330px;transform:rotate(${a}deg)"><i class="hole" style="left:89px;top:30px;width:38px;height:38px"></i><i class="rib" style="left:99px;top:-18px;width:18px;height:68px;border-radius:3px"></i><b style="position:absolute;left:0;right:0;top:120px;text-align:center;font-size:150px">${k + 1}</b></div>`).join("")}</div>
+    <div class="ask" style="display:inline-block;margin-top:44px;padding:24px 44px;font-size:56px">Pick three</div></section>`;
+  else if (v === "t5") html = `<section class="post tt">
+    <h1 style="font-size:158px">Which<br><em>three</em> are<br>yours?</h1>
+    <div style="display:grid;grid-template-columns:repeat(9,1fr);gap:12px;margin-top:80px">${R.map(([, c], i) => `<div class="bm" style="background:${c};height:150px;border-radius:14px;display:grid;place-items:center;font-size:62px;transform:rotate(${tilt[i] * 3}deg)"><b>${i + 1}</b></div>`).join("")}</div>
+    <div class="ask" style="margin-top:84px;padding:40px 44px;font-size:58px;line-height:1.2">Comment the numbers.<br>No backing out.</div></section>`;
+  else { const a = (+v[1] - 2) * 3; html = `<section class="post tt"><div style="display:grid;gap:50px;margin-top:40px">${[a, a + 1, a + 2].map(big).join("")}</div></section>`; }
+  document.body.insertAdjacentHTML("beforeend", html);
+</script>
+</body>
+</html>
